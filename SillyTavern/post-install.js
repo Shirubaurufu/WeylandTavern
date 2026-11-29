@@ -96,6 +96,11 @@ function createDefaultFiles() {
         },
         {
             type: 'file',
+            defaultPath: './default/content/themes/Aesthetica Light.json',
+            productionPath: './data/default-user/themes/Aesthetica Light.json',
+        },
+        {
+            type: 'file',
             defaultPath: './default/content/themes/Aesthetica.json',
             productionPath: './data/default-user/themes/Aesthetica.json',
         },
@@ -120,6 +125,15 @@ function createDefaultFiles() {
                     console.log(color.green(`Overwritten file: ${defaultItem.productionPath}`));
                 } else if (defaultItem.productionPath.endsWith('Weyland Characters.json')) {
                     // Always overwrite Weyland Characters.json
+                    fs.copyFileSync(defaultItem.defaultPath, defaultItem.productionPath);
+                    console.log(color.green(`Overwritten file: ${defaultItem.productionPath}`));
+                } else if (defaultItem.productionPath.endsWith('Aesthetica ~ Ratcherito Ver ~.json')) {
+                    fs.copyFileSync(defaultItem.defaultPath, defaultItem.productionPath);
+                    console.log(color.green(`Overwritten file: ${defaultItem.productionPath}`));
+                } else if (defaultItem.productionPath.endsWith('Aesthetica.json')) {
+                    fs.copyFileSync(defaultItem.defaultPath, defaultItem.productionPath);
+                    console.log(color.green(`Overwritten file: ${defaultItem.productionPath}`));
+                } else if (defaultItem.productionPath.endsWith('Aesthetica Light.json')) {
                     fs.copyFileSync(defaultItem.defaultPath, defaultItem.productionPath);
                     console.log(color.green(`Overwritten file: ${defaultItem.productionPath}`));
                 } else if (!fs.existsSync(defaultItem.productionPath)) {
