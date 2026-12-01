@@ -426,7 +426,7 @@ scenarios.set(
     "Hannah", 
     {
         tags: ["Hannah", "Okamimimi"],
-        costumes: ["Casual Clothes", "Festival", "Negligee"],
+        costumes: ["Casual Clothes", "Festival", "Negligee", "Pajamas", "Yoga"],
         greetings: [
             _p({
                 Scenario: 'p2Vf6=jNy#kpmBTi2ozI.W^HaUAw%8:mc<ghS[rNG(x3FF&m_z7g,W6{KUd/=8jLEENK;W6{6U6tf^ap$2>vf>[*2$d64^jL,Xmfq@eG*T80>x7jg5bgk`eGlTo!8MKm,Xbg*.aCWU40nuPnz2%26"{5h+7=;p%y8^^m9j<]CL,^(*FTXtFF8j9ZNKw.AI7Rd/[EuiKBX2/Wzv<!]+_XRn.lHEP7mefV2ua9jLGBxgo@UC&$9/[8:mDj<ve,jN$F40CFOiSPgZ5=SC%T60DmYir5=Cj>|L;R2u.^apqM]D)<C$wSq3mB8jXBV<|<6{KUFvex8jmOU=1]Zv#F)&!5:m{D2f,WH[$y|ue9YiRBMf5=!eKUYt7D8j_k,<m/yC,R#0=ExptoVKc)y{6U7t<8Uo3LGf<W#N%y[4,a9j>W_1:WVv,$@+[8:mOPNK5Wie;RY64^jLe5gZt)8e$yZ%nu&knaFK>>6eb%X%58cQ>Wb=g,&eKUXtFF8jyqX<s)P11TCv+x#q>WH<:W{{#F60.,9j44.JY@JT,$c%lE<oUBUfU<iCC$n32x2o6chd9_yC4!%&DycL3D%2v)aCd#Y.9MjL2XzIX<"@R#Z%xEnne5+f6=:69yxty6[PkP01|f|*7Rr#},`o;iDg<W;*FTr#.,kLCELg3+TX1$3tVFQn3L^IN:aeL%9/qx#q9Z%20]6eaUo4jmlLXPIJ9[oCWUFveF}kTBTKd,%t2$N)6xYiRBy15+|L=!10N.9j.I/2@[H[7%O;GFnnja$J)<&Yx#|uhQQn2o;CV,J`AS!0=ECmv2!fO[J`6U7t,,cj44R2i>tT$F]4N.hkYBxI;Wzv;R^,hQAk@ieZv)"0m$0tmO:mCEQJm+6eLRzt<8UoW!,<O:nT$F)&mBGlYBy=h>P[8yF6q9:m44!f,WRv2$/xqxcL+X^I,^0eGTztF9}iNBxg=[meKU^,S9:mJB%g{<UCnR"uLyHl]Uh+P:zv$y8^^m9j<]CL5W[j3$TzN.hk44!f,W<0aU}+Tm2oxoIJ`/_Y<REvixHl3oNK,^:YhSo4|alLs5!fp@&"zIP:"@qUYtq]rm/1#<1]@Y$yc%BQmLNP=Cd,jN8RAweFbrn87gp@[;%yZ%nu&kKB+Jq/rN$F(&O9dQ>Wz18=Nv$yd6+xkL|D^g,W{{#F10nu&kKB,2e,TX2T:y$PKmF%YJq/%tx#b%lBTi2ozI.WRT$F%&KF>i.lv<r@QIbR609MKmjrAh7=YC8&U;e9Uo|]gZ7={{#FW6GFMomr4Jm+$e#F)&!5_oqaWfU<1R1T<x|a<m7oB£',
@@ -542,7 +542,7 @@ scenarios.set(
     "Rivera", 
     {
         tags: ["Rivera", "Kitsune"],
-        costumes: ["Cheerleader", "Laundry", "Santa"],
+        costumes: ["Cheerleader", "Laundry", "Santa", "Business", "Dress"],
         greetings: [
             _p({
                 Scenario: 'p2Vf6=jNy#kp_XDlhPzg+WRT%yZ%nu&kKBd<r@kCC$H;>xUoeBy=h>^*8yGv6xHl]Uh+8=%t;R6tgE8j)zgZ!=Gk1T_#DCVdTP>vf,0{QSZ6690oc<ghS[rNG(#t"aRnSB8fp@&"01[[8Cn%*&nuWi,2=Cs@${KUXtVF8jdP=Cq/>0%y#0a9jLeP_1/WX1qU1t<8Uo"yZ2x)XT:H]am9rm)zgZ5=SC64o!C9cQ/19f,WH[wSc6ax9jYBxI)<]@wSP;BQ_oE#^I5W**wS+/axHlb8NK%*T[;%@+dQ_ogr$J9[oC%T(&18jLdrFK,^=H@S70;m9jCj;Ci>!elTc6axLmeB5g3+pT;Rd/=8qmPD$J,WBTc%@+KF4k)z=Cf>D1m$V%58jLK#_1:Wzv;Ra&KF8jXB0fq@XTPI>`{6wV9A£',
