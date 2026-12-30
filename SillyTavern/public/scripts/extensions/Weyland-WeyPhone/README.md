@@ -36,14 +36,17 @@ experimental phone-block work provided the foundation for this rebuild. Thank yo
 
 | Feature | Primary | Backup |
 |---|---|---|
-| Messages / Kressa | `gemini-3.8-flash` | `deepseek-v4.1-flash` |
-| Social Sync | `gemini-3.8-flash` | `gemma-4-31b-it` |
-| Phone memories / LTM | `gemini-3.8-flash` | `glm-4.7-thinking` |
-| PawXai | `gemini-3.8-flash` | `glm-4.7-thinking` |
-| Copycat | `gemini-3.8-flash` | `glm-5` |
+| Messages / Kressa | `glm-5-thinking` | `deepseek-v4.1-flash` |
+| Social Sync | `glm-5-thinking` | `deepseek-v4.1-flash` |
+| Phone memories / LTM | `glm-5-thinking` | `deepseek-v4.1-flash` |
+| PawXai | `glm-5-thinking` | `deepseek-v4.1-flash` |
+| Copycat | `deepseek-v4.1-flash` | `glm-5-thinking` |
+| MuseBox: Ask Muse | `glm-5-thinking` | `deepseek-v4.1-flash` |
+| MuseBox: Puppet | `deepseek-v4.1-flash` | `glm-5-thinking` |
 
-These apply to new installs and to settings that were never changed. Saved choices, including blank
-overrides and disabled backups, are never rewritten. Main chat and profiles stay untouched.
+These apply to new installs and to settings that were never changed. On the 2026-12-17 update, a saved
+Gemini, Gemma or GLM 4.7 model (bare HelixMind ids only) moves once to that app's default; every other saved
+choice, including blank overrides and disabled backups, is kept. Main chat and profiles stay untouched.
 Model settings include quick-fill buttons. Messages also has a settings cog in its inbox header.
 PawXai starts with four prompts per set; existing counts are preserved.
 

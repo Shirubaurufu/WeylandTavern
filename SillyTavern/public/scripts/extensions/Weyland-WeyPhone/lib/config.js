@@ -136,6 +136,7 @@ export const defaultSettings = Object.freeze({
     // (label/path/fileName/folderName/source). A locked face is re-applied after every character
     // message; keyed by name so it survives chats and syncs per character.
     mienExpressionLocks: {},
+    mienColumns: 'auto',
     // Character updates the Downloader reported: which ones the player dismissed, and which already
     // had their pop-up, both as sysName -> the update's signature (see lib/characterUpdates.js).
     characterUpdates: { dismissed: {}, announced: {} },

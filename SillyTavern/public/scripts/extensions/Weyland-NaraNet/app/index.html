@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NaraNet</title>
+<!-- Drawn by naranet.js from window.parent.naraNet (Weyland-NaraNet/index.js). Font Awesome is the install's own copy:
+     fontawesome.min.css only names the icons; solid and brands carry the fonts, so all three are needed. -->
+<link rel="stylesheet" href="/css/fontawesome.min.css">
+<link rel="stylesheet" href="/css/solid.min.css">
+<link rel="stylesheet" href="/css/brands.min.css">
+<link rel="stylesheet" href="naranet.css">
+</head>
+<body>
+<div class="phone" role="application" aria-label="NaraNet">
+  <div class="app">
+    <div class="bg" aria-hidden="true"><div class="pat"></div><canvas id="bgc"></canvas></div>
+
+    <header class="mast">
+      <div class="mast-row">
+        <div class="mast-side left">
+          <button class="chrome-pill" id="openExt" aria-label="External API">
+            <i class="fa-solid fa-plug" aria-hidden="true"></i>
+            <span>EXT</span>
+            <span class="ext-dot" id="extDot" hidden aria-hidden="true"></span>
+          </button>
+          <button class="chrome-pill pos-pill" id="openPromptOS" aria-label="Open PromptOS" title="Open PromptOS">
+            <span>PromptOS</span>
+          </button>
+        </div>
+        <h1 class="wordmark">
+          <img src="assets/naranet-title-720.avif" alt="NaraNet" width="720" height="241">
+        </h1>
+        <div class="mast-side right">
+          <div class="mast-btns">
+            <button class="icon-btn" id="openTasks" aria-label="Control Other Apps" title="Control Other Apps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h5v12h5M12 12h5"/><rect x="2" y="3" width="5" height="6" rx="1.5"/><rect x="17" y="9" width="5" height="6" rx="1.5"/><rect x="17" y="17" width="5" height="5" rx="1.5"/></svg></button>
+            <button class="icon-btn" id="openSettings" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="mast-status">
+        <button type="button" class="live-pill" id="liveLine" aria-label="View network status">
+          <i aria-hidden="true"></i>
+          <span id="liveText">Connecting</span>
+          <span class="live-src" id="liveSrc" hidden></span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="NaraNet sections" id="tabbar">
+      <span class="pill" aria-hidden="true"></span>
+      <button class="tab" role="tab" id="t-home" aria-controls="s-home" aria-selected="true"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5 12 14l3.5-5.5M5.5 12.5 12 15.5l6.5-3"/><circle cx="8" cy="6" r="1.8"/><circle cx="16" cy="6" r="1.8"/><circle cx="4.3" cy="11.2" r="1.5"/><circle cx="19.7" cy="11.2" r="1.5"/><path d="M8.2 18.8c0-2 1.7-3.6 3.8-3.6s3.8 1.6 3.8 3.6c0 1.4-1.4 1.3-3.8 1.3s-3.8.1-3.8-1.3Z"/></svg><span>Network</span></button>
+      <button class="tab" role="tab" id="t-mix" aria-controls="s-mix" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l5 5M15 15l5 5M20 4l-5 5M9 15l-5 5"/><rect x="8.5" y="6.5" width="5" height="6" rx="1.5" transform="rotate(-45 11 9.5)"/><rect x="10.5" y="11.5" width="5" height="6" rx="1.5" transform="rotate(45 13 14.5)"/></svg><span>Mix</span></button>
+      <button class="tab" role="tab" id="t-status" aria-controls="s-status" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v10M8 21h8M8 7a6 6 0 0 0 0 8M16 7a6 6 0 0 1 0 8M5 4a10 10 0 0 0 0 14M19 4a10 10 0 0 1 0 14"/><circle cx="12" cy="10" r="2" fill="currentColor" stroke="none"/></svg><span>Status</span><span class="pip" id="statusPip" hidden></span></button>
+      <button class="tab" role="tab" id="t-usage" aria-controls="s-usage" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5" rx=".8"/><rect x="12" y="6" width="3" height="11" rx=".8"/><rect x="17" y="9" width="3" height="8" rx=".8"/></svg><span>Usage</span></button>
+    </nav>
+
+    <!-- NETWORK -->
+    <section class="screen" id="s-home" role="tabpanel" aria-labelledby="t-home">
+      <div class="banner" id="banner" role="status" hidden></div>
+      <div class="card setup-card" id="setupCard"></div>
+      <div class="card glass classic-note"><b>The classic Router is in charge</b><p>Only one router runs at a time, so NaraNet isn’t picking models right now.</p><button class="btn quick magenta" data-classic="off">Use NaraNet instead</button></div>
+      <div class="notice warn dropped-notice" id="droppedNotice" hidden></div>
+      <div id="mapWrap">
+        <div class="topo-head">
+          <span class="eyebrow" id="coreTitle">Core models</span>
+          <button type="button" class="preset-pill" id="presetPill" hidden></button>
+          <div class="topo-actions">
+            <div class="src-bar" id="srcBar" hidden></div>
+            <button class="icon-btn small" id="editCore" aria-label="Edit core models" title="Edit core models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM5 15l4 4"/></svg></button>
+          </div>
+        </div>
+        <div class="topo" id="topo" role="radiogroup" aria-labelledby="coreTitle"></div>
+      </div>
+      <div class="card hero" id="hero"></div>
+      <!-- The player's OWN HelixMind allowance (never the community-wide numbers). Assumes a rolling 24 h window:
+           each message comes back 24 h after it was sent. -->
+      <div class="card" id="mine"></div>
+      <div class="card glass mix-switch-card" id="mixHomeCard">
+        <div class="switch-row">
+          <span class="lbl" id="routerLbl">Model Mixing</span>
+          <button class="switch" role="switch" id="routerSwitch" aria-checked="false" aria-labelledby="routerLbl"></button>
+        </div>
+        <div class="mixprev" id="mixPrev" aria-hidden="true"></div>
+      </div>
+      <!-- your own last replies, newest on the right: which model answered, and which ones failed -->
+      <div class="card glass">
+        <h3>Last replies<span class="slash">/</span><span class="right" id="recentNote"></span></h3>
+        <div class="recent" id="recent"></div>
+      </div>
+    </section>
+
+    <!-- MIX -->
+    <section class="screen" id="s-mix" role="tabpanel" aria-labelledby="t-mix" hidden>
+      <div class="card glass classic-note"><b>The classic Router is in charge</b><p>Mixing here is paused while it runs.</p><button class="btn quick magenta" data-classic="off">Use NaraNet instead</button></div>
+      <div class="card glass setup-note"><b>Connect a key first</b><p>Mixing needs models to mix. Set up a key on the Network tab.</p><button class="btn quick ghost" data-gohome="1">Go to Network</button></div>
+      <div class="card glass mix-invite mix-switch-card" id="mixCard">
+        <div class="switch-row">
+          <span class="lbl" id="routerLbl2">Model Mixing</span>
+          <button class="switch" role="switch" id="routerSwitch2" aria-checked="false" aria-labelledby="routerLbl2"></button>
+        </div>
+      </div>
+      <div class="card" id="poolCard">
+        <h3>The mix<span class="slash">/</span><span class="right" id="poolCount"></span></h3>
+        <div class="seg" role="group" aria-label="How the pool picks">
+          <button aria-pressed="true" data-mode="random">Shuffle</button>
+          <button aria-pressed="false" data-mode="priority">In order</button>
+        </div>
+        <div class="sharebar" id="sharebar" aria-hidden="true"></div>
+        <div id="pool"></div>
+        <button class="add-row" data-opencore="1"><i class="fa-solid fa-plus" aria-hidden="true"></i> Adjust core models</button>
+        <div class="notice warn mix-problem" id="mixProblem" hidden></div>
+      </div>
+      <!-- One course correction at most, so two can never stack on the same message. -->
+      <div class="card glass" id="ccCard">
+        <div class="cc-head">
+          <h3><span class="led" id="ccLed" aria-hidden="true"></span>Course Correction<span class="slash">/</span></h3>
+          <button type="button" class="promptos-link" id="openPromptOSCC" title="Open Course Corrections in PromptOS">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+            <span>PromptOS</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </button>
+        </div>
+        <p class="cc-sub">Corrections, never stack. If the roll misses, nothing fires.</p>
+        <!-- Laid out like PromptOS's Course correction card (Lucky, 2026-12-07): a readout on top (here: what the roll
+             does, with the 100% strip), None and Custom above a dashed line, then the shifts as a two-column grid.
+             Tapping a key switches it on and adds its chance slider below the grid. -->
+        <div class="cc-readout" aria-live="polite">
+          <div class="cc-readout-meta"><span>Random rolls</span><b id="ccState">&#9679; Off</b></div>
+          <div class="cc-readout-val" id="ccValue">Off</div>
+          <div class="cc-strip" id="ccStrip" aria-hidden="true"></div>
+          <div class="cc-total" id="ccTotal"></div>
+        </div>
+        <div class="cc-keys cc-topbar" id="ccTopbar" role="group" aria-label="None and Custom"></div>
+        <div class="cc-keys" id="ccKeys" role="group" aria-label="Course corrections"></div>
+        <div class="cc-rows" id="ccRows"></div>
+      </div>
+    </section>
+
+    <!-- STATUS -->
+    <section class="screen" id="s-status" role="tabpanel" aria-labelledby="t-status" hidden>
+      <div class="banner" id="banner2" role="status" hidden></div>
+      <div class="card glass"><div class="summary" id="summary"></div></div>
+      <div class="card" id="modelsCard">
+        <h3>Model Stability<span class="slash">/</span><button class="qmark" data-explain="models" aria-expanded="false" aria-controls="ex-models" aria-label="How this works">?</button><span class="right" id="modelsRight">last 2 h</span></h3>
+        <div class="explain" id="ex-models" hidden>
+          <p>This is a live readout of the stability of each of the community’s models.</p>
+          <p>You can use this page to see if errors have been reported with specific models.</p>
+          <p>Note that errors are updated in 5 minute intervals.</p>
+          <p><strong>If you experience errors, please wait 20 minutes and retry <em>before</em> posting for help on the Discord.</strong></p>
+          <p>The purpose of this page is to reduce the amount of "is x down" questions.</p>
+          <p>Here are some stats, as of 12/06/26:</p>
+          <ul class="explain-list">
+            <li>On average, a model goes down <strong><em>once per day</em></strong>.</li>
+            <li>When a model goes down, the average amount of time a model is down is <strong><em>ten minutes</em></strong>.</li>
+            <li>Since July, 92% of our model outages have self-resolved in under 30 minutes</li>
+          </ul>
+        </div>
+        <div id="statusList"></div>
+      </div>
+      <div class="card" id="limitsCard">
+        <h3>Community limits<span class="slash">/</span><button class="qmark" data-explain="limits" aria-expanded="false" aria-controls="ex-limits" aria-label="How this works">?</button><span class="right">shared by all players</span></h3>
+        <div class="explain" id="ex-limits" hidden>
+          <p>Frontier language models are expensive! Some of them cost upwards of $0.08-0.20 <em><strong>per message</strong></em> and have limited availability.</p>
+          <p>In order to offer them, we have to share!</p>
+          <p>These models share one rolling 24-hour allowance across every Weyland player. Each bar shows how full it is right now as a percentage.</p>
+          <p>When a bar reaches 100%, that model pauses for everyone, usually for 1 to 3 hours, then comes back by itself. It doesn’t spend your own messages, and every other model still works in the meantime.</p>
+        </div>
+        <div id="meters"></div>
+        <p class="limits-footnote">*Please limit Gemini usage! Use it like a hot sauce - a dash here and there to spice things up, never as the full meal.</p>
+      </div>
+    </section>
+
+    <!-- USAGE -->
+    <section class="screen" id="s-usage" role="tabpanel" aria-labelledby="t-usage" hidden>
+      <div class="card usage-empty" id="usageEmpty"><b>Nothing here yet</b><p>Your message counts, models and busiest hours show up once you’ve sent a few with NaraNet installed.</p></div>
+      <div class="seg dark" role="group" aria-label="Time range" style="margin-bottom:12px">
+        <button aria-pressed="false" data-range="today">Today</button>
+        <button aria-pressed="true" data-range="week">7 days</button>
+        <button aria-pressed="false" data-range="month">30 days</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><small>Messages</small><b id="statMsgs">0</b></div>
+        <div class="stat"><small>Went through</small><b id="statOk">--</b></div>
+        <div class="stat"><small>Failed</small><b id="statFail">0</b></div>
+      </div>
+      <div class="card" id="byModelCard">
+        <h3>By model</h3>
+        <div class="donut-wrap"><svg class="donut" id="donut" viewBox="0 0 130 130" role="img" aria-label="Messages by model"></svg><div class="legend" id="legend"></div></div>
+      </div>
+      <div class="card" id="byDayCard">
+        <h3>By day</h3>
+        <div class="week" id="week"></div>
+        <div class="peak" id="usagePeak"></div>
+        <p class="fine">Counted on this device.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- BACK MENU -->
+  <div class="sheet-veil" id="capVeil" hidden>
+    <div class="sheet cap-sheet" role="dialog" aria-modal="true" aria-labelledby="capTitle">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="capTitle">That’s all the Gemini for today</h2>
+      <div id="capBody"></div>
+    </div>
+  </div>
+  <div class="sheet-veil" id="downVeil" hidden>
+    <div class="sheet cap-sheet down-sheet" role="dialog" aria-modal="true" aria-labelledby="downTitle">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="downTitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Watch out!</h2>
+      <div id="downBody"></div>
+    </div>
+  </div>
+  <div class="sheet-veil" id="tasksVeil" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tasksTitle">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="tasksTitle">Control Other Apps<span class="h2btns"><button type="button" class="mini" id="resetAllTasks" title="Reset all apps to their own settings">Reset all</button><button class="icon-btn sheet-x" id="closeTasks" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></h2>
+      <div id="tasks"></div>
+    </div>
+  </div>
+
+  <!-- EDIT CORE MODELS -->
+  <div class="sheet-veil" id="coreVeil" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="coreSheetTitle">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="coreSheetTitle">Core models <button class="icon-btn sheet-done" id="closeCore" aria-label="Done"><i class="fa-solid fa-check" aria-hidden="true"></i></button></h2>
+      <div id="coreList"></div>
+    </div>
+  </div>
+
+  <!-- EXTERNAL API -->
+  <div class="sheet-veil" id="extVeil" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="extTitle">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="extTitle">External API <span class="prov-ons" id="provOns"></span><span class="h2btns"><button class="icon-btn sheet-x" id="extHelp" aria-label="How this screen works"><i class="fa-solid fa-question" aria-hidden="true"></i></button><button class="icon-btn close-x" id="closeExt" aria-label="Back to NaraNet"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></h2>
+      <div class="seg prov-seg" role="tablist" aria-label="Provider" id="provSeg"></div>
+      <div id="extBody"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <!-- Opens from a "Shaky until 2:00" badge, so only players with HelixMind's GLM 5 in their core models ever see it. -->
+  <div class="sheet-veil" id="shakyVeil" hidden>
+    <div class="sheet cap-sheet" role="dialog" aria-modal="true" aria-labelledby="shakyTitle">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="shakyTitle">What does “Shaky” mean?</h2>
+      <p>From what we can tell, GLM&nbsp;5 and GLM&nbsp;5&nbsp;Thinking fail more often in the last 10 minutes of every hour.</p>
+      <p>Even while they’re shaky, about 75% of messages still go through on average.</p>
+      <p><b>If yours gets rejected, just reroll!</b><br>It usually goes through on the next try.</p>
+      <p>Failed messages from this don’t count against you!</p>
+      <p>It clears up on its own at the time on the badge.<br>Your other models aren’t affected.</p>
+      <p>We don’t know what causes it yet.</p>
+      <button type="button" class="btn ghost wide" id="closeShaky">Got it</button>
+    </div>
+  </div>
+  <div class="sheet-veil" id="setVeil" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle" style="max-height:90%">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="setTitle">Settings <button class="icon-btn sheet-x" id="closeSet" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></h2>
+      <div id="setBody"></div>
+    </div>
+  </div>
+
+  <!-- MESSAGE HACKER! (Full-screen Mini VN + Free OpenRouter Model Picker) -->
+  <div class="hacker-veil" id="hackerVeil" hidden role="dialog" aria-modal="true" aria-label="Message Hacker">
+    <div class="hacker-shell" id="hackerShell"></div>
+  </div>
+
+  <!-- NARA'S APP TOUR. Played by tour.js from the shared script (tourScript.js). The veil covers the app; while a
+       tap() step waits for a real tap it lets clicks through (is-passthrough) and tour.js gates them. -->
+  <div class="tour-veil" id="tourVeil" hidden role="dialog" aria-modal="true" aria-label="Nara's App Tour">
+    <div class="tour-scrim" id="tourScrim" aria-hidden="true"></div>
+    <div class="tour-spot" id="tourSpot" hidden aria-hidden="true"></div>
+    <div class="tour-frames" id="tourFrames" aria-hidden="true"></div>
+    <div class="tour-errs" id="tourErrs" hidden aria-hidden="true">
+      <div class="tour-err"><i class="fa-solid fa-circle-xmark"></i><div><b>Chat Completion API</b><small>Request rejected: Provider is down or a filter rejected your content.</small></div></div>
+      <div class="tour-err warn"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Community Model Maxed Out</b><small>Shared limit reached. Usually back in 1 to 3 hours.</small></div></div>
+      <div class="tour-err"><i class="fa-solid fa-circle-xmark"></i><div><b>Provider Circuit Breaker Is Open</b><small>503 Service Unavailable. Model is on a short cooldown.</small></div></div>
+      <div class="tour-err"><i class="fa-solid fa-circle-xmark"></i><div><b>Message Interrupted</b><small>The AI was mid-analysis when it was interrupted, either by a content filter, API issue or your ISP.</small></div></div>
+    </div>
+    <div class="tour-sticker" id="tourSticker" hidden aria-hidden="true"></div>
+    <div class="tour-point" id="tourPoint" hidden aria-hidden="true"><i class="fa-solid fa-hand-pointer"></i></div>
+    <div class="tour-dock at-bottom" id="tourDock">
+      <div class="tour-art-wrap pos-center size-normal" id="tourArtWrap"><img class="tour-art" id="tourArt" alt="Nara"></div>
+      <div class="tour-box" id="tourBox">
+        <span class="tour-badge">Nara</span>
+        <div class="tour-head">
+          <div class="tour-prog"><span class="tour-bar"><i id="tourBar"></i></span><span class="tour-step-lbl" id="tourStepLbl"></span></div>
+          <button type="button" class="tour-skip" id="tourSkip">Skip tour</button>
+        </div>
+        <div class="tour-text" id="tourText" aria-live="polite"></div>
+        <div class="tour-choices" id="tourChoices" hidden></div>
+        <div class="tour-foot">
+          <span class="tour-hint" id="tourHint"></span>
+          <div class="tour-nav"><button type="button" class="btn ghost" id="tourPrev" disabled>Back</button><button type="button" class="btn magenta" id="tourNext">Next</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="naranet.js"></script>
+</body>
+</html>

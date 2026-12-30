@@ -128,7 +128,7 @@
     const CARD_DIR = 'assets/cards/';
     function cardFace(card) {
         return `<svg viewBox="0 0 100 160" xmlns="http://www.w3.org/2000/svg" class="card-svg" aria-hidden="true">
-<image href="${CARD_DIR}${FACE_FILES[card.id]}.webp" x="0" y="0" width="100" height="160" preserveAspectRatio="none"/>
+<image href="${CARD_DIR}${FACE_FILES[card.id]}.avif" x="0" y="0" width="100" height="160" preserveAspectRatio="none"/>
 <image href="${CARD_DIR}frame.webp" x="0" y="0" width="100" height="160" preserveAspectRatio="none"/>
 <image href="${CARD_DIR}wear.webp" x="0" y="0" width="100" height="160" preserveAspectRatio="none" opacity=".7"/>
 <text x="50" y="11.4" text-anchor="middle" class="c-num">${card.num}</text>

@@ -8,14 +8,14 @@
 // and lossless. That is deliberate. The store is a way to tidy the phone, not a way to lose data,
 // and it means install/uninstall never needs a scary confirmation.
 //
-// STORAGE. settings.weystore = { off: { [appKey]: true }, seen: { [appKey]: true } }.
+// STORAGE. settings.weystore = { off: { [appKey]: true }, seen: { [appKey]: true }, news: { [updateId]: visits } }.
 //  - `off` is an EXCLUSION map, not an allowlist, so an app added by a later release (or by another
 //    extension) shows up installed without a migration. Existing players keep the phone they had.
 //  - Both are objects keyed by app, not arrays, because lib/settingsSync.js merges objects per key
 //    but treats arrays as one atomic value. Two devices removing different apps must both win.
 
 import { DOCK_APP_KEYS, HOME_FOLDERS, HOME_GRID_ORDER } from './ui/homeScreen.js';
-import { STORE_SHELVES, storeListing } from './weystoreCatalog.js';
+import { STORE_NEWS, STORE_SHELVES, storeListing } from './weystoreCatalog.js';
 
 /** Apps the phone cannot work without. They are listed in the store as "Built in" and never
  *  offer a remove button. Built-in means protected from uninstall, not pinned to one launcher
@@ -384,6 +384,21 @@ export function markAppSeen(settings, key) {
     return true;
 }
 
+/** Whether the ribbons for this update (STORE_NEWS) still have visits left. */
+export function storeNewsLeft(settings) {
+    return (Number(settings?.weystore?.news?.[STORE_NEWS.id]) || 0) < STORE_NEWS.opens;
+}
+
+/** Counts one visit to the store. Returns whether the ribbons show during it, so the third visit still has them from
+ *  start to finish. The count is only written while there is something left to count. */
+export function countStoreVisit(settings) {
+    if (!storeNewsLeft(settings)) return false;
+    const state = storeState(settings);
+    if (!state.news || typeof state.news !== 'object' || Array.isArray(state.news)) state.news = {};
+    state.news[STORE_NEWS.id] = (Number(state.news[STORE_NEWS.id]) || 0) + 1;
+    return true;
+}
+
 // Loadouts: one tap to a sensible phone. `off` lists what the loadout removes; `only` (when
 // present) instead lists the only non-system apps it keeps. They act on the apps the phone ships
 // with. Tiles added by other extensions are left exactly as the player had them, except by
@@ -565,15 +580,17 @@ export function buildStoreModel({ registry, externalApps = [], settings, labelFo
     const layout = homeLayout(settings, [...registry.map(app => app.key), ...externalApps.map(app => app.key)], externalApps.map(app => app.key));
     for (const app of apps) app.home = homeLocation(app.key, layout);
 
+    // Messages and Contacts are on the phone but not in the store (see `unlisted` in weystoreCatalog.js).
+    const listed = apps.filter(app => !app.listing.unlisted);
     const shelved = new Set();
     const shelves = STORE_SHELVES
         .map(shelf => {
-            const keys = apps.filter(app => app.listing.shelf === shelf.id).map(app => app.key);
+            const keys = listed.filter(app => app.listing.shelf === shelf.id).map(app => app.key);
             // Catalog order wins inside a shelf; anything the catalog does not order keeps its place.
             const order = shelf.order ?? [];
             keys.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
             for (const key of keys) shelved.add(key);
-            return { id: shelf.id, title: shelf.title, blurb: shelf.blurb, keys };
+            return { id: shelf.id, title: shelf.title, keys };
         })
         .filter(shelf => shelf.keys.length > 0);
 
@@ -607,8 +624,8 @@ export function buildStoreModel({ registry, externalApps = [], settings, labelFo
         spotlight,
         loadouts: LOADOUTS,
         activeLoadout: matchingLoadout(settings, builtInKeys, externalKeys),
-        installedCount: apps.filter(app => app.installed).length,
-        totalCount: apps.length,
+        installedCount: listed.filter(app => app.installed).length,
+        totalCount: listed.length,
         layout,
     };
 }

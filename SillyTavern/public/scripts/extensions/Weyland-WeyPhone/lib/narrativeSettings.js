@@ -10,6 +10,9 @@ import { resolveNarratorStrength } from '../../quick-reply-ext/src/narratorStren
 import { narratorSelection } from '../../quick-reply-ext/src/narratorSelection.js';
 import { scenarios } from '../../quick-reply-ext/src/scenarios.js';
 import { chatThoughtsThinker, thoughtsSwitchOn, CHARACTER_THOUGHTS_AVAILABLE, CHARACTER_THOUGHTS_DEFAULT, CHARACTER_THOUGHTS_VARIABLE } from '../../quick-reply-ext/src/characterThoughts.js';
+import { SMART_INTIMACY_VARIABLE, smartIntimacyEnabled } from '../../quick-reply-ext/src/smartIntimacy.js';
+
+export { SMART_INTIMACY_VARIABLE };
 
 export const NARRATIVE_TABS = Object.freeze(['essentials', 'style', 'modes', 'perspective']);
 
@@ -103,6 +106,25 @@ export function readCustomPreset(raw) {
  * replies, Hard Mode and General-Use included. None has nothing to dose. */
 export const DOSE_OPTIONS = Object.freeze(SHIFT_OPTIONS.filter(option => option.id !== 'None' && !option.disabled));
 
+// Each shift's own colour on the Course correction screen (presentation only; the ids are the
+// RoleplayShift values). Picked to read clearly on the dark dot-matrix screen and to stay apart from
+// each other: Toxicity purple, Intimacy pink, Initiative green, and so on. Shared with NaraNet's
+// Course Correction table, which colours its rows the same way.
+export const SHIFT_COLORS = Object.freeze({
+    None: '#bba79c',
+    'General-Use': '#f3dfc6',
+    'Hard Mode': '#ff4d4d',
+    'Self-Destruction': '#ff8040',
+    'Slow Burn': '#ffb45c',
+    Initiative: '#6fe08a',
+    Horror: '#a9c8ff',
+    Toxicity: '#c27dff',
+    Intimacy: '#ff7ac6',
+    'Flawed Communication': '#ffe066',
+    Intoxication: '#5fd6e8',
+    'Custom Preset': '#e3b3ff',
+});
+
 /** Hard Mode is still stored in HardToggle (the shared assembler, classic menu and the
  * phone opt-ins all read it), so it always wins; a leftover "Hard Mode" in RoleplayShift after
  * HardToggle was switched off elsewhere reads as None, matching what XXX actually injects. */
@@ -178,6 +200,9 @@ export const FOCUS_OPTIONS = Object.freeze([
     { id: 'Character', label: 'Character', description: 'Follow the character when the scene splits.' },
     { id: 'User', label: 'User', description: 'Follow the user and the world around them.' },
     { id: 'Split', label: 'Split', description: 'Follow both sides in separate scene sections.' },
+    // Elven Badger's ask (2026-12-20): follow a side character who heads off on their own (a subbot sent out shopping)
+    // without fighting the model, which otherwise snaps back to {{char}}. FocusTypes holds its prompt block.
+    { id: 'ThirdParty', label: 'Third Party', description: 'Follow side characters and NPCs.' },
 ]);
 
 export function enabled(value) {
@@ -287,7 +312,7 @@ export function currentScenarioLabel(getLocal, characterName, schoolYearScript =
     return 'Original greeting';
 }
 
-export function readNarrativeSnapshot({ getGlobal, getLocal, hasChat = false, intro = null, dose = null, characterName = '', schoolYearScript = '', greetingIndex = null }) {
+export function readNarrativeSnapshot({ getGlobal, getLocal, hasChat = false, intro = null, dose = null, characterName = '', schoolYearScript = '', greetingIndex = null, promptOrder = null }) {
     // Weyland initializes greeting variables on the first user message. Preview the same
     // canonical greeting before then, without running setup or changing the chat's variables.
     const greeting = hasChat && getLocal('ScenarioSet') !== 'true' && !getLocal('PastRP') && Number.isInteger(greetingIndex)
@@ -334,6 +359,9 @@ export function readNarrativeSnapshot({ getGlobal, getLocal, hasChat = false, in
         geminiSkipAnalysis: enabled(getGlobal('GeminiSkipAnalysis') || 'Enabled'),
         // Off unless turned on. Read at prompt time by lib/yearNudge.js.
         addYear: enabled(getGlobal('AddYearToggle')),
+        // 'beta' | 'classic' | 'custom', read from SillyTavern's prompt order itself (lib/promptOrder.js), not from a variable,
+        // so the card can never disagree with what is actually sent. null outside WeyTav (tests), and the card hides itself.
+        promptOrder,
         // Unset (a fresh account, or anyone who hasn't touched this yet) defaults to On — the
         // analysis has always run unconditionally until this toggle existed, so "never set" must
         // read the same as "explicitly on" rather than silently going quiet for existing users.
@@ -357,6 +385,8 @@ export function readNarrativeSnapshot({ getGlobal, getLocal, hasChat = false, in
         localPovOverride: Boolean(localPovLabel),
         focus: String(getGlobal('Focus') || 'Character').trim(),
         commandsHidden: String(getGlobal('oochide1') ?? '').includes('display: none'),
+        // Unset = on (Lucky, 2026-12-27): players who update get Smart Intimacy enabled by default.
+        smartIntimacy: smartIntimacyEnabled(getGlobal(SMART_INTIMACY_VARIABLE)),
         modes: Object.fromEntries(MODE_TOGGLES.map(item => [item.variable, enabled(getGlobal(item.variable))])),
         mental: Object.fromEntries(MENTAL_TOGGLES.map(item => [item.variable, enabled(getGlobal(item.variable))])),
     };

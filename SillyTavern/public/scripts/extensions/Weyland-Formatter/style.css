@@ -18,6 +18,12 @@
 /* =========================================
    BASE STYLES (Mobile Formatting)
    ========================================= */
+/* Themes restyle the header by setting these variables, for example on :root. Every value after the
+   comma is WT's own look, so nothing changes until a theme sets one.
+     --wt-header-font, --wt-header-ink, --wt-header-place, --wt-header-background, --wt-header-border,
+     --wt-header-radius, --wt-header-saph, --wt-header-ruby, --wt-header-onyx
+     --wt-muse-rgb (Muse's strip: the ink as "r, g, b"), --wt-muse-red, --wt-muse-saph, --wt-muse-amber
+   Muse's strip has no font variable on purpose. The square font is her look in every theme. */
 .custom-message-header {
   container-type: inline-size;
   width: 100%;
@@ -28,16 +34,18 @@
   justify-content: space-between;
   
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-family: -apple-system, sans-serif;
-  color: rgba(255, 255, 255, 0.6);
+  background: var(--wt-header-background, none);
+  border-bottom: var(--wt-header-border, 1px solid rgba(255, 255, 255, 0.1));
+  border-radius: var(--wt-header-radius, 0);
+  font-family: var(--wt-header-font, -apple-system, sans-serif);
+  color: var(--wt-header-ink, rgba(255, 255, 255, 0.6));
   
   row-gap: 6px; 
   column-gap: 12px; 
 }
 
 .custom-message-location {
-  color: #fff;
+  color: var(--wt-header-place, #fff);
   font-weight: 500;
   white-space: normal;
   word-break: break-word; 
@@ -63,7 +71,7 @@
 @media screen and (min-width: 768px) {
   .custom-message-header {
     padding: 10px 12px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--wt-header-ink, rgba(255, 255, 255, 0.7));
   }
 
   .custom-message-location {
@@ -96,17 +104,25 @@
 }
 
 /* --- RUBY --- */
-.custom-message-mode[data-mode*="RUBY" i] { color: #d84343; }
+.custom-message-mode[data-mode*="RUBY" i] { color: var(--wt-header-ruby, #d84343); }
 .custom-message-mode[data-mode*="RUBY" i]::before {
-  background-image: url('https://i.ibb.co/Nddr8cjZ/ruby.png');
+  background-image: url('assets/ruby.svg');
  width:0.7em;
 }
 
 /* --- SAPH --- */
-.custom-message-mode[data-mode*="SAPH" i] { color: #6b8eac; }
+.custom-message-mode[data-mode*="SAPH" i] { color: var(--wt-header-saph, #6b8eac); }
 .custom-message-mode[data-mode*="SAPH" i]::before {
-  background-image: url('https://i.ibb.co/Q7VDC47B/saph.png');
+  background-image: url('assets/saph.svg');
   width:0.8em;
+}
+
+/* The square font of Muse's strip. It ships with WT, so it looks the same on every device (SIL Open Font License). */
+@font-face {
+  font-family: "WT JetBrains Mono";
+  src: url('assets/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
 }
 
 /* Muse's display-only telemetry strip. Message sanitization prefixes every class with
@@ -114,20 +130,20 @@
 .custom-muse-strip {
   container-type: inline-size;
   padding: 8px 12px 9px;
-  border-bottom: 1px solid rgba(255, 255, 255, .1);
-  font-family: -apple-system, sans-serif;
-  color: rgba(255, 255, 255, .55);
+  border-bottom: 1px solid rgba(var(--wt-muse-rgb, 255, 255, 255), .1);
+  font-family: "WT JetBrains Mono", ui-monospace, Consolas, monospace;
+  color: rgba(var(--wt-muse-rgb, 255, 255, 255), .55);
   font-size: 11px;
   line-height: 14px;
 }
 .custom-muse-row { display: flex; align-items: baseline; gap: 10px; }
 .custom-muse-day { flex: 0 0 auto; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-.custom-muse-day b { color: #fff; font-weight: 600; }
+.custom-muse-day b { color: rgb(var(--wt-muse-rgb, 255, 255, 255)); font-weight: 600; }
 .custom-muse-short { display: none; }
-.custom-muse-code { flex: 0 0 auto; margin-left: auto; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; color: rgba(255, 255, 255, .7); }
-.custom-muse-collapsed .custom-muse-code { color: rgba(255, 255, 255, .38); }
+.custom-muse-code { flex: 0 0 auto; margin-left: auto; color: rgba(var(--wt-muse-rgb, 255, 255, 255), .7); }
+.custom-muse-collapsed .custom-muse-code { color: rgba(var(--wt-muse-rgb, 255, 255, 255), .38); }
 .custom-muse-collar {
-  --muse-state: #d84343;
+  --muse-state: var(--wt-muse-red, #d84343);
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -138,24 +154,24 @@
   text-align: center;
 }
 .custom-muse-collapsed .custom-muse-collar { justify-content: flex-start; }
-.custom-muse-collar[data-c="Monitoring Only"] { --muse-state: #6b8eac; }
-.custom-muse-collar[data-c="Malfunctioning"] { --muse-state: #e0a040; }
-.custom-muse-collar[data-c="Inactive"] { --muse-state: rgba(255, 255, 255, .4); }
-.custom-muse-collar[data-c="Evening"] { --muse-state: rgba(255, 255, 255, .82); }
+.custom-muse-collar[data-c="Monitoring Only"] { --muse-state: var(--wt-muse-saph, #6b8eac); }
+.custom-muse-collar[data-c="Malfunctioning"] { --muse-state: var(--wt-muse-amber, #e0a040); }
+.custom-muse-collar[data-c="Inactive"] { --muse-state: rgba(var(--wt-muse-rgb, 255, 255, 255), .4); }
+.custom-muse-collar[data-c="Evening"] { --muse-state: rgba(var(--wt-muse-rgb, 255, 255, 255), .82); }
 .custom-muse-collar[data-c="Evening"] .custom-muse-st { font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
 .custom-muse-lbl { letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .custom-muse-st { color: var(--muse-state); font-weight: 600; white-space: nowrap; }
-.custom-muse-tm { color: rgba(255, 255, 255, .75); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.custom-muse-tm { color: rgba(var(--wt-muse-rgb, 255, 255, 255), .75); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Reserve the crescent's height even in the morning so switching sessions never
    jumps the layout. Two ticks per day: completed evening ticks are the darker red. */
 .custom-muse-lane { height: 13px; }
 .custom-muse-rail { display: grid; grid-template-columns: repeat(var(--muse-days, 14), minmax(0, 1fr)); gap: 5px; margin-bottom: 1px; }
 .custom-muse-cell { position: relative; display: flex; gap: 2px; }
-.custom-muse-cell > i { flex: 1; min-width: 0; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .1); }
+.custom-muse-cell > i { flex: 1; min-width: 0; height: 3px; border-radius: 2px; background: rgba(var(--wt-muse-rgb, 255, 255, 255), .1); }
 .custom-muse-cell > .custom-muse-done { background: rgba(216, 67, 67, .5); }
 .custom-muse-cell > .custom-muse-done-eve { background: rgba(180, 48, 48, .5); }
-.custom-muse-cell > .custom-muse-now { background: #d84343; box-shadow: 0 0 6px rgba(216, 67, 67, .7); }
+.custom-muse-cell > .custom-muse-now { background: var(--wt-muse-red, #d84343); box-shadow: 0 0 6px rgba(216, 67, 67, .7); }
 .custom-muse-cell > .custom-muse-pin {
   position: absolute;
   left: 75%;
@@ -164,7 +180,7 @@
   display: block;
   width: 9px;
   height: 9px;
-  color: rgba(255, 255, 255, .85);
+  color: rgba(var(--wt-muse-rgb, 255, 255, 255), .85);
   background: none;
   box-shadow: none;
 }
@@ -183,15 +199,27 @@
 @media (prefers-reduced-motion: reduce) {
   .mes.last_mes .custom-muse-collar[data-c="Malfunctioning"] .custom-muse-st { animation: none; }
 }
-/* Container width matters here: a narrow chat panel can live inside a desktop window. */
-@container (max-width: 400px) {
+/* Container width matters here: a narrow chat panel can live inside a desktop window.
+   The square font is wide, so the short labels start at 560px. */
+@container (max-width: 500px) {
   .custom-muse-long, .custom-muse-lbl { display: none; }
   .custom-muse-short { display: inline; }
 }
+/* A 360px phone has 263px here. Trim the spacing so every status still fits on one line. */
+@container (max-width: 290px) {
+  .custom-muse-row { gap: 6px; }
+  .custom-muse-day { letter-spacing: 0; }
+  .custom-muse-collar { column-gap: 4px; }
+}
+/* Narrower still (avatars beside the text): the collar gets its own line. */
+@container (max-width: 250px) {
+  .custom-muse-row { flex-wrap: wrap; row-gap: 2px; }
+  .custom-muse-collar { order: 1; flex-basis: 100%; justify-content: flex-start; text-align: left; }
+}
 
 /* --- ONYX --- */
-.custom-message-mode[data-mode*="ONYX" i] { color: #e99bff; }
+.custom-message-mode[data-mode*="ONYX" i] { color: var(--wt-header-onyx, #e99bff); }
 .custom-message-mode[data-mode*="ONYX" i]::before {
-  background-image: url('https://i.ibb.co/h197D8j5/onyx.png');
+  background-image: url('assets/onyx.svg');
   width: 0.8em;
 }

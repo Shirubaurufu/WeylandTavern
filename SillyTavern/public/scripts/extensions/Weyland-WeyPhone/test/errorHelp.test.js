@@ -105,7 +105,7 @@ test('context help names the defaults, the suspects and shows where to look', ()
     assert.match(text, /User Persona over 1,000/);
     const target = { innerHTML: '' };
     renderErrorHelpScreen(target, { articleId: 'context' });
-    assert.match(target.innerHTML, /assets\/help\/prompt-itemization-button\.png/);
+    assert.match(target.innerHTML, /assets\/help\/prompt-itemization-button\.avif/);
     assert.match(target.innerHTML, /class="wp-eh-itemize"/);
     assert.equal((target.innerHTML.match(/is-watch/g) ?? []).length, 2);
     // Every visual a card names must exist, or it would silently render nothing.

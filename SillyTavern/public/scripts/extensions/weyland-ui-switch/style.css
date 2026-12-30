@@ -1,17 +1,88 @@
-/* Weyland UI Switch: keep the label on one line next to "Manage extensions". */
+/* Weyland UI Switch: a three-way layout picker. */
 #weyland_ui_switch {
-    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
 }
 
-#weyland_ui_switch.disabled {
+#weyland_ui_switch .wus-label {
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+#weyland_ui_switch .wus-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+#weyland_ui_switch .wus-option {
+    white-space: nowrap;
+    margin: 0;
+}
+
+#weyland_ui_switch .wus-option.wus-on {
+    cursor: default;
+    filter: none;
+    opacity: 1;
+    outline: 2px solid var(--SmartThemeQuoteColor, currentColor);
+    outline-offset: -2px;
+}
+
+#weyland_ui_switch .wus-option:not(.wus-on) {
+    opacity: 0.75;
+}
+
+#weyland_ui_switch .wus-option:not(.wus-on):hover {
+    opacity: 1;
+}
+
+#weyland_ui_switch.busy {
     opacity: 0.6;
     pointer-events: none;
 }
 
-/* Streamlined UI: the button gets its own row at the top of the Settings panel. Left-aligned on purpose:
+/* Full UI and Discord style: the Extensions header row wraps so the picker gets its own line. */
+.wus-host {
+    flex-wrap: wrap;
+}
+
+.wus-host > #weyland_ui_switch {
+    flex-basis: 100%;
+    order: 99;
+    padding: 4px 0 6px;
+}
+
+/* Streamlined UI: the picker gets its own row at the top of the Settings panel. Left-aligned on purpose:
    Streamlined UI pins its own "Advanced Options" toggle absolutely in the top-right corner of this panel. */
 #weyland_ui_switch_row {
     display: flex;
     justify-content: flex-start;
     padding: 4px 0 8px;
+    padding-right: 140px;
+}
+
+/* Discord style colors for the picker, when that layout is on. */
+body.wtd #weyland_ui_switch .wus-option {
+    background: #4e5058;
+    color: #f2f3f5;
+    border: none;
+    border-radius: 4px;
+}
+
+body.wtd #weyland_ui_switch .wus-option.wus-on {
+    background: #5865f2;
+    outline: none;
+}
+
+/* Phones: the label shares its line with "Advanced Options", and the three buttons get the full width below it. */
+@media (max-width: 1000px) {
+    #weyland_ui_switch_row {
+        padding-right: 0;
+    }
+
+    #weyland_ui_switch_row .wus-label {
+        flex-basis: 100%;
+    }
 }

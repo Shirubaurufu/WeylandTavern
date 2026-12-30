@@ -97,6 +97,31 @@ export const BLOCK_OPTIONS = [
     { id: 'breakup', label: 'Breakups', text: 'breakups or a relationship ending' },
     { id: 'pregnancy', label: 'Pregnancy', text: 'pregnancy' },
 ];
+
+// Trigger warnings (Lucky, 2026-12-28): a new fortune stays folded until the player reveals it, and the fold says what
+// is inside. The list is the blacklist's own presets, so a warning and a filter always mean the same thing. The model
+// names them on a WARNINGS line after the plan, once every chapter is written; these patterns read its wording back.
+const WARNING_READ = {
+    violence: /violen/i, gore: /\bgor[ey]/i, death: /death|dying|\bdies\b/i, ntr: /\bntr\b|cheat|infidel/i,
+    sex: /\bsex(?:ual)?\b/i, noncon: /non-?\s?con|dub(?:ious)?-?\s?con/i, horror: /horror/i, drugs: /drug|drink|drunk|alcohol/i,
+    selfharm: /self-?\s?harm|suicid/i, breakup: /break-?\s?up/i, pregnancy: /pregnan/i,
+};
+/** The WARNINGS line as blacklist ids. [] = the model said none. undefined = it didn't answer, which the app must not show as "none". */
+export function readWarnings(text) {
+    const t = String(text ?? '').trim();
+    const ids = BLOCK_OPTIONS.map(o => o.id).filter(id => WARNING_READ[id]?.test(t));
+    if (ids.length) return ids;
+    return /^\W*(?:none|nothing|no warnings?|n\/a)\b/i.test(t) ? [] : undefined;
+}
+function warningsText() {
+    // Names only, without the blacklist's spelled-out texts: this goes out with every request, and a list describing
+    // eleven dark things is one more reason for a careful model to refuse a story that has none of them.
+    return [
+        '[THE WARNINGS LINE]',
+        `The player sees this line before they read the plan, to decide whether they want to open it. After the last FINALE, look back over every chapter you wrote and name each of these that is in it: ${BLOCK_OPTIONS.map(o => o.label).join(', ')}. Count what happens on the page, and what the chapters lead to when they are played at the mood the player set. Leave out anything that is not there.`,
+        'The line only reports on the plan. It never changes what you write.\n',
+    ].join('\n');
+}
 export const BLOCK_CUSTOM_MAX = 12;
 export const BLOCK_CUSTOM_CHARS = 80;
 
@@ -337,15 +362,20 @@ export function buildFortuneMessages({ charName = '', userName = '', cardText = 
         // since they typed them knowing their settings.
         kept.length ? `[KEPT OUT OF EVERY STORY]\nThe player never wants these in their stories: ${kept.join('; ')}.\nNone of them appear anywhere in this story, whatever the beats or the mood settings suggest. If a beat or the mood would lead to one of them, write something else there instead. The one exception: if the player's own words above ask for one of these, their words win for this story.\n` : '',
         sheet ? sheetText({ charName, you, actsForUser, fork, hasQuestion, hasBlocks: kept.length > 0 }) + '\n' : '',
+        warningsText(),
         sheet ? '[THE PLAN: exactly this format, nothing after it]' : '[ANSWER IN EXACTLY THIS FORMAT, nothing before or after]',
         'TITLE: <short, catchy>',
         'PREMISE: <two or three sentences, what this story is about>',
         // The one place the request names Ellie and her fortune telling (Lucky, 2026-11-16: a line asked of
         // Ellie should say who she is and how she talks). Her secrets (bloodline, family) must never surface,
         // so it gives only her manner. The plan itself still knows nothing about a deck.
-        `ELLIE: <one or two SHORT sentences from Ellie, under 40 words, reacting to this story. Ellie is a shy kitsune who tells fortunes as a hobby, and she has just read this one for ${userName || 'the player'} at a candlelit table. How she talks: quiet, hesitant, a little apologetic ("Um.", "Sorry."), plain small words, never clever or dramatic. She gets flustered by anything romantic or spicy, worries out loud about the sad parts, and is softly pleased by the kind ones. She talks about what she saw, never about herself or her own life>`,
+        // Since 2026-12-28 her line is the preview on the folded slip, read before the plan. Told only "don't give it
+        // away", Sonnet 4.5 still said "Blood and sirens" and "one path is trying to build it back", so the rule
+        // says what the line is made of (how it left her feeling) and names what stays out.
+        `ELLIE: <one or two SHORT sentences from Ellie, under 40 words, about how this story left her feeling. NO SPOILERS: ${userName || 'the player'} reads this line before the plan, so she talks the way you would about a film a friend hasn't seen yet. She leaves out what happens, who does it, any object, wound or choice in it, and how it ends. Ellie is a shy kitsune who tells fortunes as a hobby, and she has just read this one for ${userName || 'the player'} at a candlelit table. How she talks: quiet, hesitant, a little apologetic ("Um.", "Sorry."), plain small words, never clever or dramatic. She gets flustered by romantic or spicy stories, worries out loud about sad ones, and is softly pleased by kind ones. She never talks about her own life>`,
         `LUCK: <how this story looks for them, exactly one of: ${LUCK_NAMES.join(' / ')}>`,
         ...format,
+        'WARNINGS: <the names from the warnings list that are in this plan, separated by commas, or None>',
     ].filter(x => x !== '').join('\n');
 
     return [{ role: 'system', content: system }, { role: 'user', content: user }];
@@ -393,19 +423,25 @@ export function isFilterRefusal(text, { reply = false } = {}) {
 }
 
 /**
- * Parse the answer. The sheet is split off first, then ELLIE and LUCK are taken out: storyCore's parser
- * doesn't know them and would glue them onto the premise as wrapped text. Returns null when no chapters
+ * Parse the answer. The sheet is split off first, then ELLIE, LUCK and WARNINGS are taken out: storyCore's parser
+ * doesn't know them and would glue them onto the premise (or the finale) as wrapped text. Returns null when no chapters
  * came back. `luck` is left undefined when the model gave none, and the app then works it out from the cards.
  * The sheet is kept on the story (`sheet`) for reading back what the planner decided; it is never injected.
  */
 export function parseFortune(text) {
     const { sheet, body } = splitSheet(text);
     let ellie = '';
-    let luck;
+    let luck, warned = null;
     const kept = [];
+    let inWarnings = false;
     for (const raw of body.split(/\r?\n/)) {
         const line = raw.replace(/^\s*(?:#{1,6}\s*)?/, '').replace(/\*\*|__/g, '').trim();
+        const w = line.match(/^\[?(?:(?:CONTENT|TRIGGER)\s+)?WARNINGS?\]?\s*[:\-]\s*(.*)$/i);
+        if (w) { warned = w[1]; inWarnings = true; continue; }
         const m = line.match(/^(ELLIE|LUCK)\s*[:\-]\s*(.*)$/i);
+        // Some models put one warning per line under the tag. Any other tag ends the list.
+        if (inWarnings && !m && !/^(?:TITLE|PREMISE|CHAPTER|SCENE|ENDS|FORK|ROUTE|FINALE)\b.*:/i.test(line)) { warned += `, ${line}`; continue; }
+        inWarnings = false;
         if (!m) { kept.push(raw); continue; }
         const val = m[2].trim().replace(/^["']|["']$/g, '');
         if (m[1].toUpperCase() === 'ELLIE') ellie = val;
@@ -418,6 +454,8 @@ export function parseFortune(text) {
     // Sonnet 5 sometimes runs long; cut at the last sentence end inside 320 characters instead of mid-word.
     if (ellie) story.ellie = ellie.length <= 320 ? ellie : (ellie.slice(0, 320).match(/^[\s\S]*[.!?…](?=\s|$)/)?.[0] || ellie.slice(0, 320));
     if (Number.isInteger(luck)) story.luck = luck;
+    const warnings = warned === null ? undefined : readWarnings(warned.replace(/^[\s,]+/, ''));
+    if (warnings) story.warnings = warnings;
     if (sheet) story.sheet = sheet.slice(0, 8000);
     return story;
 }

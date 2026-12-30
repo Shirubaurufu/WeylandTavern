@@ -457,11 +457,16 @@ async function applyRouterConnectionProfile(model) {
     await loaded;
 }
 
+// Returns false when the user pressed Stop while the connection was switching.
 async function applyModel(model) {
     const ctx = SillyTavern.getContext();
     if (originalCustomModel === null) originalCustomModel = ctx.chatCompletionSettings.custom_model;
     currentAttemptSnapshot = captureGenerationSnapshot(ctx);
     await applyRouterConnectionProfile(model);
+    // Switching connections can take seconds with the stop button showing. Registering
+    // the attempt after a stop makes the already-aborted request look like the model
+    // failed, which strikes it and rolls the next one.
+    if (stopArrivedDuringThisGeneration()) return false;
     const source = oai_settings?.chat_completion_source;
     const modelField = getModelFieldForSource(source);
     oai_settings[modelField] = model.id;
@@ -476,6 +481,7 @@ async function applyModel(model) {
     routerLog(`Applied model: ${getModelLabel(model)} [genId=${watchingGenId}]`);
     startGenerationTimeout(model, watchingGenId);
     updateStatusBar();
+    return true;
 }
 
 function captureGenerationSnapshot(ctx = SillyTavern.getContext()) {
@@ -779,6 +785,9 @@ globalThis.weylandRouterInterceptor = async function (chat, contextSize, abort, 
     if (!settings.enabled) return;
     if (settings.pool.length === 0) return;
 
+    // Stopped while SillyTavern was still preparing the message: don't pick a model.
+    if (standDownIfStopped(abort)) return;
+
     if (!claimRouterAttemptLock()) return;
 
     if (currentlySelectedModel && watchingGenId !== null) {
@@ -794,9 +803,6 @@ globalThis.weylandRouterInterceptor = async function (chat, contextSize, abort, 
 
     if (!isRetryAttempt) {
         attemptedThisTurn.clear();
-        // A fresh turn supersedes any earlier stop: the user is asking for output
-        // again, so nothing from the stopped turn should mute this one.
-        clearUserStopRequest();
         routerEvent('Generation started - rolling model die', 'info');
     } else {
         routerEvent('Rerolling after failure...', 'info');
@@ -834,7 +840,7 @@ globalThis.weylandRouterInterceptor = async function (chat, contextSize, abort, 
 
     attemptedThisTurn.add(getRouteKey(selected));
     routerEvent(`${getModelLabel(selected)} rolled - attempting generation`, 'info');
-    await applyModel(selected);
+    if (!await applyModel(selected)) standDownIfStopped(abort);
 };
 
 // =========================
@@ -993,8 +999,10 @@ async function waitForGenerationUnlock(timeoutMs = 5000) {
 //
 // Deliberately NOT cleared by clearAttemptCleanly: the stop handler calls that
 // function, so clearing it there would wipe the flag the instant it was set.
-// It is cleared when a fresh (non-retry) generation begins, and by a TTL so a
-// stop can never mute a retry belonging to some later, unrelated turn.
+// It is cleared at GENERATION_STARTED, and by a TTL so a stop can never mute a
+// retry belonging to some later, unrelated turn. Don't clear it in the interceptor:
+// that runs seconds after the stop button appears, so it would erase a stop the user
+// pressed while this same message was being prepared.
 let userStopRequestedAt = 0;
 const USER_STOP_TTL_MS = 30 * 1000;
 
@@ -1008,6 +1016,25 @@ function clearUserStopRequest() {
 
 function wasUserStopRequested() {
     return userStopRequestedAt > 0 && (Date.now() - userStopRequestedAt) < USER_STOP_TTL_MS;
+}
+
+// No TTL here: GENERATION_STARTED clears the flag, so any stop still set belongs to
+// the generation being prepared right now, however long that preparation takes.
+function stopArrivedDuringThisGeneration() {
+    return userStopRequestedAt > 0;
+}
+
+// Ends a generation the user stopped before it had a model. Nothing was sent, so no
+// model is struck and there is nothing to retry.
+function standDownIfStopped(abort) {
+    if (!stopArrivedDuringThisGeneration()) return false;
+    routerEvent('Generation stopped before a model was contacted', 'info');
+    clearUserStopRequest();
+    clearAttemptCleanly();
+    // The stop's own restore already ran, before this generation rolled Hard Mode.
+    if (restoreHardMode('generation stopped')) rebuildBetaPromptIfNeeded();
+    abort();
+    return true;
 }
 
 // Bails out of an in-flight retry when the user has stopped in the meantime.
@@ -1276,6 +1303,10 @@ async function triggerRetry() {
 }
 
 function onGenerationStarted(type, options, dryRun) {
+    // A new message (or a retry) supersedes any earlier stop. Two cases don't count:
+    // side requests, which can run in the middle of a reply, and the next group member
+    // of a round that was already stopped (it arrives with that round's aborted signal).
+    if (!dryRun && type !== 'quiet' && type !== 'impersonate' && !options?.signal?.aborted) clearUserStopRequest();
     if (!settings?.enabled || dryRun || !currentlySelectedModel) return;
     if (generationTimeoutId === null && watchingGenId !== null) {
         startGenerationTimeout(currentlySelectedModel, watchingGenId);

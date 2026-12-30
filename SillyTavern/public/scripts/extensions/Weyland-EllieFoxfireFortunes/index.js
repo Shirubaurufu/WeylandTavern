@@ -1,13 +1,4 @@
-// Ellie's Foxfire Fortunes: WeyPhone tile + the parent-page side of the app.
-// Built the same way as Muse's Story Machine (read ../Weyland-MuseStoryMachine/index.js first): the
-// app runs in an iframe (app/index.html) and talks to this file through window.ellieFoxfireFortunes
-// (same origin, a plain object). This side owns the model call, per-chat storage, the prompt
-// injection and reading the chapter flag out of each reply.
-// A fortune is a Story Machine storyline with a tarot card on each chapter, so the injected text and
-// the chapter-flag rules are Muse's storyCore.js, untouched. Only the request differs (fortuneCore.js).
-// Since 2026-11-18 Foxfire ships WITHOUT Muse's Story Machine (Lucky: Muse isn't ready, no tile, no store
-// page), so storyCore.js and the chat helpers (chatContext.js) are copies kept in this folder. Nothing here
-// may import from ../Weyland-MuseStoryMachine: on a player's install that folder doesn't exist.
+// Foxfire runs in a same-origin iframe. This bridge handles requests, chat storage and chapter updates.
 import {
     eventSource, event_types, setExtensionPrompt, extension_prompt_types, extension_prompt_roles,
 } from '../../../script.js';
@@ -17,8 +8,6 @@ import { getTier, appVisibleForTier } from '../Weyland-WeyPhone/lib/tier.js';
 import {
     buildInjection, readChapterFlag, nextChapterState, afterDelete, forkChapter, totalFor, chapterLabel, chapterAt,
 } from './storyCore.js';
-// The planner's view of the chat (card text with the charPer fallback, named cast and places): Muse's
-// helpers, copied (see chatContext.js). test/storyCoreCopy.test.mjs checks the copies against Muse's.
 import { hasOpenChat, oocModeOn, currentCharacter, cardText, loreText } from './chatContext.js';
 import { loadWorldInfo, METADATA_KEY as CHAT_BOOK_KEY } from '../../world-info.js';
 import { buildFortuneMessages, parseFortune, fortuneMaxTokens, isFilterRefusal, tellsOwnStory, recentChatText, latestMemory, RECENT_MESSAGES_MORE, RECENT_MESSAGES_FEWER, ACTS_FOR_USER_NOTE, BLOCK_OPTIONS, BLOCK_CUSTOM_MAX, BLOCK_CUSTOM_CHARS } from './fortuneCore.js';
@@ -70,6 +59,8 @@ function readPrefs() {
         // "What Ellie reads" (Lucky, 2026-11-21): both on unless the player switched them off.
         memory: p.memory !== false,
         moreChat: p.moreChat !== false,
+        // Off by default (Lucky, 2026-12-28): the warnings on a folded fortune can give the story away.
+        hideWarnings: p.hideWarnings === true,
     };
 }
 function writePrefs(next) {
@@ -103,7 +94,8 @@ function modelInfo() {
     let options = [];
     // collectPhoneModelIds keeps an unknown saved id in the list, so a hand-typed or retired model never vanishes.
     try { options = collectPhoneModelIds(model); if (fallback && !options.includes(fallback)) options.push(fallback); } catch { /* no list: the picker still offers "current chat model" */ }
-    return { model, fallback, live: liveModel(), options };
+    const naraOverride = globalThis.naraNet?.routeFor?.('foxfire') || null;
+    return { model, fallback, live: liveModel(), options, naraOverride };
 }
 
 // The chat a request belongs to, so a fortune that comes back after the player left the app (or the chat) is
@@ -115,9 +107,9 @@ function chatState() {
     return meta ? meta[META_KEY] || null : null;
 }
 
-// Alpha (Paw Patrol Platinum) only. Read with WeyPhone's own tier helpers so the phone and this file never
+// Paw Patrol Plus or Platinum (PP1/PPP1). Read with WeyPhone's own tier helpers so the phone and this file never
 // disagree about who has access.
-const TIER = 'platinum';
+const TIER = 'any';
 function membershipLapsed() {
     try { return !appVisibleForTier({ tierGated: TIER }, getTier(ctx())); } catch { return false; }
 }
@@ -203,11 +195,12 @@ async function generate({ question = '', cards = [], spice = 1, darkness = 1, pa
     const c = ctx();
     if (!hasOpenChat()) throw new Error('Open a chat first.');
     // The phone already keeps the app shut without alpha; this stops a request from a page left open.
-    if (membershipLapsed()) throw new Error('Foxfire Fortunes needs a Paw Patrol Platinum membership.');
+    if (membershipLapsed()) throw new Error('Foxfire Fortunes needs a Paw Patrol Plus or Platinum membership.');
     if (ownStoryRunning()) throw new Error('There is already a story unfolding... This start tells its own story. A custom start, where the card has one, can take a fortune.');
     const profileId = wp.resolvePhoneProfileId(c, c.extensionSettings.WeyPhone?.connectionProfileId || '');
     const picked = readModels();
-    const model = wp.resolveModelOverride({ settingsModel: picked.model, liveModel: c.getChatCompletionModel?.() });
+    // task 'foxfire': NaraNet's "What runs where" can pick the model for fortunes (see resolveModelOverride).
+    const model = wp.resolveModelOverride({ settingsModel: picked.model, liveModel: c.getChatCompletionModel?.(), task: 'foxfire' });
     const forChat = chatId();
     const prefs = readPrefs();
     const recent = recentChatText(c.chat, prefs.moreChat ? RECENT_MESSAGES_MORE : RECENT_MESSAGES_FEWER);
@@ -230,7 +223,7 @@ async function generate({ question = '', cards = [], spice = 1, darkness = 1, pa
     let result;
     try {
         result = await wp.sendMessageWithFallback({
-            sendRequest: (pid, msgs, requestModel) => wp.phoneSendRequest(c, pid, msgs, fortuneMaxTokens({ fork, sheet }), { signal }, requestModel ? { model: requestModel } : {}),
+            sendRequest: (pid, msgs, requestModel) => wp.phoneSendRequest(c, pid, msgs, fortuneMaxTokens({ fork, sheet }), { signal }, wp.resolveTaskOverride ? wp.resolveTaskOverride('foxfire', requestModel) : (requestModel ? { model: requestModel } : {})),
             profileId, messages, model, fallbackModel: picked.fallback,
         });
     } catch (err) {
@@ -253,6 +246,10 @@ async function generate({ question = '', cards = [], spice = 1, darkness = 1, pa
     }
     // Remembered on the story itself, so the injection knows it later (and a shelved fortune keeps it).
     if (actsForUser) story.actsForUser = true;
+    // A new fortune is handed over folded: the app shows its warnings and a reveal button instead of the chapters
+    // (Lucky, 2026-12-28). It travels on the story, so a sealed or kept fortune stays folded until it is revealed.
+    // Fortunes from before this have no flag and stay open, since their player has already read them.
+    story.folded = true;
     // Saved before it is handed back: if the app was closed while Ellie was looking (the iframe is gone, so nobody
     // is waiting for this promise), the fortune still lands on the table next time the app opens in this chat.
     // The cards travel with it, because the app fills in each chapter's card and the luck from them (dress()).
@@ -302,6 +299,11 @@ const api = {
     // The model picker: { model, fallback, live, options }. '' = the chat's current model / no backup.
     getModels: modelInfo,
     setModels: next => { writeModels(next); return modelInfo(); },
+    clearNaraOverride: () => {
+        if (globalThis.naraNet?.clearTaskOverride) globalThis.naraNet.clearTaskOverride('foxfire');
+        else globalThis.naraNet?.setTask?.('foxfire', 'app');
+        return modelInfo();
+    },
     cancel() { abort?.abort(); abort = null; },
     subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn); },
     loadStory(story) {
@@ -339,6 +341,17 @@ const api = {
         if (['name', 'scene', 'ends'].every(k => target[k] === c[k])) return false;
         saveState({ ...st, story: next });
         return true;
+    },
+    // Unfolds a fortune everywhere this chat can reach it: the one being followed and any copy on the branch. Matched
+    // by title, like the branch itself.
+    reveal(title) {
+        const root = shelfStore(), st = chatState();
+        const open = s => { const { folded, ...rest } = s; return rest; };
+        if (root.shelf.some(s => s.folded && s.title === title)) {
+            root.shelf = root.shelf.map(s => (s.title === title ? open(s) : s));
+            ctx().saveSettingsDebounced?.();
+        }
+        if (st?.story?.folded && st.story.title === title) saveState({ ...st, story: open(st.story) });
     },
     finish() {
         const st = chatState();
@@ -434,7 +447,7 @@ function registerPhoneTile() {
         // No `store` block: the WeyStore page lives in WeyPhone's lib/weystoreCatalog.js (with its own
         // lettering in weystore.css), where the store's house-rule test can check it.
         key: KEY, label: 'Fortunes', icon: ICON_URL, accent: '#6fd3ff', mount: mountApp, unmount: unmountApp,
-        // Alpha (Paw Patrol Platinum, PPP1) only (Lucky, 2026-11-17). WeyPhone's lib/tier.js reads this the same
+        // Paw Patrol Plus or Platinum (PP1/PPP1). WeyPhone's lib/tier.js reads this the same
         // way as for its own apps: the store shows "Members" instead of Get, and the tile is not drawn without it.
         tierGated: TIER,
         // The phone's back button: let the page step back through its own screens first (parlor.js stepBack).
@@ -443,10 +456,22 @@ function registerPhoneTile() {
     document.dispatchEvent(new CustomEvent('weyphone:apps-changed'));
 }
 
+// The chapter flag has to be read AFTER the Formatter has cleaned the reply (Lucky, 2026-12-02: Loona's fortune sat
+// on chapter 1 while Sonnet wrote "(Ch 2)" in the header). With Analysis on, MESSAGE_RECEIVED arrives with the scene
+// sheet still in front of the header (7.4k characters that time), and readChapterFlag only looks for the header in
+// the first 6,000, so it read nothing. The Formatter moves the sheet out, but it registers its listener after an
+// await in its own startup, so it always ran after this one. makeLast is re-asserted before every generation, when
+// every extension has finished starting, so the order holds no matter who registered when.
+function readRepliesLast() {
+    eventSource.makeLast(event_types.MESSAGE_RECEIVED, onReply);
+}
+
 eventSource.on(event_types.APP_READY, registerPhoneTile);
+eventSource.on(event_types.APP_READY, readRepliesLast);
 eventSource.on(event_types.CHAT_CHANGED, notify);
 // Re-applied right before a generation too, in case OOC Mode was flipped since the last change.
 eventSource.on(event_types.GENERATION_AFTER_COMMANDS, applyInjection);
+eventSource.on(event_types.GENERATION_AFTER_COMMANDS, readRepliesLast);
 eventSource.on(event_types.MESSAGE_RECEIVED, onReply);
 eventSource.on(event_types.MESSAGE_SWIPED, onReply);
 eventSource.on(event_types.MESSAGE_DELETED, onDeleted);

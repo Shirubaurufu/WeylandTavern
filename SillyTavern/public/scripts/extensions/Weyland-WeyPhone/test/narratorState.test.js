@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { protectPersonas } from '../../../../../src/endpoints/musebox.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -344,7 +345,7 @@ test('settings routes preserve the other session\'s pick and return only narrato
         fs: { existsSync: () => true, readFileSync: () => JSON.stringify(stored) },
         path: { join: (...parts) => parts.join('/') }, SETTINGS_FILE: 'settings.json',
         writeFileAtomicSync: (_path, text) => { stored = JSON.parse(text); }, triggerAutoSave: () => {},
-        mergeNarratorSettings, narratorSettingsValues,
+        mergeNarratorSettings, narratorSettingsValues, protectPersonas,
     };
     runInNewContext(source.slice(start, end), context);
     const user = { directories: { root: 'fixture-user' }, profile: { handle: 'fixture-user' } };

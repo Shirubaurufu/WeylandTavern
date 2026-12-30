@@ -2061,10 +2061,12 @@ export async function importGroupChat(formData, eventTarget) {
         cache: 'no-cache',
     });
 
+    let imported = [];
     if (fetchResult.ok) {
         const data = await fetchResult.json();
         if (data.res) {
             const chatId = data.res;
+            imported = [chatId];
             const group = groups.find(x => x.id == selected_group);
 
             if (group) {
@@ -2072,12 +2074,16 @@ export async function importGroupChat(formData, eventTarget) {
                 await editGroup(selected_group, true, true);
                 await displayPastChats();
             }
+        } else if (Array.isArray(data?.fileNames)) {
+            imported = data.fileNames;
         }
     }
 
     if (eventTarget instanceof HTMLInputElement) {
         eventTarget.value = '';
     }
+
+    return imported;
 }
 
 export async function saveGroupBookmarkChat(groupId, name, metadata, mesId) {

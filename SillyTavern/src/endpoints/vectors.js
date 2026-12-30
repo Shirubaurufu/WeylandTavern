@@ -360,11 +360,12 @@ async function multiQueryCollection(directories, collectionIds, source, sourceSe
     const groupedResults = {};
     for (const result of sortedResults) {
         if (!groupedResults[result.collectionId]) {
-            groupedResults[result.collectionId] = { hashes: [], metadata: [] };
+            groupedResults[result.collectionId] = { hashes: [], metadata: [], scores: [] };
         }
 
         groupedResults[result.collectionId].hashes.push(Number(result.result.item.metadata.hash));
         groupedResults[result.collectionId].metadata.push(result.result.item.metadata);
+        groupedResults[result.collectionId].scores.push(Number(result.result.score));
     }
 
     return groupedResults;

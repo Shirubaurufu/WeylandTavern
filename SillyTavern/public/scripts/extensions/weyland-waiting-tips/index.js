@@ -1,9 +1,17 @@
 import { eventSource, event_types } from '../../events.js';
 import { saveSettingsDebounced } from '../../../script.js';
+import { withLoreTips } from './loreTips.js';
 
 const MODULE_NAME = 'weyland-waiting-tips';
-const TIPS_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AUkAhnQIRzOIPpOg_WpRhXi2GixU_VCZD7I98tD_hgfPtFts_Q0J7q6C8CW4l1ZXRXsXOgsmXezVTPSXjo_WCF7fPy4NJk4__jGq29EdMgO-McVPyYW_O-g7AyJzUDAHGDkD3BDFZEKk716zokFp-9f_9ySuOtTf0aCFfeC6PxhAGsrXl8XMGgPyPghoGXgW3tiI--AWyuESWSFLFC7_nGCvyal7fwX2gnik83eJ2WfTGKvxnKtDjS984w0Y3wyiEbenHcOMyFGFoV1vju9hraSkVFHEHjTlBw&lib=MLc3VyvYzeD8UqArkcFgV53Qa-NNQ1Z9i';
+const TIPS_URL = 'https://script.google.com/macros/s/AKfycbwpE1-CvlWJfRxqK0-QjZFL74WuDyuHttrT4t9Bprou_iCw4_PqVBGZ4zwfwNbLqqK7/exec';
 const SEEN_MUST_SEE_KEY = `${MODULE_NAME}_seenMustSee`;
+// The last catalog the feed sent, kept so one bad day at the feed doesn't shrink everyone's tips to the three fallbacks
+// (that happened in Nov 2026: the Apps Script link expired and players saw only Hang tight / Downloader / Weybooru).
+const CATALOG_CACHE_KEY = `${MODULE_NAME}_catalog`;
+// Every tip the player has been shown, so the Weyland Library can mark which ones are new to them.
+const SEEN_KEY = `${MODULE_NAME}_seen`;
+const SEEN_MAX = 2000;
+const CHANGED_EVENT = 'weyland-waiting-tips:changed';
 const DEFAULT_AUTO_ADVANCE_SECONDS = 45;
 const MIN_AUTO_ADVANCE_SECONDS = 5;
 const MAX_AUTO_ADVANCE_SECONDS = 300;
@@ -33,13 +41,19 @@ const { extensionSettings, renderExtensionTemplateAsync } = SillyTavern.getConte
 const defaults = {
     enabled: true,
     autoAdvanceSeconds: DEFAULT_AUTO_ADVANCE_SECONDS,
+    // Tip Keys the player switched off in the Weyland Library ("Returns Cart"). Kept in extension settings, not
+    // localStorage, so a tip turned off on the PC stays off on the phone.
+    disabledTips: [],
 };
 
-/** @type {{ enabled: boolean, autoAdvanceSeconds: number }} */
+/** @type {{ enabled: boolean, autoAdvanceSeconds: number, disabledTips: string[] }} */
 let settings = defaults;
 
 /** @type {Array<{ Key: string, Rarity: string, Title?: string, Tip: string, Length?: number, Notes?: string }>} */
 let tipsCatalog = [];
+
+/** Where the catalog came from: 'live' (the feed), 'cache' (the last good feed), 'fallback' (the three built-in tips). */
+let feedState = { source: 'fallback', fetchedAt: null };
 
 const session = {
     history: [],
@@ -69,8 +83,44 @@ function getSettings() {
         if (s[k] === undefined) s[k] = defaults[k];
     }
     s.autoAdvanceSeconds = clampAutoAdvanceSeconds(s.autoAdvanceSeconds);
+    if (!Array.isArray(s.disabledTips)) s.disabledTips = [];
     settings = s;
     return s;
+}
+
+function disabledTipKeys() {
+    return new Set(getSettings().disabledTips.map(String));
+}
+
+/** Tips that may be shown: the whole catalog minus the ones the player switched off. */
+function eligibleTips() {
+    const off = disabledTipKeys();
+    return off.size ? tipsCatalog.filter(t => !off.has(String(t.Key))) : tipsCatalog;
+}
+
+function getSeenKeys() {
+    try {
+        const arr = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+        return new Set();
+    }
+}
+
+function markSeen(key) {
+    if (!key) return;
+    const seen = getSeenKeys();
+    if (seen.has(key)) return;
+    seen.add(key);
+    try {
+        localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-SEEN_MAX)));
+    } catch {
+        /* quota / private mode */
+    }
+}
+
+function announceChange() {
+    document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
 }
 
 function getAutoAdvanceSeconds() {
@@ -135,7 +185,8 @@ function pickWeightedRandom(candidates) {
 }
 
 function pickNextTip() {
-    if (!tipsCatalog.length) return null;
+    const catalog = eligibleTips();
+    if (!catalog.length) return null;
 
     if (DEBUG_PIN_TIP_KEY) {
         const pinned = tipsCatalog.find((t) => t.Key === DEBUG_PIN_TIP_KEY);
@@ -146,7 +197,7 @@ function pickNextTip() {
     }
 
     const seenMustSee = getSeenMustSeeKeys();
-    const unseenMustSee = tipsCatalog.filter(
+    const unseenMustSee = catalog.filter(
         (t) => String(t.Rarity || '').trim() === 'Must See' && t.Key && !seenMustSee.has(t.Key),
     );
     if (unseenMustSee.length) {
@@ -154,8 +205,8 @@ function pickNextTip() {
     }
 
     const shownKeys = new Set(session.history.map((t) => t.Key));
-    let pool = tipsCatalog.filter((t) => !shownKeys.has(t.Key));
-    if (!pool.length) pool = [...tipsCatalog];
+    let pool = catalog.filter((t) => !shownKeys.has(t.Key));
+    if (!pool.length) pool = [...catalog];
 
     return pickWeightedRandom(pool);
 }
@@ -464,6 +515,7 @@ function syncDom(dir = null, { animateEnter = false } = {}) {
         if (rarity === 'Must See' && cur.Key) {
             markMustSeeSeen(cur.Key);
         }
+        markSeen(cur.Key);
     } else {
         $('#wwt-head-title').text('');
         clearTipCarouselState($('#wwt-tip'));
@@ -530,7 +582,8 @@ function shouldShowForGeneration(type, dryRun) {
 
 function showOverlay() {
     if (!getSettings().enabled) return;
-    if (!tipsCatalog.length) return;
+    // Nothing left to show (every tip switched off in the Library): no panel, rather than an empty one.
+    if (!eligibleTips().length) return;
     if (session.waiting) return;
 
     session.waiting = true;
@@ -686,26 +739,117 @@ function wireOverlayEvents() {
     }, { passive: true });
 }
 
+/** @returns {boolean} true when the data held real tips (false = fell back to the built-in three). */
 function applyTipsCatalog(data) {
     tipsCatalog = Array.isArray(data)
         ? data.filter((t) => t && t.Key && t.Tip)
         : [];
+    // Lore tips (loreTips.js) ride along with every catalog, so the short Weyland facts that used to be Library books
+    // are never lost when the feed is down. They are added after the emptiness check, so they never make a failed feed
+    // look like a good one.
     if (!tipsCatalog.length) {
-        tipsCatalog = [...FALLBACK_TIPS];
+        tipsCatalog = withLoreTips([...FALLBACK_TIPS]);
+        return false;
+    }
+    tipsCatalog = withLoreTips(tipsCatalog);
+    return true;
+}
+
+function readCachedCatalog() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(CATALOG_CACHE_KEY) || 'null');
+        return cached && Array.isArray(cached.tips) && cached.tips.length ? cached : null;
+    } catch {
+        return null;
     }
 }
 
 async function loadTipsCatalog() {
+    // The last good catalog first, so tips are right even before (or without) the feed answering.
+    const cached = readCachedCatalog();
+    if (cached && applyTipsCatalog(cached.tips)) {
+        feedState = { source: 'cache', fetchedAt: cached.fetchedAt || null };
+    }
     try {
         const res = await fetch(TIPS_URL, { method: 'GET', credentials: 'omit' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        applyTipsCatalog(await res.json());
+        const data = await res.json();
+        if (!applyTipsCatalog(data)) throw new Error('the feed sent no tips');
+        feedState = { source: 'live', fetchedAt: Date.now() };
+        try {
+            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ fetchedAt: feedState.fetchedAt, tips: tipsCatalog }));
+        } catch {
+            /* quota / private mode: the live copy still works this session */
+        }
         console.debug(`[${MODULE_NAME}] Loaded ${tipsCatalog.length} tips.`);
     } catch (e) {
-        console.warn(`[${MODULE_NAME}] Failed to load tips, using fallback set:`, e);
-        applyTipsCatalog(FALLBACK_TIPS);
+        if (cached && applyTipsCatalog(cached.tips)) {
+            console.warn(`[${MODULE_NAME}] Tips feed unreachable, using the copy from ${cached.fetchedAt ? new Date(cached.fetchedAt).toLocaleString() : 'an earlier visit'}:`, e);
+        } else {
+            console.warn(`[${MODULE_NAME}] Failed to load tips, using fallback set:`, e);
+            applyTipsCatalog(FALLBACK_TIPS);
+            feedState = { source: 'fallback', fetchedAt: null };
+        }
     }
+    announceChange();
 }
+
+/**
+ * For the Weyland Library's Returns Cart (Weyland-Library/index.js reads this). The Library decides what a reader may
+ * browse (it hides the secret "Easter Egg" tips); this side only owns the catalog and the player's switches.
+ */
+const publicApi = {
+    getState() {
+        const s = getSettings();
+        return {
+            catalog: tipsCatalog.map(t => ({ ...t })),
+            source: feedState.source,
+            fetchedAt: feedState.fetchedAt,
+            enabled: !!s.enabled,
+            autoAdvanceSeconds: s.autoAdvanceSeconds,
+            minSeconds: MIN_AUTO_ADVANCE_SECONDS,
+            maxSeconds: MAX_AUTO_ADVANCE_SECONDS,
+            disabled: [...disabledTipKeys()],
+            seen: [...getSeenKeys()],
+        };
+    },
+    setTipDisabled(key, off) {
+        const s = getSettings();
+        const set = disabledTipKeys();
+        if (off) set.add(String(key)); else set.delete(String(key));
+        s.disabledTips = [...set];
+        saveSettingsDebounced();
+        announceChange();
+    },
+    setAllDisabled(keys) {
+        getSettings().disabledTips = [...new Set((keys || []).map(String))];
+        saveSettingsDebounced();
+        announceChange();
+    },
+    setEnabled(on) {
+        const s = getSettings();
+        s.enabled = !!on;
+        $('#wwt-enabled').prop('checked', s.enabled);
+        if (!s.enabled && session.open) hideOverlay(false);
+        saveSettingsDebounced();
+        announceChange();
+    },
+    setAutoAdvanceSeconds(value) {
+        const s = getSettings();
+        s.autoAdvanceSeconds = clampAutoAdvanceSeconds(value);
+        $('#wwt-auto-advance-seconds').val(s.autoAdvanceSeconds);
+        applyAutoCycleDuration();
+        saveSettingsDebounced();
+        announceChange();
+    },
+    /** Same [[Feature]] links the waiting panel uses, so a tip read in the Library opens the same thing. The Library
+     * passes the link's LABEL ("Character Downloader"); openStFeature wants the key ("character-downloader"). Passing
+     * the label straight through opened nothing (found 2026-11-27), so a label is looked up first; a key still works. */
+    openFeature: (feature) => openStFeature(ST_FEATURE_LINKS[String(feature ?? '').trim()] || feature),
+    reload: () => loadTipsCatalog(),
+    changedEvent: CHANGED_EVENT,
+};
+globalThis.weylandWaitingTips = publicApi;
 
 async function addExtensionSettings() {
     const template = await renderExtensionTemplateAsync(MODULE_NAME, 'settings');
@@ -722,6 +866,7 @@ async function addExtensionSettings() {
         if (!s.enabled && session.open) {
             hideOverlay(false);
         }
+        announceChange();
     });
 
     $('#wwt-auto-advance-seconds')
@@ -737,6 +882,7 @@ async function addExtensionSettings() {
                 resetAutoTimer();
             }
             saveSettingsDebounced();
+            announceChange();
         });
 }
 

@@ -98,6 +98,8 @@ let lastCharacter = undefined;
 let lastMessage = null;
 /** @type {{[characterKey: string]: Expression[]}} */
 let spriteCache = {};
+// Weyland: bumped by Mien's Legacy art switch, so a sprite list fetched before the flip is never kept after it.
+let spriteArtGeneration = 0;
 let inApiCall = false;
 let lastServerResponseTime = 0;
 
@@ -162,7 +164,7 @@ async function visualNovelRemoveInactive(container) {
             const element = $(current);
             const avatar = element.data('avatar');
 
-            if (!group.members.includes(avatar) || group.disabled_members.includes(avatar)) {
+            if (!group.members.includes(avatar) || (group.disabled_members.includes(avatar) && hideMutedSprites)) {
                 element.fadeOut(250, () => {
                     element.remove();
                     resolve();
@@ -1064,7 +1066,11 @@ export async function getExpressionLabel(text, expressionsApi = extension_settin
 
                 const expressionsList = await getExpressionsList({ filterAvailable: filterAvailable });
                 const prompt = substituteParamsExtended(customPrompt, { labels: expressionsList }) || await getLlmPrompt(expressionsList);
-                eventSource.once(event_types.TEXT_COMPLETION_SETTINGS_READY, onTextGenSettingsReady);
+                const applySettings = args => {
+                    eventSource.removeListener(event_types.TEXT_COMPLETION_SETTINGS_READY, applySettings);
+                    onTextGenSettingsReady(args);
+                };
+                eventSource.on(event_types.TEXT_COMPLETION_SETTINGS_READY, applySettings);
 
                 let emotionResponse;
                 try {
@@ -1078,6 +1084,7 @@ export async function getExpressionLabel(text, expressionsApi = extension_settin
                             break;
                     }
                 } finally {
+                    eventSource.removeListener(event_types.TEXT_COMPLETION_SETTINGS_READY, applySettings);
                     inApiCall = false;
                 }
                 return parseLlmResponse(emotionResponse, expressionsList);
@@ -1179,8 +1186,11 @@ async function validateImages(spriteFolderName, forceRedrawCached = false) {
         return;
     }
 
+    const generation = spriteArtGeneration;
     const sprites = await getSpritesList(spriteFolderName);
     let validExpressions = await drawSpritesList(spriteFolderName, labels, sprites);
+    // Weyland: a list fetched before the Legacy art switch flipped holds the other art; keeping it would undo the flip.
+    if (generation !== spriteArtGeneration) return validateImages(spriteFolderName, forceRedrawCached);
     spriteCache[spriteFolderName] = validExpressions;
 }
 
@@ -1480,6 +1490,9 @@ function chooseSpriteForExpression(spriteFolderName, expression, { prevExpressio
     if (overrideSpriteFile) {
         const searched = sprite.files.find(x => x.fileName === overrideSpriteFile);
         if (searched) spriteFile = searched;
+        // Weyland: with Legacy art on, a Mien lock or a picked file can name a variant the old set never had (joy-2.avif).
+        // That's expected, not an error worth a toast on every reply: show the old set's picture for that mood instead.
+        else if (sprite.files.some(x => String(x.imageSrc).includes('art=legacy'))) spriteFile = sprite.files[0];
         else toastr.warning(t`Couldn't find sprite file ${overrideSpriteFile} for expression ${expression}.`, t`Sprite Not Found`);
     }
     // Else calculate next expression, if multiple are allowed
@@ -1521,7 +1534,10 @@ async function setExpressionNow(spriteFolderName, expression, { force = false, o
     // sprites to a folder while the page stays open, and Mien reads the folder fresh, so a specific file can be
     // asked for that the kept list has never seen ("Couldn't find sprite file grief-4.avif", 2026-11-11). When the
     // requested file is missing from the kept list, read the folder again once before choosing.
-    if (overrideSpriteFile && !spriteCache[spriteFolderName]?.some(x => x.files.some(file => file.fileName === overrideSpriteFile))) {
+    // (Not for a legacy art list: the old set simply never had some variants, and re-reading wouldn't add them.)
+    const keptList = spriteCache[spriteFolderName];
+    const legacyList = keptList?.some(x => x.files.some(file => String(file.imageSrc).includes('art=legacy')));
+    if (overrideSpriteFile && !legacyList && !keptList?.some(x => x.files.some(file => file.fileName === overrideSpriteFile))) {
         delete spriteCache[spriteFolderName];
         await validateImages(spriteFolderName);
     }
@@ -1648,8 +1664,9 @@ async function setExpressionNow(spriteFolderName, expression, { force = false, o
  * @param {string} expression - The expression label to use for the default image
  */
 function setDefaultEmojiForImage(img, expression) {
-    if (extension_settings.expressions.custom?.includes(expression)) {
-        console.debug(`Can't set default emoji for a custom expression (${expression}). setting to ${DEFAULT_FALLBACK_EXPRESSION} instead.`);
+    // Classifiers can return a falsy, literal "null"/"undefined", or unknown label; only known default labels have an image.
+    if (!DEFAULT_EXPRESSIONS.includes(expression)) {
+        console.debug(`Can't set default emoji for expression (${expression}). setting to ${DEFAULT_FALLBACK_EXPRESSION} instead.`);
         expression = DEFAULT_FALLBACK_EXPRESSION;
     }
 
@@ -2312,6 +2329,18 @@ function migrateSettings() {
             // Still update the sprite cache and override settings, but don't clear the current expression
             spriteCache = {};
             setExpressionOverrideHtml(true);
+        }
+    });
+    // Weyland: Mien's Legacy art switch changes which files the server lists for a sprite folder. The kept lists hold the
+    // other art's paths, so drop them and redraw the mood that's showing now (same folder, same mood, the other art).
+    document.addEventListener('weyland:sprite-art-changed', () => {
+        spriteArtGeneration++;
+        spriteCache = {};
+        const img = $('img.expression#expression-image');
+        const folder = img.attr('data-sprite-folder-name');
+        const expression = img.attr('data-expression');
+        if (folder && expression && img.attr('src')) {
+            setExpression(folder, expression, { force: true });
         }
     });
     eventSource.on(event_types.MOVABLE_PANELS_RESET, updateVisualNovelModeDebounced);

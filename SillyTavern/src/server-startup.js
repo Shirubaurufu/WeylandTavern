@@ -49,10 +49,12 @@ import { router as speechRouter } from './endpoints/speech.js';
 import { router as azureRouter } from './endpoints/azure.js';
 import { router as minimaxRouter } from './endpoints/minimax.js';
 import { router as dataMaidRouter } from './endpoints/data-maid.js';
+import { router as backupsRouter } from './endpoints/backups.js';
 
 import { router as weylandRouter } from './endpoints/weyland.js'; // WEYLAND-TAVERN ADDITION
 import { weylandDnsStatusHandler } from './weyland-dns.js'; // WEYLAND-TAVERN ADDITION
 import { router as weylandKeyGuardRouter } from './endpoints/weyland-keyguard.js';
+import { router as weylandSupportRouter } from './endpoints/weyland-support.js';
 
 /**
  * @typedef {object} ServerStartupResult
@@ -183,10 +185,12 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/azure', azureRouter);
     app.use('/api/minimax', minimaxRouter);
     app.use('/api/data-maid', dataMaidRouter);
+    app.use('/api/backups', backupsRouter);
 
     app.get('/api/weyland/dns-status', weylandDnsStatusHandler); // WEYLAND-TAVERN ADDITION (1.1.1.1 for HelixMind)
     app.use('/api/weyland', weylandRouter); // WEYLAND-TAVERN ADDITION
     app.use('/api/weyland-keyguard', weylandKeyGuardRouter);
+    app.use('/api/weyland-support', weylandSupportRouter);
 }
 
 /**

@@ -15,6 +15,7 @@ import {
     SHIFT_OPTIONS,
     currentScenarioLabel,
     DOSE_OPTIONS,
+    FOCUS_OPTIONS,
 } from '../lib/narrativeSettings.js';
 import { renderNarrativeSettingsScreen } from '../lib/ui/apps/narrativeSettings.js';
 import { applyGeminiBypass, GEMINI_BOX6_EXPLICIT, GEMINI_BYPASS_PROMPT, stripGeminiExplicitBox } from '../../quick-reply-ext/src/promptModifiers.js';
@@ -28,6 +29,18 @@ function canonicalNarrativeScript() {
     assert.ok(quickReply?.message, 'the canonical NarrativeSettings Quick Reply should exist');
     return quickReply.message;
 }
+
+// PromptOS's set-focus only writes the Focus global and runs FocusTypes, so a card option with no FocusTypes branch
+// would leave RPFocus holding the previous mode's text while the card shows the new one (Third Party, 2026-12-20).
+test('every Narrative Focus option has its own FocusTypes prompt block', () => {
+    const path = fileURLToPath(new URL('../../../../../data/default-user/QuickReplies/Weyland.json', import.meta.url));
+    const script = JSON.parse(readFileSync(path, 'utf8')).qrList.find(item => item.label === 'FocusTypes')?.message ?? '';
+    assert.deepEqual(FOCUS_OPTIONS.map(option => option.id), ['Character', 'User', 'Split', 'ThirdParty']);
+    for (const option of FOCUS_OPTIONS) {
+        assert.ok(script.includes(`/if left={{getglobalvar::Focus}} right=${option.id} rule=eq {:/setglobalvar key=RPFocus [`), `FocusTypes has no ${option.id} branch`);
+    }
+    assert.match(script, /\[SIDE CHARACTER PERSPECTIVE MODE\][\s\S]*This is NOT Split mode[\s\S]*Resist the impulse to mention[\s\S]*\[END SIDE CHARACTER PERSPECTIVE MODE\]/);
+});
 
 test('the Narrative app derives prompt payloads from the canonical Quick Reply', () => {
     const script = canonicalNarrativeScript();

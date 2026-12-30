@@ -52,7 +52,7 @@ Auto-trigger only evaluates the **currently active** chat — it runs off `Silly
 
 **Tag the cast cards before release** — untagged multi-char bots will produce first-person entries from an ambiguous "I". This is a card-authoring step on our side; users never see or touch it (cards are locked down, and the settings UI deliberately doesn't mention tags).
 
-**Default models.** New installs use `gemini-3.8-flash`, with `glm-4.7-thinking` as backup. Both settings have quick-fill buttons. Every saved choice, including blank, is preserved. Main chat and connection profiles are untouched. The defaults live in `public/scripts/weyland-model-defaults.js`.
+**Default models.** New installs use `glm-5-thinking`, with `deepseek-v4.1-flash` as backup. Both settings have quick-fill buttons. On the 2026-12-17 update a saved Gemini, Gemma or GLM 4.7 model moves once to these defaults; every other saved choice, including blank, is preserved. Main chat and connection profiles are untouched. The defaults live in `public/scripts/weyland-model-defaults.js`.
 
 ## Key files / functions map
 

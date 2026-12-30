@@ -31,9 +31,45 @@ function tetherContextSliderMarkup(settings) {
 // Shared picker defaults are for social Sync; other apps pass their own recommendation.
 export const RECOMMENDED_PHONE_MODEL = MODEL_DEFAULTS.sync.primary;
 export const FALLBACK_PHONE_MODEL = MODEL_DEFAULTS.sync.backup;
-// Every app's backup, once each and never the recommendation itself (every primary is 3.8 Flash since 2026-11-14,
-// so listing the primaries here would only repeat the first button).
+// Every app's backup, once each and never the recommendation itself (since 2026-12-17 that is DeepSeek V4.1 Flash;
+// Copycat's GLM 5 Thinking backup is the recommendation, so it is filtered out).
 export const ALTERNATE_PHONE_MODELS = [...new Set(Object.values(MODEL_DEFAULTS).map(m => m.backup))].filter(id => id !== RECOMMENDED_PHONE_MODEL);
+
+const recentlyUndoneNara = new Map();
+
+export function markNaraUndone(task) {
+    if (task) recentlyUndoneNara.set(task, Date.now() + 1800);
+}
+
+/**
+ * Covers an app's model selector controls with Nara's playful hacked "NARA OVERRIDE!" card
+ * whenever NaraNet is controlling that task, hiding the underlying pickers so players aren't
+ * confused by stale model names. Clicking (undo)? hands control back and pops an un-hack banner.
+ */
+export function naraOverrideMarkup(task, innerHtml, { compact = false } = {}) {
+    const route = globalThis.naraNet?.routeFor?.(task) || null;
+    if (route) {
+        const nice = escapeHtml(route.label || route.model);
+        const tag = route.free ? `FREE · ${escapeHtml(route.srcLabel || 'OpenRouter')}` : escapeHtml(route.srcLabel || route.source);
+        if (compact) {
+            return `<div class="wp-nara-override wp-nara-compact" data-nara-task="${escapeHtml(task)}">`
+                + `<span class="wp-nara-compact-txt">NARA OVERRIDE <b>${nice}</b></span>`
+                + `<button type="button" class="wp-nara-undo" data-wp-nara-undo="${escapeHtml(task)}">(undo)?</button>`
+                + `</div>`;
+        }
+        return `<div class="wp-nara-override" data-nara-task="${escapeHtml(task)}">`
+            + `<div class="wp-nara-title">NARA OVERRIDE!</div>`
+            + `<div class="wp-nara-sig">- xoxo</div>`
+            + `<div class="wp-nara-model">${nice} <span class="wp-nara-pill">${tag}</span></div>`
+            + `<button type="button" class="wp-nara-undo" data-wp-nara-undo="${escapeHtml(task)}">(undo)?</button>`
+            + `</div>`;
+    }
+    const until = recentlyUndoneNara.get(task) || 0;
+    const banner = until > Date.now()
+        ? '<div class="wp-nara-unhack">✨ Nara let go! Back to your own setting ~</div>'
+        : '';
+    return banner + innerHtml;
+}
 
 /**
  * Fallback-model dropdown. Same option list as the primary picker plus an explicit
@@ -436,6 +472,7 @@ export function renderSettingsScreen(container, { settings, currentLiveModel, lo
     const modelSection = `
 <div class="wp-settings-section">
     <div class="wp-settings-section-title">Generation Model</div>
+    ${naraOverrideMarkup('phone', `
     <label class="wp-settings-field wp-settings-field-column" title="Model ID used for Chronicle, Chitter, Discorgi, and Yip Yap Sync. It never affects your main chat connection.">
         <span>Model for social-app Sync <small>(blank = current chat model)</small></span>
         <div class="wp-settings-inline">
@@ -461,8 +498,9 @@ export function renderSettingsScreen(container, { settings, currentLiveModel, lo
     <label class="wp-settings-field wp-settings-field-column wp-settings-field-captioned" title="Which saved connection WeyPhone sends through. Leave this on your current chat connection unless you run more than one provider.">
         <span>Connection for WeyPhone <small>Almost everyone should leave this alone.</small></span>
         ${connectionProfileSelect('wp-settings-profile', settings.connectionProfileId)}
-        <small class="wp-settings-recommend-disclaimer">Recommended: Gemini 3.8 Flash for social Sync and for texting. Each has its own backup model.</small>
+        <small class="wp-settings-recommend-disclaimer">Recommended: GLM 5 Thinking for social Sync and for texting, with DeepSeek V4.1 Flash as backup.</small>
     </label>
+    `)}
 </div>`;
 
     const rateLimitSection = generationAllowance ? `

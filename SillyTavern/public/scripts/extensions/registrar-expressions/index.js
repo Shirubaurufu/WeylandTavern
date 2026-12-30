@@ -3,7 +3,7 @@ import { eventSource, event_types } from '../../events.js';
 import { isMobile } from '../../RossAscends-mods.js';
 import { getExpressionLabel } from '../expressions/index.js';
 import { CHARACTERS_WITH_EXPRESSIONS, CHARACTER_ALIASES, getGroupCardMembers } from '../quick-reply-ext/src/expressionCharacters.js';
-import { buildProseMatcher, findProseMentions } from './prose-names.js';
+import { buildProseMatcher, findProseMentions, withoutMirrorPrefix } from './prose-names.js';
 import { initExpressionPeek } from './peek.js';
 
 const DEBUG = false;
@@ -137,7 +137,7 @@ async function getSpeakerNames() {
 
     // Push with de-duplication and blank avoidance
     const pushUnique = (name) => {
-        name = resolveAlias(name);
+        name = resolveAlias(withoutMirrorPrefix(name));
         if (!name) return;
         if (seen.has(name)) return;
         if (name.length > MAX_NAME_LENGTH) return;
@@ -369,7 +369,7 @@ async function getSpeakerEmotion(name) {
     tags.forEach((match, i) => {
         let nameTag = (match[1] ?? match[2] ?? '').trim(); // SPEAKER_NAME_PATTERN could match group 1 or 2
         if (!nameTag) return;
-        nameTag = resolveAlias(nameTag);
+        nameTag = resolveAlias(withoutMirrorPrefix(nameTag));
         if (nameTag !== name) return;
         if (nameTag.length > MAX_NAME_LENGTH) return;
         if (nameTag.split(/\s+/).length > MAX_NAME_WORDS) return;
@@ -998,6 +998,15 @@ function initExtension() {
     eventSource.on(event_types.WORLDINFO_UPDATED, () => {
         localRegistrarIndex = null;
         localRegistrarSprites.clear();
+    });
+
+    // Mien's Legacy art switch: every kept sprite list now points at the other art. Forget them and redraw.
+    document.addEventListener('weyland:sprite-art-changed', () => {
+        spriteListCache.clear();
+        localRegistrarSprites.clear();
+        variantChoices.clear();
+        previousVariantChoices.clear();
+        scheduleRefresh();
     });
 
     // Hide the base right side character

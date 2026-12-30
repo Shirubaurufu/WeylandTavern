@@ -20,14 +20,20 @@ export const OUTFIT_STICK_VAR = 'OutfitStick';
  *  Platinum: PP1 or PPP1; it was Platinum-only until 2026-11-18, Lucky's call), the same rule as
  *  getCharacterCostumeFromText ([O1]-[O9] footer codes). The Default entry is the bare character folder.
  *  Muse's SFW is her stand-in regular outfit. */
-const BASE_OUTFITS = new Set(['', 'regular outfit', 'lingerie', 'naked', 'lounge', 'sfw']);
+const BASE_OUTFITS = new Set([
+    '', 'regular outfit', 'lingerie', 'naked', 'lounge', 'sfw',
+    'demihuman regular outfit', 'demihuman naked', 'anthro regular outfit', 'anthro naked',
+]);
 
 /** Sprite sets whose extra outfits are free for everyone (getCharacterCostumeFromText's "always load extra
  *  costumes" list: Blake & Serra's combined Festival set). */
 const FREE_EXTRA_SETS = new Set(['BlakeSerra']);
 
 /** Outfits that are hidden while NSFW images are hidden (global NSFW = "true", inverted name). */
-const NSFW_OUTFITS = new Set(['lingerie', 'naked', 'lounge']);
+const NSFW_OUTFITS = new Set([
+    'lingerie', 'underwear', 'naked', 'lounge',
+    'demihuman underwear', 'demihuman naked', 'anthro underwear', 'anthro naked',
+]);
 
 /** Nara's "Community" sprite sets live beside her normal ones as "CommunityRegular Outfit" etc. */
 const COMMUNITY_PREFIX = 'Community';
@@ -35,6 +41,22 @@ const COMMUNITY_PREFIX = 'Community';
 /** Characters whose Lingerie folder the old costume menu called "Undergarments" (it was "Lounge" for Bastet,
  *  Khepri, Nefara and Shani, who have a real Lounge folder, so that word already shows). */
 const UNDERGARMENT_NAMES = new Set(['Cairo', 'Fasti', 'Lentyl', 'Seth']);
+
+/**
+ * The footer codes [O1]-[O9] read the chat variables O1..O9 ("O5" = "Underwear"), which SetupCostumesAndTags writes
+ * from the character's costume list in scenarios.js. It used to run only when a chat was set up (and on !Refresh), so
+ * a chat started before a costume was added never learned it: after Jenn's Underwear arrived (2026-12-19), an old Jenn
+ * chat's [O5] drew her regular outfit. index.js now re-checks on chat open; this says which variables are out of date.
+ * @param {string[]} costumes the character's list from scenarios.js, in [O1], [O2]... order
+ * @param {(name: string) => any} readVar the chat's current value of a variable
+ * @returns {Array<[string, string]>} [variable, costume] pairs to write; empty when the chat is already up to date
+ */
+export function staleCostumeVars(costumes, readVar) {
+    if (!Array.isArray(costumes)) return [];
+    return costumes
+        .map((costume, i) => [`O${i + 1}`, String(costume ?? '')])
+        .filter(([name, costume]) => costume && readVar(name) !== costume);
+}
 
 /** "Summer/Cheerleader" -> { character: "Summer", outfit: "Cheerleader" }. A bare "Summer" is the Default set. */
 export function splitOutfitFolder(folder) {

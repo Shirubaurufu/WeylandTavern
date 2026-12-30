@@ -65,7 +65,7 @@ test('portal and housing map retain fallbacks while opting into dynamic mobile v
     assert.match(map, /mapViewport\.addEventListener\('pointermove'[\s\S]*?mapPinch/);
 });
 
-test('housing map pins rooms by click, titles itself Residence Directory, and marks room 271', async () => {
+test('housing map pins rooms by click, titles itself Residence Hall Directory, and marks room 271', async () => {
     const map = await readFile(mapUrl, 'utf8');
     // Capturing the pointer on every press retargeted clicks away from rooms, so pinning never
     // happened and hovering swapped the cards. Capture must wait for a real pan/pinch.
@@ -74,7 +74,18 @@ test('housing map pins rooms by click, titles itself Residence Directory, and ma
     assert.match(map, /if\(!mapPan\.moved\)\{ try \{ mapViewport\.setPointerCapture\(event\.pointerId\)/);
     // A pin only clears on its own room or another populated room - no document-wide dismiss.
     assert.doesNotMatch(map, /document\.addEventListener\('mousedown'/);
-    assert.match(map, /<span>Residence Directory<\/span>/);
+    assert.match(map, /<span>Residence Hall Directory<\/span>/);
+    // Lone residents: only Lucky's list lives alone on purpose; everyone else has "No established roommate."
+    assert.match(map, /const SINGLE_RESIDENTS = new Set\(\['Willow', 'Briar', 'Sam', 'Kris', 'Bianca', 'Eve', 'Yue-Lin'\]\);/);
+    assert.match(map, /No established roommate\./);
+    assert.doesNotMatch(map, /Roommate: TBA/);
+    assert.match(map, /'Rivet': 'Sterling Hall, Room 270'/);
+    assert.match(map, /'277': \['Chaska', 'Chloe'\]/);
+    assert.match(map, /'278': \['Marnie'\]/);
+    assert.match(map, /'307': \['Jade'\]/);
+    // Sterling is the official cast's hall: community characters there never count toward the beds.
+    assert.match(map, /if\(currentBldg !== 'sterling'\) return res\.length;\s*return res\.filter\(p => p\.source !== 'community'\)\.length;/);
+    assert.doesNotMatch(map, /res\.length > ROOM_CAPACITY/);
     assert.match(map, /const USER_ROOM = '271';/);
     assert.match(map, /Your default room/);
     // Zoom controls sit below the map, outside the map stage.

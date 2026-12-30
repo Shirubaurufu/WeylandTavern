@@ -1095,7 +1095,7 @@
             "source": "openai",
             "include_wi": true,
             "togetherai_model": "togethercomputer/m2-bert-80M-32k-retrieval",
-            "openai_model": "text-embedding-3-small",
+            "openai_model": "text-embedding-3-large",
             "cohere_model": "embed-english-v3.0",
             "ollama_model": "mxbai-embed-large",
             "ollama_keep": false,
@@ -2523,10 +2523,6 @@
                         "enabled": true
                     },
                     {
-                        "identifier": "worldInfoBefore",
-                        "enabled": true
-                    },
-                    {
                         "identifier": "charDescription",
                         "enabled": true
                     },
@@ -2544,6 +2540,10 @@
                     },
                     {
                         "identifier": "nsfw",
+                        "enabled": true
+                    },
+                    {
+                        "identifier": "worldInfoBefore",
                         "enabled": true
                     },
                     {
@@ -2572,14 +2572,6 @@
                         "enabled": true
                     },
                     {
-                        "identifier": "worldInfoBefore",
-                        "enabled": true
-                    },
-                    {
-                        "identifier": "personaDescription",
-                        "enabled": true
-                    },
-                    {
                         "identifier": "charDescription",
                         "enabled": true
                     },
@@ -2598,6 +2590,14 @@
                     {
                         "identifier": "nsfw",
                         "enabled": false
+                    },
+                    {
+                        "identifier": "worldInfoBefore",
+                        "enabled": true
+                    },
+                    {
+                        "identifier": "personaDescription",
+                        "enabled": true
                     },
                     {
                         "identifier": "worldInfoAfter",

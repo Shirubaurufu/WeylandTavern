@@ -184,3 +184,21 @@ test('split POV replies keep both headers and both halves', async () => {
         }
     }
 });
+
+test('a Markdown heading in a greeting survives editing, and the line under it is still formatted', async () => {
+    const formatter = formatterHarness();
+    formatter.chat[1].name = 'Chaska';
+    const head = '¦¦ Wednesday, Aug 31st ~ 5:21 PM ~ Shared Apartment ~ ¦¦\n\n*She rounds the corner.*\n\n';
+    const tail = '\n\n*Your partner of over a year now.*\n\n[Love] [ARG]';
+    for (const [written, saved] of [
+        ['## ***Chaska.***', '## ***Chaska.***'],
+        ['## ***Chaska.***\n(image)', '## ***Chaska.***\n*(image)*'],
+        ['## Chaska\nShe waves at you.', '## Chaska\n*She waves at you.*'],
+    ]) {
+        const out = await formatter.format(head + written + tail);
+        assert.ok(out.includes(`\n\n${saved}\n\n`), out);
+        assert.equal(await formatter.format(out), out);
+        assert.match(formatter.render(out), /<h2[^>]*>/);
+    }
+    assert.match(await formatter.format(head + '#1 fan energy' + tail), /\*#1 fan energy\*/);
+});

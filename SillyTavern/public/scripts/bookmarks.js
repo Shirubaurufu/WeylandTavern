@@ -37,6 +37,7 @@ import { t } from './i18n.js';
 import {
     getUniqueName,
     isTrueBoolean,
+    uuidv4,
 } from './utils.js';
 
 const bookmarkNameToken = 'Checkpoint #';
@@ -170,7 +171,8 @@ export async function createBranch(mesId) {
 
     const lastMes = chat[mesId];
     const mainChat = selected_group ? groups?.find(x => x.id == selected_group)?.chat_id : characters[this_chid].chat;
-    const newMetadata = { main_chat: mainChat };
+    // Mint a fresh integrity slug so the branch/checkpoint is distinguishable from its parent
+    const newMetadata = { main_chat: mainChat, integrity: uuidv4() };
     let name = `Branch #${mesId} - ${humanizedDateTime()}`;
 
     if (selected_group) {
@@ -226,7 +228,8 @@ export async function createNewBookmark(mesId, { forceName = null } = {}) {
     }
 
     const mainChat = selected_group ? groups?.find(x => x.id == selected_group)?.chat_id : characters[this_chid].chat;
-    const newMetadata = { main_chat: mainChat };
+    // Mint a fresh integrity slug so the branch/checkpoint is distinguishable from its parent
+    const newMetadata = { main_chat: mainChat, integrity: uuidv4() };
     await saveItemizedPrompts(name);
 
     if (selected_group) {

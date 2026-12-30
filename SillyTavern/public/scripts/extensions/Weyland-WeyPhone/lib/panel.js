@@ -220,7 +220,7 @@ function generationRateCounterMarkup(allowance) {
 function boardHeaderMarkup(generationAllowance = null) {
     return `
 <div class="wp-yipyap-header">
-    <div class="wp-yipyap-brand"><img src="${ASSET_BASE_URL}/weyphone_yikyak.webp" alt="" /><span>Yip Yap</span></div><div class="wp-yipyap-header-actions">${generationRateCounterMarkup(generationAllowance)}${inlineSavedButton()}${inlineHelpButton('board')}</div>
+    <div class="wp-yipyap-brand"><img src="${ASSET_BASE_URL}/weyphone_yikyak.avif" alt="" /><span>Yip Yap</span></div><div class="wp-yipyap-header-actions">${generationRateCounterMarkup(generationAllowance)}${inlineSavedButton()}${inlineHelpButton('board')}</div>
     <div class="wp-yipyap-campus">Weyland Campus</div>
     <div class="wp-yipyap-tabs"><span class="wp-active">Nearby</span><span class="wp-yipyap-coming-tab">Hot<small>Coming soon!</small></span><span class="wp-yipyap-coming-tab">New<small>Coming soon!</small></span></div>
 </div>`;

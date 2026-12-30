@@ -27,6 +27,9 @@ test('text changes that do not touch the portraits keep the signature', () => {
     // the trailing number is not a mood or a costume
     assert.equal(portraitSignature(a), portraitSignature(`${a} [6]`));
     assert.equal(costumeTagOf(`${a} [6]`), 'RC');
+    for (const code of ['DRG', 'DSW', 'DUN', 'DNK', 'ARG', 'ASW', 'AUN', 'ANK']) {
+        assert.equal(costumeTagOf(`text\n\n[Joy] [${code}] [6]`), code);
+    }
 });
 
 test('a changed mood, costume, side character or phone status changes the signature', () => {
@@ -119,4 +122,34 @@ test('the reply is compared once more after every MESSAGE_RECEIVED listener has 
     assert.match(source, /eventSource\.on\(event_types\.CHARACTER_MESSAGE_RENDERED, OnReplyRendered\);/);
     // only for the message OnAi just handled: the event also fires for every message while a chat loads
     assert.match(source, /async function OnReplyRendered\(messageID\) \{\r?\n\s+if \(messageID !== recheckAfterRender\) return;\r?\n\s+recheckAfterRender = -1;/);
+});
+
+// Reported 2026-12-16 (Mirror Weyland, Jenn and Lucy): a mode writes tags after the costume code, and the reader took the
+// last bracket, "10". A real code among the final three [tags] wins; anything else there is not a costume.
+test('the costume code is found even when other tags follow it', () => {
+    assert.equal(costumeTagOf('text\n\n[Embarrassment] [RC] [SAPH] [10]'), 'RC');
+    assert.equal(costumeTagOf('text\n\n[Embarrassment] [LG] [SAPH] [12]'), 'LG');
+    assert.equal(costumeTagOf('text\n\n[Nervousness] [O1] [10]'), 'O1');
+    assert.equal(costumeTagOf('text\n\n[Joy] [nk]'), 'NK', 'codes are read in any case');
+    assert.equal(costumeTagOf('[CLOTHING]: cargo shorts, tank top]\n[Amusement] [RC]'), 'RC');
+    // No code among the last three tags: the reply says nothing about the costume.
+    assert.equal(costumeTagOf('text\n\n[Joy] [SAPH] [10]'), '');
+    assert.equal(saysNothingAboutCostume('text\n\n[Joy] [SAPH] [10]'), true);
+    assert.equal(saysNothingAboutCostume('text\n\n[Embarrassment] [XX] [SAPH] [10]'), true);
+    assert.equal(saysNothingAboutCostume('text\n\n[Embarrassment] [RC] [SAPH] [10]'), false);
+});
+
+test('every reader of the footer costume uses the same function', async () => {
+    const general = await readFile(new URL('../../quick-reply-ext/src/general.js', import.meta.url), 'utf8');
+    assert.match(general, /import \{ costumeTagOf \} from "\.\/portraitSignature\.js";/);
+    assert.match(general, /const costumeTag = costumeTagOf\(charText\);/);
+    const readers = [general];
+    // Weygen-RP-Images is not on every install (not in release yet); check it only where it exists.
+    const rpImages = await readFile(new URL('../../Weygen-RP-Images/index.js', import.meta.url), 'utf8').catch(() => null);
+    if (rpImages !== null) {
+        assert.match(rpImages, /import \{ costumeTagOf \} from "\.\.\/quick-reply-ext\/src\/portraitSignature\.js";/);
+        assert.match(rpImages, /const code = costumeTagOf\(/);
+        readers.push(rpImages);
+    }
+    for (const text of readers) assert.doesNotMatch(text, /\\\] \?\\\[\(\\w\+\?\)\\\]/, 'no private copy of the old pattern');
 });

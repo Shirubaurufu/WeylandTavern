@@ -162,6 +162,9 @@ test('the actual request hook recognizes every released journal code with Aiko p
         DebugLog: () => {}, console: { error: (...args) => assert.fail(args.join(' ')) },
         // The start-switch time skip block (2026-11-15) reads its chat variable on every request; none is pending here.
         getLocalVariable: () => '', TIME_SKIP_VAR: 'IntroTimeSkip',
+        // Smart Intimacy (2026-12-27) checks its toggle on every request; disabled by getGlobalVariable when !ooc here.
+        SMART_INTIMACY_VARIABLE: 'SmartIntimacyToggle', smartIntimacyEnabled: () => false,
+        smartIntimacyWindowActive: () => false, applySmartIntimacyToRequest: () => ({ stripped: 0, injected: false }), chat: [],
     });
     vm.runInContext(hook, context);
     for (const code of ['!Ami0601', '!Kenji0601', '!Ami0615', '!Kenji0613', '!Ami0617', '!Kenji0617']) {

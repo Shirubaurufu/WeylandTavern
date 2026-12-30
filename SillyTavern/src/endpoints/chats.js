@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -26,24 +27,41 @@ const checkIntegrity = !!getConfigValue('backups.chat.checkIntegrity', true, 'bo
 export const CHAT_BACKUPS_PREFIX = 'chat_';
 
 /**
+ * Builds a stable filename key for a chat's backups.
+ * Non-ASCII characters are replaced with underscores, so names such as CJK ones
+ * would all collapse to the same key and share one backup quota. A short hash of
+ * the raw name keeps those keys distinct while ASCII names stay unchanged.
+ * @param {string} name The name of the chat.
+ * @returns {string} Sanitized filename key for the backup files.
+ */
+export function getBackupKey(name) {
+    const sanitized = sanitize(name).replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    if (/[^\x20-\x7E]/.test(name)) {
+        const hash = crypto.createHash('sha256').update(name).digest('hex').slice(0, 8);
+        return `${sanitized}_${hash}`;
+    }
+    return sanitized;
+}
+
+/**
  * Saves a chat to the backups directory.
  * @param {string} directory The user's backups directory.
  * @param {string} name The name of the chat.
  * @param {string} chat The serialized chat to save.
+ * @param {string} [backupPrefix] Optional prefix for backup filenames.
  */
-function backupChat(directory, name, chat) {
+function backupChat(directory, name, chat, backupPrefix = CHAT_BACKUPS_PREFIX) {
     try {
         if (!isBackupEnabled) {
             return;
         }
 
-        // replace non-alphanumeric characters with underscores
-        name = sanitize(name).replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        name = getBackupKey(name);
 
-        const backupFile = path.join(directory, `${CHAT_BACKUPS_PREFIX}${name}_${generateTimestamp()}.jsonl`);
+        const backupFile = path.join(directory, `${backupPrefix}${name}_${generateTimestamp()}.jsonl`);
         writeFileAtomicSync(backupFile, chat, 'utf-8');
 
-        removeOldBackups(directory, `${CHAT_BACKUPS_PREFIX}${name}_`);
+        removeOldBackups(directory, `${backupPrefix}${name}_`);
 
         if (isNaN(maxTotalChatBackups) || maxTotalChatBackups < 0) {
             return;
@@ -61,15 +79,19 @@ function backupChat(directory, name, chat) {
 const backupFunctions = new Map();
 
 /**
- * Gets a backup function for a user.
+ * Gets a backup function for a user and chat.
+ * Throttling is keyed per user and chat so rapid saves in one chat cannot
+ * swallow the throttled backup of another chat saved in the same window.
  * @param {string} handle User handle
+ * @param {string} name The name of the chat, as passed to backupChat
  * @returns {function(string, string, string): void} Backup function
  */
-function getBackupFunction(handle) {
-    if (!backupFunctions.has(handle)) {
-        backupFunctions.set(handle, _.throttle(backupChat, throttleInterval, { leading: true, trailing: true }));
+function getBackupFunction(handle, name) {
+    const key = `${handle} ${name}`;
+    if (!backupFunctions.has(key)) {
+        backupFunctions.set(key, _.throttle(backupChat, throttleInterval, { leading: true, trailing: true }));
     }
-    return backupFunctions.get(handle) || (() => { });
+    return backupFunctions.get(key) || (() => { });
 }
 
 /**
@@ -295,55 +317,52 @@ function importRisuChat(userName, characterName, jsonData) {
 }
 
 /**
- * Reads the first line of a file asynchronously.
+ * Reads the first line of a file asynchronously. The file is closed again when the promise settles,
+ * because Windows cannot replace a file that is still open (prevents EPERM on chat save).
  * @param {string} filePath Path to the file
- * @returns {Promise<string>} The first line of the file
+ * @returns {Promise<string>} The first line of the file, empty if the file is empty
  */
-function readFirstLine(filePath) {
+async function readFirstLine(filePath) {
     const stream = fs.createReadStream(filePath, { encoding: 'utf8' });
-    const rl = readline.createInterface({ input: stream });
-    return new Promise((resolve, reject) => {
-        let resolved = false;
-        rl.on('line', line => {
-            resolved = true;
-            rl.close();
-            stream.close();
-            resolve(line);
-        });
-
-        rl.on('error', error => {
-            resolved = true;
-            reject(error);
-        });
-
-        // Handle empty files
-        stream.on('end', () => {
-            if (!resolved) {
-                resolved = true;
-                resolve('');
-            }
-        });
-    });
+    const closed = new Promise(resolve => stream.once('close', resolve));
+    try {
+        for await (const line of readline.createInterface({ input: stream })) {
+            return line;
+        }
+        return '';
+    } finally {
+        stream.destroy();
+        await closed;
+    }
 }
 
 /**
  * Checks if the chat being saved has the same integrity as the one being loaded.
  * @param {string} filePath Path to the chat file
  * @param {string} integritySlug Integrity slug
+ * @param {import('node:fs').BigIntStats | undefined} [before] File observed before the header read
  * @returns {Promise<boolean>} Whether the chat is intact
  */
-async function checkChatIntegrity(filePath, integritySlug) {
-    // If the chat file doesn't exist, assume it's intact
-    if (!fs.existsSync(filePath)) {
+async function checkChatIntegrity(filePath, integritySlug, before = fs.statSync(filePath, { bigint: true, throwIfNoEntry: false })) {
+    // If the chat file doesn't exist or is empty, nothing could be lost by overwriting it
+    if (!before || before.size === 0n) {
         return true;
     }
 
-    // Parse the first line of the chat file as JSON
+    // Parse the first line of the chat file as JSON. Strip a UTF-8 BOM an external editor may have added.
     const firstLine = await readFirstLine(filePath);
-    const jsonData = tryParse(firstLine);
+    const jsonData = tryParse(String(firstLine ?? '').replace(/^\uFEFF/, ''));
+
+    // If the first line of a non-empty file is not a JSON object, the file may be corrupted or truncated.
+    // Fail the check so the client asks for an explicit overwrite confirmation instead of silently losing data.
+    if (typeof jsonData !== 'object' || jsonData === null || Array.isArray(jsonData)) {
+        console.warn(`File "${filePath}" is not empty, but its first line could not be parsed as a chat header. Overwriting it requires an explicit confirmation.`);
+        return false;
+    }
+
     const chatIntegrity = jsonData?.chat_metadata?.integrity;
 
-    // If the chat has no integrity metadata, assume it's intact
+    // If the chat has no integrity metadata, assume it's intact (legacy chats)
     if (!chatIntegrity) {
         return true;
     }
@@ -368,34 +387,61 @@ async function checkChatIntegrity(filePath, integritySlug) {
  * @returns {Promise<ChatInfo>}
  */
 export async function getChatInfo(pathToFile, additionalData = {}, isGroup = false) {
-    return new Promise(async (res) => {
-        const stats = await fs.promises.stat(pathToFile);
-        const fileSizeInKB = `${(stats.size / 1024).toFixed(2)}kb`;
+    // A chat that is deleted while a scan is running is not an error: return empty info and move on.
+    const chatVanished = () => {
+        console.warn('Chat file was deleted while it was being scanned:', pathToFile);
+        return {};
+    };
 
-        const chatData = {
-            file_name: path.parse(pathToFile).base,
-            file_size: fileSizeInKB,
-            chat_items: 0,
-            mes: '[The chat is empty]',
-            last_mes: stats.mtimeMs,
-            ...additionalData,
-        };
-
-        if (stats.size === 0 && !isGroup) {
-            
-            res({});
-            return;
+    let stats;
+    try {
+        stats = await fs.promises.stat(pathToFile);
+    } catch (error) {
+        if (error?.code === 'ENOENT') {
+            return chatVanished();
         }
+        throw error;
+    }
 
-        if (stats.size === 0 && isGroup) {
-            res(chatData);
-            return;
-        }
+    const fileSizeInKB = `${(stats.size / 1024).toFixed(2)}kb`;
 
+    const chatData = {
+        file_name: path.parse(pathToFile).base,
+        file_size: fileSizeInKB,
+        chat_items: 0,
+        mes: '[The chat is empty]',
+        last_mes: stats.mtimeMs,
+        ...additionalData,
+    };
+
+    if (stats.size === 0 && !isGroup) {
+        return {};
+    }
+
+    if (stats.size === 0 && isGroup) {
+        return chatData;
+    }
+
+    return new Promise((res, rej) => {
         const fileStream = fs.createReadStream(pathToFile);
+        fileStream.on('error', (error) => {
+            if (error?.code === 'ENOENT') {
+                res(chatVanished());
+                return;
+            }
+            rej(error);
+        });
+
         const rl = readline.createInterface({
             input: fileStream,
             crlfDelay: Infinity,
+        });
+        rl.on('error', (error) => {
+            if (error?.code === 'ENOENT') {
+                res(chatVanished());
+                return;
+            }
+            rej(error);
         });
 
         let lastLine;
@@ -405,20 +451,25 @@ export async function getChatInfo(pathToFile, additionalData = {}, isGroup = fal
             lastLine = line;
         });
         rl.on('close', () => {
-            rl.close();
-
             if (lastLine) {
                 const jsonData = tryParse(lastLine);
-                if (jsonData && (jsonData.name || jsonData.character_name)) {
-                    chatData.chat_items = isGroup ? itemCounter : (itemCounter - 1);
+                if (jsonData && (jsonData.name || jsonData.character_name || jsonData.chat_metadata)) {
+                    chatData.chat_items = isGroup ? itemCounter : Math.max(itemCounter - 1, 0);
                     chatData.mes = jsonData['mes'] || '[The message is empty]';
                     chatData.last_mes = jsonData['send_date'] || stats.mtimeMs;
 
                     res(chatData);
                 } else {
-                    
-                    res({});
+                    // The last line is unparseable or lacks known fields (e.g. a truncated write).
+                    // Resolve a degraded preview instead of hiding an otherwise intact chat.
+                    console.warn('Found an invalid or corrupted last line in a chat file:', pathToFile);
+                    chatData.chat_items = isGroup ? Math.max(itemCounter - 1, 0) : Math.max(itemCounter - 2, 0);
+                    chatData.mes = '[The message is empty]';
+                    res(chatData);
                 }
+            } else {
+                // File was truncated after stat reported a non-zero size
+                res(chatData);
             }
         });
     });
@@ -435,14 +486,33 @@ router.post('/save', validateAvatarUrlMiddleware, async function (request, respo
         const filePath = path.join(request.user.directories.chats, directoryName, sanitize(fileName));
         if (checkIntegrity && !request.body.force) {
             const integritySlug = chatData?.[0]?.chat_metadata?.integrity;
-            const isIntact = await checkChatIntegrity(filePath, integritySlug);
+            // The file can change while its header is being read, usually because the same chat is open on a second device
+            // and saved at the same moment. That alone is no conflict, so read the new header and decide on that one.
+            let isIntact = false;
+            for (let attempt = 0; attempt < 10; attempt++) {
+                const before = fs.statSync(filePath, { bigint: true, throwIfNoEntry: false });
+                const matches = await checkChatIntegrity(filePath, integritySlug, before);
+                const after = fs.statSync(filePath, { bigint: true, throwIfNoEntry: false });
+                if (before?.ino === after?.ino && before?.ctimeNs === after?.ctimeNs && before?.size === after?.size) {
+                    isIntact = matches;
+                    break;
+                }
+            }
             if (!isIntact) {
-                
                 return response.status(400).send({ error: 'integrity' });
             }
         }
+        // Snapshot the existing file synchronously before a confirmed forced overwrite
+        if (request.body.force && fs.existsSync(filePath)) {
+            try {
+                const previousContent = fs.readFileSync(filePath, 'utf8');
+                if (previousContent) {
+                    backupChat(request.user.directories.backups, directoryName, previousContent, 'chat_pre_overwrite_');
+                }
+            } catch { /* ignore snapshot read error */ }
+        }
         writeFileAtomicSync(filePath, jsonlData, 'utf8');
-        getBackupFunction(request.user.profile.handle)(request.user.directories.backups, directoryName, jsonlData);
+        getBackupFunction(request.user.profile.handle, directoryName)(request.user.directories.backups, directoryName, jsonlData);
         return response.send({ result: 'ok' });
     } catch (error) {
         
@@ -765,7 +835,7 @@ router.post('/group/save', (request, response) => {
     let chat_data = request.body.chat;
     let jsonlData = chat_data.map(JSON.stringify).join('\n');
     writeFileAtomicSync(pathToFile, jsonlData, 'utf8');
-    getBackupFunction(request.user.profile.handle)(request.user.directories.backups, String(id), jsonlData);
+    getBackupFunction(request.user.profile.handle, String(id))(request.user.directories.backups, String(id), jsonlData);
     return response.send({ ok: true });
 });
 

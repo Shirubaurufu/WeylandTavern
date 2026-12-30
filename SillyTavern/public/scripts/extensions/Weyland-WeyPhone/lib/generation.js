@@ -224,7 +224,8 @@ export function resolvePhoneProfileId(context, explicitProfileId = '') {
  * @param {any} oai chatCompletionSettings (oai_settings)
  */
 export function buildLiveRequestPayload({ oai, messages, maxTokens, stream = false, liveModel = '', overridePayload = {} }) {
-    const source = oai?.chat_completion_source || 'custom';
+    const oaiSource = oai?.chat_completion_source || 'custom';
+    const source = overridePayload?.chat_completion_source || oaiSource;
     const payload = {
         stream,
         messages: Array.isArray(messages) ? messages : [{ role: 'user', content: String(messages ?? '') }],
@@ -234,8 +235,13 @@ export function buildLiveRequestPayload({ oai, messages, maxTokens, stream = fal
         ...(overridePayload || {}),
     };
     if (!payload.model) delete payload.model;
-    if (source === 'custom' && oai?.custom_url) payload.custom_url = oai.custom_url;
-    if (oai?.reverse_proxy) {
+    if (payload.chat_completion_source === 'custom') {
+        const url = payload.custom_url || oai?.custom_url;
+        if (url) payload.custom_url = url;
+    } else {
+        delete payload.custom_url;
+    }
+    if (payload.chat_completion_source === oaiSource && oai?.reverse_proxy) {
         payload.reverse_proxy = oai.reverse_proxy;
         payload.proxy_password = oai.proxy_password || '';
     }
@@ -244,12 +250,13 @@ export function buildLiveRequestPayload({ oai, messages, maxTokens, stream = fal
 
 /**
  * Drop-in for ConnectionManagerRequestService.sendRequest(profileId, prompt, maxTokens, custom, overridePayload):
- * the same arguments and result, but LIVE_CONNECTION posts to the live connection with the chat's own preset (the
- * profile path applies the profile's preset, so generation settings stay equivalent). Errors are wrapped the same
- * way ("API request failed", cause = the real error), so the error guide reads them unchanged.
+ * the same arguments and result, but LIVE_CONNECTION (or an explicit cross-provider chat_completion_source override
+ * from NaraNet's Control Other Apps / Message Hacker) posts directly through ChatCompletionService without touching
+ * the user's live roleplay connection. Errors are wrapped the same way ("API request failed", cause = the real error).
  */
 export async function phoneSendRequest(context, profileId, messages, maxTokens, custom = undefined, overridePayload = {}) {
-    if (profileId !== LIVE_CONNECTION) {
+    const hasSourceOverride = Boolean(overridePayload?.chat_completion_source);
+    if (profileId !== LIVE_CONNECTION && !hasSourceOverride) {
         return context.ConnectionManagerRequestService.sendRequest(profileId, messages, maxTokens, custom, overridePayload);
     }
     const service = context.ChatCompletionService;
@@ -271,13 +278,36 @@ export async function phoneSendRequest(context, profileId, messages, maxTokens, 
 }
 
 /**
+ * Builds the overridePayload for a WeyPhone/Foxfire request, including NaraNet's cross-provider
+ * chat_completion_source when the player routed that task to a free OpenRouter or external model.
+ */
+export function resolveTaskOverride(task, requestModel) {
+    const model = String(requestModel ?? '').trim();
+    const route = task ? globalThis.naraNet?.routeFor?.(task) : null;
+    if (route && route.model && (!model || route.model === model) && route.source) {
+        return {
+            model: route.model,
+            chat_completion_source: route.source,
+            ...(route.customUrl ? { custom_url: route.customUrl } : {}),
+        };
+    }
+    return model ? { model } : {};
+}
+
+/**
  * Which model a WeyPhone generation should run on. The caller supplies the appropriate explicit
  * setting (social-app sync, texting, or Kressa); it wins over the live main-chat model. An empty
  * result means "no override, let the connection profile decide".
- * @param {{settingsModel?: string, liveModel?: string}} options
+ * @param {{settingsModel?: string, liveModel?: string, task?: string}} options
  * @returns {string}
  */
-export function resolveModelOverride({ settingsModel, liveModel } = {}) {
+export function resolveModelOverride({ settingsModel, liveModel, task = '' } = {}) {
+    // NaraNet's "Control Other Apps" / Message Hacker wins over the app's own setting when the player picked a model
+    // for this kind of request there. Supports cross-provider routing (e.g. OpenRouter free models while roleplaying
+    // on HelixMind) via routeFor(task).
+    const naraRoute = task ? globalThis.naraNet?.routeFor?.(task) : null;
+    const naraNet = naraRoute?.model ? String(naraRoute.model).trim() : (task ? String(globalThis.naraNet?.modelFor?.(task) ?? '').trim() : '');
+    if (naraNet) return naraNet;
     const explicit = String(settingsModel ?? '').trim();
     if (explicit) return explicit;
     return String(liveModel ?? '').trim();

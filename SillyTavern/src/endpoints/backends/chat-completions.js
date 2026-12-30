@@ -39,6 +39,7 @@ import {
 } from '../../prompt-converters.js';
 
 import { readSecret, SECRET_KEYS } from '../secrets.js';
+import { addCacheSentinel, placeClaudeCacheBreakpoint, placeOpenRouterCacheBreakpoint } from '../../weyland-claude-cache.js';
 import {
     getTokenizerModel,
     getSentencepiceTokenizer,
@@ -348,7 +349,11 @@ async function sendClaudeRequest(request, response) {
             cachingAtDepthForClaude(convertedPrompt.messages, cachingAtDepth, cacheTTL);
         }
 
-        if (enableSystemPromptCache || cachingAtDepth !== -1) {
+        // WEYLAND: cache breakpoint at the end of the prompt's stable top (src/weyland-claude-cache.js). Runs after the
+        // stock markers so it can count them, and always strips the sentinel the router added.
+        const weylandCached = placeClaudeCacheBreakpoint(convertedPrompt.systemPrompt, convertedPrompt.messages, requestBody.tools, cacheTTL);
+
+        if (enableSystemPromptCache || cachingAtDepth !== -1 || weylandCached) {
             betaHeaders.push('prompt-caching-2024-07-31');
             betaHeaders.push('extended-cache-ttl-2025-04-11');
         }
@@ -1665,6 +1670,10 @@ function findMediaOnlyUserMessage(messages) {
 router.post('/generate', function (request, response) {
     if (!request.body) return response.status(400).send({ error: true });
 
+    // WEYLAND: mark the end of the stable prompt top for direct Claude / OpenRouter Claude BEFORE post-processing merges
+    // the system blocks together (src/weyland-claude-cache.js explains the sentinel). No-op for every other source.
+    addCacheSentinel(request.body);
+
     const postProcessingType = request.body.custom_prompt_post_processing;
     if (Array.isArray(request.body.messages) && postProcessingType) {
         
@@ -1748,6 +1757,10 @@ router.post('/generate', function (request, response) {
             bodyParams['route'] = 'fallback';
         }
 
+        if (typeof request.body.service_tier === 'string' && ['flex', 'default', 'priority', 'auto'].includes(request.body.service_tier)) {
+            bodyParams['service_tier'] = request.body.service_tier;
+        }
+
         if (request.body.reasoning_effort) {
             bodyParams['reasoning'] = { effort: request.body.reasoning_effort };
         }
@@ -1769,6 +1782,8 @@ router.post('/generate', function (request, response) {
         if (Number.isInteger(cachingAtDepth) && cachingAtDepth >= 0 && isClaude3or4) {
             cachingAtDepthForOpenRouterClaude(request.body.messages, cachingAtDepth, cacheTTL);
         }
+        // WEYLAND: cache breakpoint at the end of the prompt's stable top (src/weyland-claude-cache.js); always strips the sentinel.
+        placeOpenRouterCacheBreakpoint(request.body.messages, cacheTTL);
 
         const isGemini = /google\/gemini/.test(request.body.model);
         if (isGemini) {

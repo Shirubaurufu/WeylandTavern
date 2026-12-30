@@ -63,7 +63,7 @@ export function renderKressaSettingsScreen(container, { settings, currentLiveMod
             ${modelQuickfills('wp-kressa-model', [MODEL_DEFAULTS.texting.primary, MODEL_DEFAULTS.texting.backup])}
             <span class="wp-settings-sublabel">Fallback if that model fails</span>
             ${fallbackModelSelect('wp-kressa-fallback', settings.kressaFallbackModel, MODEL_DEFAULTS.texting.backup)}
-            <small class="wp-settings-recommend-disclaimer">Recommended: Gemini 3.8 Flash, with DeepSeek Flash as backup.</small>
+            <small class="wp-settings-recommend-disclaimer">Recommended: GLM 5 Thinking, with DeepSeek V4.1 Flash as backup.</small>
         </label>
     </div>
     <div class="wp-settings-section">

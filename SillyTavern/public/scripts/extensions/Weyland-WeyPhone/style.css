@@ -1738,6 +1738,20 @@
     border-radius: 15px;
 }
 .wp-home .wp-app-icon i { font-size: 24px; color: var(--wp-app-accent, var(--wp-text-dim)); }
+
+/* NaraNet and Library cutouts follow their alpha contours instead of the launcher tile backing.
+   Keep the shared icon dimensions so its tap target, badges and arrangement stay aligned. */
+.wp-home .wp-app-tile[data-app="nara-network"] .wp-app-icon,
+.wp-home .wp-app-tile[data-app="weyland-library"] .wp-app-icon {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+.wp-home .wp-app-tile[data-app="nara-network"] .wp-app-icon img,
+.wp-home .wp-app-tile[data-app="weyland-library"] .wp-app-icon img {
+    object-fit: contain;
+    border-radius: 0;
+}
 .wp-home .wp-app-label {
     font-size: 11px;
     color: var(--wp-text);
@@ -3069,9 +3083,11 @@
     z-index: 3;
     margin: -8px -8px 0;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr minmax(0, max-content) 1fr;
+    grid-template-rows: 75px;
     align-items: center;
-    gap: 8px;
+    column-gap: 8px;
+    flex: none;
     min-height: 76px;
     padding: 0 9px 0 12px;
     box-sizing: border-box;
@@ -3080,12 +3096,12 @@
     backdrop-filter: blur(10px);
 }
 .wp-mien-brand { grid-column: 2; display: inline-flex; align-items: center; justify-self: center; gap: 7px; min-width: 0; }
-.wp-mien-mark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.28); }
+.wp-mien-mark { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.28); }
 .wp-mien-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.wp-mien-heading { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.wp-mien-heading { max-width: 78px; display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
 .wp-mien-heading strong { font-size: 15px; letter-spacing: .01em; }
 .wp-mien-heading small { margin-top: 3px; color: var(--wp-mien-dim); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wp-mien-header-actions { display: inline-flex; align-items: center; gap: 2px; }
+.wp-mien-header-actions { min-width: max-content; display: inline-flex; align-items: center; gap: 2px; }
 .wp-mien-header-actions-left { grid-column: 1; justify-self: start; }
 .wp-mien-header-actions-right { grid-column: 3; justify-self: end; }
 .wp-mien-header-actions > button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--wp-mien-text); cursor: pointer; }
@@ -3095,11 +3111,89 @@
 .wp-mien-header-actions > button.wp-mien-nsfw.is-on { border-color: var(--wp-mien-accent); background: rgba(226,139,168,.18); color: var(--wp-mien-text); }
 .wp-mien { min-height: calc(100% - 76px); box-sizing: border-box; padding: 9px 10px 18px; }
 .wp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.wp-mien-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
-.wp-mien-outfit-label { min-width: 0; display: inline-flex; align-items: center; gap: 7px; color: var(--wp-mien-accent); }
-.wp-mien-outfit-label select { min-width: 0; max-width: 190px; height: 32px; padding: 0 28px 0 9px; border: 1px solid rgba(226,139,168,.25); border-radius: 10px; background: var(--wp-mien-surface); color: var(--wp-mien-text); font: inherit; font-size: 11px; cursor: pointer; }
-.wp-mien-count { flex: 0 0 auto; color: var(--wp-mien-dim); font-size: 10px; }
-.wp-mien-meta { display: flex; justify-content: space-between; gap: 12px; margin: 1px 3px 8px; color: var(--wp-mien-dim); font-size: 10px; }
+#wp-mien-settings[aria-expanded="true"] { color: #ffb8d4; background: var(--wp-mien-surface-2); }
+#wp-mien-options {
+    grid-column: 1 / -1;
+    margin: 0 2px 10px;
+    padding: 12px;
+    max-height: 45vh;
+    overflow: auto;
+    border: 1px solid #e28ba844;
+    border-radius: 16px;
+    background: var(--wp-mien-surface);
+}
+#wp-mien-options[hidden] { display: none; }
+#wp-mien-options .wp-mien-art { flex-wrap: wrap; margin: 0 0 10px; }
+#wp-mien-options .wp-mien-art-switch { background: var(--wp-mien-bg); }
+.wp-mien-grid-setting, .wp-mien-reload { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.wp-mien-grid-setting { font-size: 12px; font-weight: 600; }
+.wp-mien-grid-setting i, .wp-mien-reload i { color: var(--wp-mien-accent); margin-right: 7px; }
+#wp-mien-columns { color: var(--wp-mien-text); background: var(--wp-mien-bg); border: 1px solid #e28ba844; border-radius: 10px; font: inherit; min-height: 34px; width: 86px; padding: 0 8px; }
+.wp-mien-reload { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e28ba82b; font-size: 11px; color: var(--wp-mien-dim); }
+.wp-mien-reload button { min-height: 32px; background: none; border: 0; color: #f3bfd1; font: inherit; font-weight: 650; cursor: pointer; }
+
+.wp-mien-closet {
+    border-radius: 18px;
+    background: linear-gradient(115deg, #422947, #30203e 70%);
+    border: 1px solid #e28ba838;
+    padding: 8px;
+    margin-bottom: 10px;
+}
+.wp-mien-outfit-label { display: flex; align-items: center; position: relative; color: var(--wp-mien-accent); }
+.wp-mien-outfit-label select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    appearance: none;
+    padding: 0 94px 0 40px;
+    border-radius: 11px;
+    border: 1px solid #e28ba838;
+    background: #251831;
+    color: var(--wp-mien-text);
+    font: 650 13px 'Segoe UI', sans-serif;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.wp-mien-outfit-label > i, .wp-mien-total { position: absolute; pointer-events: none; }
+.wp-mien-outfit-label .fa-shirt { left: 12px; font-size: 15px; }
+.wp-mien-outfit-label .fa-chevron-down { right: 13px; font-size: 11px; }
+.wp-mien-total { right: 33px; color: var(--wp-mien-dim); font-size: 11px; }
+.wp-mien-closet .wp-mien-wardrobe { margin: 8px 0 0; }
+.wp-mien-closet .wp-mien-wardrobe-note { margin: 7px 4px 1px; }
+.wp-mien-closet .wp-mien-wear:not(.is-worn):enabled { background: #814671; }
+.wp-mien-closet .wp-mien-wear.is-worn:disabled { border-color: transparent; background: #e28ba811; opacity: 1; }
+.wp-mien-case { background: var(--wp-mien-surface); border-radius: 20px; overflow: hidden; }
+.wp-mien-byline { display: flex; align-items: center; gap: 8px; padding: 9px 13px; border-bottom: 1px solid #e28ba824; color: var(--wp-mien-dim); }
+.wp-mien-count { flex: none; margin-left: auto; font-size: 11px; }
+.wp-mien-case .wp-mien-stage { border-radius: 0; }
+.wp-mien-byline .wp-mien-credit { margin: 0; min-width: 0; font-size: 11px; }
+.wp-mien-strip[data-columns="2"] { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.wp-mien-strip[data-columns="3"] { grid-template-columns: repeat(3, minmax(0,1fr)); }
+/* Legacy art switch (lib/legacyArt.js): one setting for every character, so it reads as a setting row, not an outfit
+   control. A two-way pill with a sliding thumb in Set in chat's gradient; on Legacy the thumb warms toward the old
+   sets' pastel glow. The gold dot = this character has old art to switch back to. */
+.wp-mien-art { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 3px 8px; }
+.wp-mien-art-label { min-width: 0; display: inline-flex; align-items: center; gap: 7px; color: var(--wp-mien-text); white-space: nowrap; }
+.wp-mien-art-label i { flex: 0 0 auto; color: var(--wp-mien-accent); font-size: 12px; }
+.wp-mien-art-label > span { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.wp-mien-art-label strong { font-size: 11.5px; font-weight: 700; }
+.wp-mien-art-label small { color: var(--wp-mien-dim); font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; }
+.wp-mien-art-switch { position: relative; flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid rgba(226,139,168,.25); border-radius: 999px; background: var(--wp-mien-surface); }
+.wp-mien-art-switch::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: linear-gradient(135deg,#cc6f9a,#9e66c1); box-shadow: 0 3px 10px rgba(126,65,142,.35); transition: transform .28s cubic-bezier(.3,1.25,.5,1), background .28s; }
+.wp-mien-art-switch.is-legacy::before { transform: translateX(100%); background: linear-gradient(135deg,#e2a08a,#b979b6); box-shadow: 0 3px 12px rgba(226,160,138,.35); }
+.wp-mien-art-opt { position: relative; z-index: 1; min-width: 72px; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: var(--wp-mien-dim); font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; transition: color .2s; }
+.wp-mien-art-opt i { font-size: 9.5px; }
+.wp-mien-art-opt:hover:not(:disabled):not(.is-on) { color: var(--wp-mien-text); }
+.wp-mien-art-opt.is-on { color: #fff; cursor: default; }
+.wp-mien-art-opt:disabled { cursor: progress; }
+.wp-mien-art-opt:focus-visible { outline: 2px solid #f0b7cc; outline-offset: 1px; }
+.wp-mien-art-dot { width: 6px; height: 6px; border-radius: 50%; background: #f2cf73; box-shadow: 0 0 6px rgba(242,207,115,.7); }
+.wp-mien-art-note { margin: -3px 3px 9px; color: var(--wp-mien-dim); font-size: 10px; line-height: 1.35; }
+.wp-mien-preview:has(> .wp-mien-legacy-badge) { position: relative; }
+.wp-mien-legacy-badge { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 9px; border-radius: 999px; background: rgba(18,12,25,.78); border: 1px solid rgba(226,160,138,.55); color: #f3cdb8; font-size: 10px; font-weight: 750; pointer-events: none; }
+.wp-mien-legacy-badge i { font-size: 9px; margin-right: 2px; }
+.wp-mien-fullscreen-figure figcaption span i { font-size: 9px; color: #f3cdb8; }
+@media (prefers-reduced-motion: reduce) { .wp-mien-art-switch::before { transition: none; } }
 .wp-mien-stage { display: grid; grid-template-columns: 38px minmax(0,1fr) 38px; align-items: center; gap: 6px; min-height: 275px; border-radius: 20px; background: radial-gradient(circle at 50% 35%,rgba(226,139,168,.16),transparent 62%),var(--wp-mien-surface); overflow: hidden; }
 .wp-mien-preview { min-width: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .wp-mien-preview img { display: block; width: 100%; height: 230px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 10px 10px rgba(0,0,0,.28)); cursor: zoom-in; }
@@ -5268,7 +5362,14 @@ html body .st-modal-overlay#wbv-modal-overlay {
 }
 .wp-narrative-readout small { color: var(--wn-accent-soft); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
 .wp-narrative-readout strong { overflow: hidden; max-width: 96px; color: #fbe9e0; font-size: 11px; font-family: var(--monoFontFamily, 'Noto Sans Mono', monospace); text-overflow: ellipsis; white-space: nowrap; }
-.wp-narrative-masthead .wp-inline-help { width: 30px; height: 30px; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%; background: rgba(0, 0, 0, .28); color: var(--wn-accent-2); }
+/* NaraNet shortcut stacked over the help button (Lucky, 2026-12-17). Both are 22px dark discs so
+   the pair reads as one matching column, and together they stay inside the mark's 48px of height,
+   so the masthead doesn't grow. The N-squared head is NaraNet's own icon recoloured to accent-2. */
+.wp-narrative-masthead-stack { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; }
+.wp-narrative-masthead .wp-inline-help,
+.wp-narrative-naranet { width: 22px; height: 22px; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .28); color: var(--wn-accent-2); font-size: 13px; cursor: pointer; }
+.wp-narrative-naranet img { width: 18px; height: 18px; display: block; pointer-events: none; }
+.wp-narrative-naranet:hover { background: rgba(0, 0, 0, .45); }
 
 /* Icon tab bar, sticky under the masthead, in the same dark frame color as the header/footer bands. */
 .wp-narrative-tabs {
@@ -5864,6 +5965,89 @@ button.wp-narrative-switch:hover { filter: brightness(1.15); }
 
 .wp-narrative-experimental-card { border-style: dashed; }
 .wp-narrative-experimental-card .wp-narrative-card-heading > i { color: var(--wn-ink-muted); }
+
+/* Smart Intimacy: featured hero bubble above Message Modes (Lucky, 2026-12-27). Tints the
+   parchment base with Onyx violet (#8b7bb8) and Ruby rose (#c2445b) so it ties visually into
+   the two mode strips right below it while keeping dark-ink text crisp and readable. */
+.wp-narrative-smart-intimacy {
+    position: relative;
+    overflow: hidden;
+    border-color: color-mix(in srgb, #8b7bb8 42%, var(--wn-line));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--wn-paper) 88%, #8b7bb8 12%), color-mix(in srgb, var(--wn-paper-2) 89%, #c2445b 11%));
+    transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.wp-narrative-smart-intimacy::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, #8b7bb8, #c2445b);
+    opacity: .45;
+    transition: opacity .18s;
+}
+.wp-narrative-smart-intimacy.is-on {
+    border-color: color-mix(in srgb, #c2445b 62%, #8b7bb8);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--wn-paper) 80%, #8b7bb8 20%), color-mix(in srgb, var(--wn-paper-2) 82%, #c2445b 18%));
+    box-shadow: 0 0 0 1px rgba(194, 68, 91, .24), 0 10px 22px rgba(68, 22, 54, .22);
+}
+.wp-narrative-smart-intimacy.is-on::before { opacity: 1; }
+.wp-narrative-smart-title { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.wp-narrative-smart-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8b7bb8, #c2445b);
+    color: #fff8f5 !important;
+    font-size: 9px !important;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    box-shadow: 0 2px 6px rgba(139, 123, 184, .32);
+}
+.wp-narrative-smart-badge i { font-size: 8px; }
+.wp-narrative-smart-icon {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(139, 123, 184, .22), rgba(194, 68, 91, .22));
+    color: #9e3d62;
+    font-size: 15px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.wp-narrative-smart-intimacy.is-on .wp-narrative-smart-icon {
+    background: linear-gradient(135deg, #8b7bb8, #c2445b);
+    color: #fff8f5;
+    box-shadow: 0 3px 10px rgba(194, 68, 91, .32);
+}
+.wp-narrative-smart-bullets { margin-bottom: 12px; gap: 7px; }
+.wp-narrative-smart-bullets li { color: var(--wn-ink); }
+.wp-narrative-smart-bullets li::before { background: linear-gradient(135deg, #8b7bb8, #c2445b); }
+.wp-narrative-mode-pair { white-space: nowrap; }
+.wp-narrative-mode-chip {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 5px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    vertical-align: 0.5px;
+}
+.wp-narrative-mode-chip.is-onyx { background: rgba(139, 123, 184, .22); color: #544187; }
+.wp-narrative-mode-chip.is-ruby { background: rgba(194, 68, 91, .2); color: #94233a; }
+.wp-narrative-smart-toggle {
+    border-color: color-mix(in srgb, #9e3d62 45%, var(--wn-line));
+    background: rgba(255, 255, 255, .32);
+}
+.wp-narrative-smart-toggle:hover { background: rgba(194, 68, 91, .12); }
+.wp-narrative-smart-intimacy.is-on .wp-narrative-switch.is-on {
+    background: linear-gradient(90deg, #8b7bb8, #c2445b);
+}
 
 .wp-narrative-preset-row { display: grid; grid-template-columns: 1.25fr .75fr .75fr; gap: 6px; margin-bottom: 8px; }
 .wp-narrative-preset-row button { padding: 8px 5px; font-size: 9px; }
@@ -6629,7 +6813,6 @@ button.wp-narrative-switch:hover { filter: brightness(1.15); }
 }
 .wp-narrative-language-heading > i { font-size: 28px; }
 .wp-narrative-choice-grid.wp-narrative-focus-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.wp-narrative-focus-grid [data-value="Split"] { grid-column: 1 / -1; }
 
 /* New Message page: search box pinned above the contact list. The screen body is the scroller (padding 8px, gap 8px),
    so the bar sticks at -8px to cover the padding and carries the panel background, otherwise rows show through it. */
@@ -6721,3 +6904,98 @@ button.wp-narrative-switch:hover { filter: brightness(1.15); }
 /* WeyStore's stylesheet (lib/ui/apps/weystore.css) is linked the first time the store opens. Until
    it arrives, keep the store's markup out of sight; that file switches it back on. */
 .wp-ws { visibility: hidden; }
+
+/* NaraNet "NARA OVERRIDE!" hacked card across WeyPhone Settings, Copycat, and PawXai */
+.wp-nara-override {
+    position: relative; overflow: hidden; margin: 8px 0 4px; padding: 20px 14px 16px;
+    border-radius: 14px; text-align: center;
+    background:
+        repeating-linear-gradient(-45deg, rgba(234, 66, 158, 0.07) 0 8px, transparent 8px 16px),
+        linear-gradient(145deg, rgba(56, 15, 79, 0.96), rgba(24, 8, 39, 0.98));
+    border: 2px dashed #ea429e;
+    box-shadow: 0 10px 24px -10px rgba(234, 66, 158, 0.65), inset 0 0 22px rgba(158, 114, 255, 0.16);
+}
+.wp-nara-override.wp-nara-compact {
+    padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+}
+.wp-nara-title {
+    font-size: 16.5px; font-weight: 900; letter-spacing: .07em;
+    color: #ff8bc8; text-shadow: 0 0 14px rgba(234, 66, 158, 0.72);
+}
+.wp-nara-sig {
+    margin-top: 2px; font-size: 12.5px; font-style: italic; font-weight: 700; color: #d5c2f9;
+}
+.wp-nara-model {
+    margin: 10px auto 12px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(16, 6, 28, 0.8); border: 1px solid rgba(255, 139, 200, 0.35);
+    color: #fff6ec; font-size: 12px; font-weight: 700;
+}
+.wp-nara-pill {
+    font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: rgba(91, 224, 158, 0.22); color: #8af0bd; border: 1px solid rgba(91, 224, 158, 0.42);
+}
+.wp-nara-undo {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 5px 15px; border-radius: 999px; cursor: pointer;
+    background: rgba(234, 66, 158, 0.24); border: 1.5px solid #ff8bc8;
+    color: #ffe6f4; font-size: 12px; font-weight: 800;
+    transition: background .15s, transform .15s;
+}
+.wp-nara-undo:hover { background: #ea429e; color: #fff; transform: scale(1.06); }
+.wp-nara-unhack {
+    margin: 6px 0 10px; padding: 9px 12px; border-radius: 12px; text-align: center;
+    background: linear-gradient(90deg, rgba(91, 224, 158, 0.2), rgba(234, 66, 158, 0.2));
+    border: 1px solid rgba(91, 224, 158, 0.52); color: #d6ffea; font-size: 12px; font-weight: 800;
+    animation: wpNaraPop .32s cubic-bezier(.2, 1.45, .45, 1) both;
+}
+@keyframes wpNaraPop {
+    0% { transform: scale(.86); opacity: 0; }
+    65% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Copycat's Pawpad fits one phone screen (Lucky, 2026-12-17, same idea as MuseBox's Home and Puppet). The fixed parts
+   are tightened a little and the reply preview (or the rewrite) takes whatever height is left, scrolling inside itself,
+   so the Catnip note and the Rewrite button are always on screen. Instincts and Settings scroll as before. */
+#wp-panel[data-app="understudy"] .wp-understudy.wp-copycat-pawpad { flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad .wp-copycat-content { flex: 1 1 auto; min-height: 0; gap: 8px; padding-top: 8px; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad > :not(.wp-copycat-content) { flex: none; }
+/* Masthead and tab bar are trimmed on every tab, so switching tabs never shifts them. */
+#wp-panel[data-app="understudy"] .wp-copycat-masthead { padding-top: 10px; padding-bottom: 8px; }
+#wp-panel[data-app="understudy"] .wp-copycat-nav { margin-top: 6px; padding: 4px; }
+#wp-panel[data-app="understudy"] .wp-copycat-nav-button { min-height: 40px; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad .wp-copycat-section-head > div { gap: 3px; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad :is(.wp-understudy-source-card, .wp-understudy-compare-card, .wp-understudy-draft-wrap) {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+}
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad :is(.wp-understudy-source, #wp-copycat-draft-preview, .wp-understudy-draft) {
+    flex: 1 1 auto; min-height: 90px; max-height: none; overflow-y: auto;
+}
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad .wp-understudy-source { margin-bottom: 8px; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad .wp-understudy-note-box { flex: none; padding: 10px; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad #wp-catnip-open { min-height: 36px; padding-block: 6px; }
+#wp-panel[data-app="understudy"] .wp-catnip-active:empty { display: none; }
+#wp-panel[data-app="understudy"] .wp-copycat-pawpad :is(.wp-understudy-run, .wp-understudy-actions, .wp-understudy-tabs, .wp-copycat-section-head, .wp-understudy-note, .wp-understudy-stage) { flex: none; }
+
+/* Homescreen WeyPhone launcher next to the welcome header close button (Full + Streamlined UI) */
+.welcomePanel .welcomeHeaderTitle .wp-welcome-launcher {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    margin: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.88em;
+    font-weight: 600;
+    line-height: 1.2;
+}
+@media (max-width: 460px) {
+    .welcomePanel .welcomeHeaderTitle .wp-welcome-launcher span {
+        display: none;
+    }
+    .welcomePanel .welcomeHeaderTitle .wp-welcome-launcher {
+        padding: 5px 8px;
+    }
+}

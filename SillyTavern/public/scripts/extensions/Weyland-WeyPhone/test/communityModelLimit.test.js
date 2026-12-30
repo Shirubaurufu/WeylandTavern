@@ -69,7 +69,7 @@ test('openai.js sends every chat-completion error toast through the notice', () 
     assert.match(source, /import \{ showChatCompletionError \} from '\.\/weyland-error-notice\.js';/);
     assert.doesNotMatch(source, /toastr\.error\([^\n]*'Chat Completion API'\)/, 'a raw Chat Completion API toast would skip the rewrite');
     assert.doesNotMatch(source, /toastr\.error\(message, t`API returned an error`\)/);
-    assert.equal(source.match(/showChatCompletionError\(/g)?.length, 3);
+    assert.equal(source.match(/showChatCompletionError\(/g)?.length, 4);
 });
 
 test('Weyland-Router still treats the rewritten toast as an API failure and rolls the next model', () => {

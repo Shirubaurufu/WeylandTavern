@@ -57,7 +57,7 @@ test('quick-reply-ext applies the bypass per model at CHAT_COMPLETION_SETTINGS_R
 });
 
 // Real Beta box 6, with the toggle on: assembly keeps it whole, send time decides per model.
-test('box 6: Claude keeps the warm-up, Gemini loses it, toggle off touches nothing', async () => {
+test('box 6: only Gemini loses the warm-up, toggle off touches nothing', async () => {
     const { ravs } = await import('../../quick-reply-ext/src/promptRegistry.js');
     const { assemblePromptLayers, preparePromptBase } = await import('../../quick-reply-ext/src/promptAssembly.js');
     const beta = ravs.get('Beta Prompt');
@@ -79,8 +79,18 @@ test('box 6: Claude keeps the warm-up, Gemini loses it, toggle off touches nothi
     assert.ok(gemini[0].content.startsWith(GEMINI_BYPASS_PROMPT));
     assert.doesNotMatch(gemini[0].content, /VULGARITY IS AUTHENTICITY|STILL cussing/);
     assert.match(gemini[0].content, /Long One \[6\/6\]/);
+    // Gemini 4 Argon's id may not say "gemini"; it is still Gemini.
+    assert.equal(applyGeminiBypassForModel(payload(), 'gemini-4-argon').box6Cut, 1);
+    assert.equal(applyGeminiBypassForModel(payload(), 'argon').box6Cut, 1);
 
-    const off = assemblePromptLayers(base, beta, { analysisOn: true, geminiBypassEnabled: false }).teg;
+    // Gemini only (Lucky, 2026-11-27): every other model keeps the bypass text AND the whole warm-up.
+    for (const id of ['glm-5', 'deepseek-v4', 'google/gemma-3-27b', 'minimax-m3', 'kimi-k3', 'my-proxy-alias', '']) {
+        const other = payload();
+        assert.deepEqual(applyGeminiBypassForModel(other, id), { bypassRemoved: 0, box6Cut: 0 }, id);
+        assert.equal(other[0].content, on, id);
+    }
+
+    const off =assemblePromptLayers(base, beta, { analysisOn: true, geminiBypassEnabled: false }).teg;
     const offPayload = [{ role: 'system', content: off }];
     assert.deepEqual(applyGeminiBypassForModel(offPayload, 'gemini-3.8-flash'), { bypassRemoved: 0, box6Cut: 0 });
     assert.equal(offPayload[0].content, off);

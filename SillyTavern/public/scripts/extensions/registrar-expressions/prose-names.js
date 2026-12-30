@@ -84,3 +84,16 @@ export function findProseMentions(text, matcher, resolve = (name) => name.toLowe
     }
     return found;
 }
+
+/**
+ * Mirror Weyland tags its cast as `__Mirror Summer:__`: Summer's mirror-world self, drawn with Summer's sprites
+ * (quick-reply-ext's tag regex already drops the word). "Mirror Weyland" is the card itself, not a character, so it
+ * is left whole for the exclusion list to catch.
+ * @param {string} name Speaker name as written in the tag.
+ * @returns {string}
+ */
+export function withoutMirrorPrefix(name) {
+    const text = String(name ?? '').trim();
+    if (/^mirror\s+weyland$/i.test(text)) return text;
+    return text.replace(/^mirror\s+/i, '');
+}

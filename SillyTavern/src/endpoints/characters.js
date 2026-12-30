@@ -975,13 +975,19 @@ router.post('/create', getFileNameValidationFunction('file_name'), async functio
         if (!fs.existsSync(chatsPath)) fs.mkdirSync(chatsPath);
 
         if (!request.file) {
-            await writeCharacterData(DEFAULT_AVATAR_PATH, char, internalName, request);
+            const result = await writeCharacterData(DEFAULT_AVATAR_PATH, char, internalName, request);
+            if (!result) {
+                return response.sendStatus(500);
+            }
             return response.send(avatarName);
         } else {
             const crop = tryParse(request.query.crop);
             const uploadPath = path.join(request.file.destination, request.file.filename);
-            await writeCharacterData(uploadPath, char, internalName, request, crop);
+            const result = await writeCharacterData(uploadPath, char, internalName, request, crop);
             fs.unlinkSync(uploadPath);
+            if (!result) {
+                return response.sendStatus(500);
+            }
             return response.send(avatarName);
         }
     } catch (err) {
@@ -1016,8 +1022,9 @@ router.post('/rename', validateAvatarUrlMiddleware, async function (request, res
         _.set(oldData, 'name', newName);
         const newData = JSON.stringify(oldData);
 
-        // Write data to new location
-        await writeCharacterData(oldAvatarPath, newData, newInternalName, request);
+        // Write data to new location. The old card and its chats must stay untouched if this fails.
+        const result = await writeCharacterData(oldAvatarPath, newData, newInternalName, request);
+        if (!result) throw new Error('Failed to write renamed character file');
 
         // Rename chats folder
         if (fs.existsSync(oldChatsPath) && !fs.existsSync(newChatsPath)) {
@@ -1075,7 +1082,7 @@ router.post('/edit', validateAvatarUrlMiddleware, async function (request, respo
 
         return response.sendStatus(200);
     } catch (err) {
-        
+        return response.sendStatus(500);
     }
 });
 
@@ -1118,10 +1125,11 @@ router.post('/edit-attribute', validateAvatarUrlMiddleware, async function (requ
         char.data[request.body.field] = request.body.value;
         let newCharJSON = JSON.stringify(char);
         const targetFile = (request.body.avatar_url).replace('.png', '');
-        await writeCharacterData(avatarPath, newCharJSON, targetFile, request);
+        const result = await writeCharacterData(avatarPath, newCharJSON, targetFile, request);
+        if (!result) throw new Error('Failed to write character file');
         return response.sendStatus(200);
     } catch (err) {
-        
+        return response.sendStatus(500);
     }
 });
 
@@ -1156,7 +1164,8 @@ router.post('/merge-attributes', getFileNameValidationFunction('avatar'), async 
 
         //Accept either V1 or V2.
         if (validator.validate()) {
-            await writeCharacterData(avatarPath, JSON.stringify(character), targetImg, request);
+            const written = await writeCharacterData(avatarPath, JSON.stringify(character), targetImg, request);
+            if (!written) throw new Error(`Failed to write character file: ${update.avatar}`);
             response.sendStatus(200);
         } else {
             

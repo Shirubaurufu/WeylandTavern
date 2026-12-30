@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import express from 'express';
+import { musebox, protectPersonas } from './musebox.js';
 import _ from 'lodash';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 
@@ -175,13 +176,21 @@ function isDuplicateBackup(handle, sourceFile) {
  * @param {string} file2 File path
  */
 function areFilesEqual(file1, file2) {
-    if (!fs.existsSync(file1) || !fs.existsSync(file2)) {
+    let stat1, stat2;
+    try {
+        stat1 = fs.statSync(file1);
+        stat2 = fs.statSync(file2);
+    } catch {
+        return false;
+    }
+
+    if (stat1.size !== stat2.size) {
         return false;
     }
 
     const content1 = fs.readFileSync(file1);
     const content2 = fs.readFileSync(file2);
-    return content1.toString() === content2.toString();
+    return content1.equals(content2);
 }
 
 /**
@@ -191,10 +200,14 @@ function areFilesEqual(file1, file2) {
  */
 function getLatestBackup(handle) {
     const userDirectories = getUserDirectories(handle);
-    const backupFiles = fs.readdirSync(userDirectories.backups)
-        .filter(x => x.startsWith(getSettingsBackupFilePrefix(handle)))
-        .map(x => ({ name: x, ctime: fs.statSync(path.join(userDirectories.backups, x)).ctimeMs }));
-    const latestBackup = backupFiles.sort((a, b) => b.ctime - a.ctime)[0]?.name;
+    const prefix = getSettingsBackupFilePrefix(handle);
+    // Backup filenames embed a sortable timestamp: `${prefix}YYYYMMDD-HHmmss.json`.
+    let latestBackup = null;
+    for (const name of fs.readdirSync(userDirectories.backups)) {
+        if (name.startsWith(prefix) && (latestBackup === null || name > latestBackup)) {
+            latestBackup = name;
+        }
+    }
     if (!latestBackup) {
         return null;
     }
@@ -202,15 +215,17 @@ function getLatestBackup(handle) {
 }
 
 export const router = express.Router();
+router.post('/musebox', musebox);
 
 router.post('/save', function (request, response) {
     try {
         const pathToSettings = path.join(request.user.directories.root, SETTINGS_FILE);
         const stored = fs.existsSync(pathToSettings) ? JSON.parse(fs.readFileSync(pathToSettings, 'utf8')) : {};
+        const personaConflicts = protectPersonas(request.body, stored);
         mergeNarratorSettings(request.body, stored);
         writeFileAtomicSync(pathToSettings, JSON.stringify(request.body, null, 4), 'utf8');
         triggerAutoSave(request.user.profile.handle);
-        response.send({ result: 'ok', narrator: narratorSettingsValues(request.body.extension_settings?.variables?.global), narratorRevision: request.body.weylandNarratorRevision });
+        response.send({ result: 'ok', personaConflicts, narrator: narratorSettingsValues(request.body.extension_settings?.variables?.global), narratorRevision: request.body.weylandNarratorRevision });
     } catch (err) {
         // On Windows another process (antivirus, cloud sync, indexer) can briefly hold
         // settings.json open, which makes the atomic rename fail. Nothing was written, and the
@@ -375,9 +390,19 @@ router.post('/restore-snapshot', getFileNameValidationFunction('name'), async (r
             return response.sendStatus(404);
         }
 
+        const content = fs.readFileSync(snapshotPath, 'utf8').replace(/^\uFEFF/, '');
+        let settings;
+        try {
+            settings = JSON.parse(content);
+        } catch {
+            settings = null;
+        }
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+            return response.status(400).send({ error: 'The snapshot is not a valid settings file.' });
+        }
+
         const pathToSettings = path.join(request.user.directories.root, SETTINGS_FILE);
-        fs.rmSync(pathToSettings, { force: true });
-        fs.copyFileSync(snapshotPath, pathToSettings);
+        writeFileAtomicSync(pathToSettings, content, 'utf8');
 
         response.sendStatus(204);
     } catch (error) {

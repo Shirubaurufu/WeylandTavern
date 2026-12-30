@@ -15,7 +15,7 @@ import { catnipRecipes } from '../../copycatInstructions.js';
 //   Settings: "how does the app run": models, theme, automation. Set rarely, then left alone.
 
 import { UNDERSTUDY_SCOPES, UNDERSTUDY_NARRATORS, availableUnderstudyScopes, effectiveUnderstudyScope, understudyScopeHint, extractSpans } from '../../understudy.js';
-import { MODEL_DEFAULTS, modelSelect, fallbackModelSelect, modelQuickfills, toggleRowMarkup } from './settings.js';
+import { MODEL_DEFAULTS, modelSelect, fallbackModelSelect, modelQuickfills, toggleRowMarkup, naraOverrideMarkup } from './settings.js';
 
 export const UNDERSTUDY_CAST_MODELS = [MODEL_DEFAULTS.copycat.primary, MODEL_DEFAULTS.copycat.backup];
 export const UNDERSTUDY_TOP_MODELS = [MODEL_DEFAULTS.copycat.backup, MODEL_DEFAULTS.copycat.primary];
@@ -95,7 +95,7 @@ export const UNDERSTUDY_STATUS_LINES = [
 function copycatMasthead() {
     return `
     <div class="wp-copycat-masthead">
-        <img class="wp-copycat-logo" src="/scripts/extensions/Weyland-WeyPhone/assets/weyphone_copycat.webp" alt="" />
+        <img class="wp-copycat-logo" src="/scripts/extensions/Weyland-WeyPhone/assets/weyphone_copycat.avif" alt="" />
         <div class="wp-copycat-brand"><strong>Copycat</strong></div>
         <span class="wp-copycat-live"><i></i> Ready</span>
         <button type="button" class="wp-inline-help wp-copycat-help" data-app-key="understudy" title="What is this?" aria-label="What is this?"><i class="fa-solid fa-circle-question"></i></button>
@@ -285,7 +285,7 @@ export function renderUnderstudyScreen(container, { target, draft, generating, e
     const isSpanScoped = Boolean(scope.spanKind);
     const noSpans = isSpanScoped && target.spanCount === 0;
     const state = { target, draft, generating, error, settings, applied, take, showOriginal, statusIndex, feedback, scope, isSpanScoped, noSpans, tutorialStep };
-    container.innerHTML = `<div class="wp-understudy">${copycatMasthead()}${copycatNavigation('stage')}<main class="wp-copycat-content">${stageView(state)}</main></div>`;
+    container.innerHTML = `<div class="wp-understudy wp-copycat-pawpad">${copycatMasthead()}${copycatNavigation('stage')}<main class="wp-copycat-content">${stageView(state)}</main></div>`;
 }
 
 /** The settings screen: how the app runs, rather than how a scene is changed. */
@@ -305,6 +305,7 @@ export function renderUnderstudySettingsScreen(container, { settings, currentLiv
     <div class="wp-settings wp-understudy-settings">
         <section class="wp-settings-section">
             <div class="wp-settings-section-title">Models</div>
+            ${naraOverrideMarkup('copycat', `
             <label class="wp-settings-field wp-settings-field-column">
                 <span>Copycat model <small>Writes the rewrite</small></span>
                 <div class="wp-settings-inline">
@@ -317,6 +318,7 @@ export function renderUnderstudySettingsScreen(container, { settings, currentLiv
                 ${fallbackModelSelect('wp-understudy-fallback', settings.fallbackModel ?? '', MODEL_DEFAULTS.copycat.backup).replace('No fallback, fail instead of retrying', 'Disabled')}
                 <small class="wp-settings-recommend-disclaimer">A backup model is optional. If the rewrite model fails, Copycat retries once on it instead of giving up.</small>
             </label>
+            `)}
         </section>
 
         <section class="wp-settings-section">
