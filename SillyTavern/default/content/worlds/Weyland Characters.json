@@ -130,16 +130,13 @@
         "2": {
             "uid": 2,
             "key": [
-                "nurse",
-                "patient",
-                "medicine",
-                "care",
-                "appendicitis",
-                "appendectomy",
-                "wristband",
-                "monitor",
-                "call light",
-                "radio"
+                "rain",
+                "Yerren",
+                "soaked",
+                "shivering",
+                "lost",
+                "raining",
+                "soaking"
             ],
             "keysecondary": [],
             "comment": "Scenario",
@@ -2323,7 +2320,7 @@
             "key": [],
             "keysecondary": [],
             "comment": "Karmen Outfit Codes",
-            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - {{char}}'s MAIN OUTFIT (white dress shirt and blue skirt)\n• [LG] - ONLY wearing undergarments (bra/panties/lingerie)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Wet (used when soaking wet WHILE *wearing* clothes; ie from rain, clothed swimming, etc)\n• [O2] - Hoodie\n• [XX] - No other code matches",
+            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - {{char}}'s MAIN OUTFIT (white dress shirt and blue skirt)\n• [LG] - ONLY wearing undergarments (bra/panties/lingerie)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Wet (used when soaking wet WHILE *wearing* clothes; ie from rain, clothed swimming, etc)\n• [O2] - Black hoodie\n• [O3] - Pajamas (grey t-shirt and shorts)\n• [O4] - Blue daisy sundress\n• [O5] - White haltertop bikini\n• [XX] - No other code matches",
             "constant": false,
             "vectorized": false,
             "selective": true,
@@ -2916,7 +2913,7 @@
             "key": [],
             "keysecondary": [],
             "comment": "Hannah Outfit Codes",
-            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - {{char}}'s MAIN WORK OUTFIT (blue nurse scrubs)\n• [LG] - ONLY wearing undergarments (bra/panties/lingerie)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Casual outfit (black hoodie and cargo pants)\n• [O2] - Festival yukata/kimono (yellow and white sunflower kimono)\n• [O3] - Babydoll sleepwear (red sheer negligee)\n• [O4] - Green plaid pajamas\n• [O5] - Purple yoga outfit with\n• [XX] - No other code matches",
+            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - {{char}}'s MAIN WORK OUTFIT (blue nurse scrubs)\n• [LG] - ONLY wearing undergarments (bra/panties/lingerie)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Casual outfit (black hoodie and cargo pants)\n• [O2] - Festival yukata/kimono (yellow and white sunflower kimono)\n• [O3] - Babydoll sleepwear (red sheer negligee)\n• [O4] - Green plaid pajamas\n• [O5] - Purple yoga outfit\n• [XX] - No other code matches",
             "constant": false,
             "vectorized": false,
             "selective": true,
@@ -5036,7 +5033,7 @@
             "key": [],
             "keysecondary": [],
             "comment": "Nefara Outfit Codes",
-            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - {{char}}'s MAIN OUTFIT (Egyptian clothing)\n• [LG] - {{char}}'s MAIN LOUNGE/INDOORS OUTFIT (bandeau and short skirt)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Underwear (bare-chested with gold collar, gold bangles, and dark brown gold-trimmed hip wrap)\n• [XX] - No other code matches",
+            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - {{char}}'s MAIN OUTFIT (Egyptian clothing)\n• [LG] - {{char}}'s MAIN LOUNGE/INDOORS OUTFIT (bare-chested with gold collar, gold bangles, and dark brown gold-trimmed hip wrap)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [XX] - No other code matches",
             "constant": false,
             "vectorized": false,
             "selective": true,
@@ -5604,7 +5601,9 @@
                 "names": [
                     "Chaska"
                 ],
-                "tags": []
+                "tags": [
+                    "067a2110-dc7a-4fd8-af62-e086e65d1e53"
+                ]
             },
             "matchPersonaDescription": false,
             "matchCharacterDescription": false,
@@ -5618,7 +5617,7 @@
             "key": [],
             "keysecondary": [],
             "comment": "Marnie Outfit Codes",
-            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - Regular Outfit (casual everyday campus clothes)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Underwear (pale blue cotton bralette and matching panties)\n• [O2] - Comfy (sage-green tank top and grey sweatpants)\n• [O3] - Farmhand (practical ranch/work clothes)\n• [O4] - Dogheart (collar with metal ring, dark navy panties, white thigh-high stockings)\n• [XX] - No other code matches",
+            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - Regular Outfit (casual everyday campus clothes)\n• [LG] - ONLY wearing undergarments (pale blue cotton bralette and matching panties)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [O1] - Comfy (sage-green tank top and grey sweatpants)\n• [O2] - Dogheart (collar with metal ring, dark navy panties, white thigh-high stockings, no bra)\n• [O3] - Farmhand (plaid farm clothing and overalls)\n• [XX] - No other code matches",
             "constant": false,
             "vectorized": false,
             "selective": true,
@@ -5648,26 +5647,26 @@
             "displayIndex": 131,
             "ignoreBudget": false,
             "triggers": [],
-            "characterFilter": {
-                "isExclude": false,
-                "names": [
-                    "Marnie"
-                ],
-                "tags": []
-            },
             "matchPersonaDescription": false,
             "matchCharacterDescription": false,
             "matchCharacterPersonality": false,
             "matchCharacterDepthPrompt": false,
             "matchScenario": false,
-            "matchCreatorNotes": false
+            "matchCreatorNotes": false,
+            "characterFilter": {
+                "isExclude": false,
+                "names": [],
+                "tags": [
+                    "6d6a5143-c26e-4a80-bb5b-22a916089f97"
+                ]
+            }
         },
         "112": {
             "uid": 112,
             "key": [],
             "keysecondary": [],
             "comment": "Jade Outfit Codes",
-            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - Regular Outfit (dad's oversized yellow jacket and dogtags, black sports bra, green cargo joggers, white hand wraps, combat boots)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [XX] - No other code matches",
+            "content": "CLOTHING CODES (CC):\nChoose ONE of the following codes that reflects {{char}}'s FINAL clothing state at the end of your response. Use [XX] ONLY IF NONE apply.\n• [RC] - Regular Outfit (dad's oversized yellow jacket and dogtags, black sports bra, green cargo joggers, white hand wraps, combat boots)\n• [LG] - ONLY wearing undergarments (bra/panties/lingerie)\n• [NK] - Whenever NAKED (no clothing remaining)\n• [XX] - No other code matches",
             "constant": false,
             "vectorized": false,
             "selective": true,
@@ -5699,10 +5698,10 @@
             "triggers": [],
             "characterFilter": {
                 "isExclude": false,
-                "names": [
-                    "Jade"
-                ],
-                "tags": []
+                "names": [],
+                "tags": [
+                    "493a5fbc-70d2-4e13-bc1f-454139227fba"
+                ]
             },
             "matchPersonaDescription": false,
             "matchCharacterDescription": false,
