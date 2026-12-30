@@ -140,7 +140,10 @@ export function getCharacterCostumeFromText(charText, charName="", allowExtra) {
             "BlakeSerra",
         ].includes(charName);
         if (allowExtra && extraTag) {
-            costume = getLocalVariable(costumeTag) || "Regular Outfit";
+            // O1-O9 are only filled in by the player's first message, so a greeting that opens in an extra outfit
+            // (Marnie's rain greeting, [O2]) showed her regular clothes until then. Read the card's own list instead.
+            const listed = charName === getCurrentCharacterName() && scenarios.get(charName)?.costumes?.[Number(costumeTag.slice(1)) - 1];
+            costume = getLocalVariable(costumeTag) || listed || "Regular Outfit";
             if (costume === "Underwear" && !NSFW) costume = "Regular Outfit";
         } 
         else if (NSFW) {
