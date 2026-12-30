@@ -92,8 +92,9 @@ import { renderAppHelpDialog, renderConfirmDialog, renderNoticeDialog } from './
 import { createAppTutorial, shouldShowAppTutorial } from './lib/ui/appTutorials.js';
 import { findRegistrarBookNames, loadRegistrarLorebooks, registrarRosterEntry, sampleRegistrarRoster, syncRegistrarAutoContacts } from './lib/registrarLorebook.js';
 import { toggleSaved, unsave, getSaved, savedIdSet } from './lib/savedPosts.js';
-import { applyMienExpression, firstOpenFace, loadMienGallery, lockBonusFaces, lockedMienExpression, moveLockedMienExpression, resolveMienCharacter, sameFaceIn, selectMienOutfit, setLockedMienExpression } from './lib/mien.js';
+import { applyMienExpression, loadMienGallery, lockBonusFaces, lockedMienExpression, moveLockedMienExpression, resolveMienCharacter, sameFaceIn, selectMienOutfit, setLockedMienExpression } from './lib/mien.js';
 import { renderMienScreen } from './lib/ui/apps/mien.js';
+import { showPlusKeyDialog } from './lib/ui/plusKeyDialog.js';
 import { SPRITE_ART_EVENT, announceSpriteArtChange, emptyLegacyArtState, fetchLegacyArtState, legacyArtView, legacyCredit, listenForOtherTabs, saveLegacyArtState } from './lib/legacyArt.js';
 import { NARRATIVE_HELP, renderNarrativeSettingsScreen } from './lib/ui/apps/narrativeSettings.js';
 import { cleanCustomFeedback, cleanCustomName, customShiftExample, DOSE_OPTIONS, OOC_MODE_VARIABLE, SMART_INTIMACY_VARIABLE, extractClothingDirective, extractHardModeDirective, extractHardModeOffDirective, extractLanguageDirective, extractNarratorPrompt, extractPovDirective, FOCUS_OPTIONS, NARRATOR_OPTIONS, POV_OPTIONS, PROMPT_OPTIONS, readCustomPreset, readNarrativeSnapshot, SHIFT_OPTIONS } from './lib/narrativeSettings.js';
@@ -109,6 +110,8 @@ import { CHARACTER_THOUGHTS_VARIABLE } from '../quick-reply-ext/src/characterTho
 import { FORWARD_CONFIRM_TITLE, forwardConfirmText, needsForwardConfirm } from '../quick-reply-ext/src/introTimelines.js';
 import { buildTetherInjectionPlan, canCapturePhoneScopeIntoConversation, initialRoleplayModeForPhoneScope, locatePhoneScopes, reconcileTetherPrompts, resolvePhoneParticipantName, routePhoneScope, sameParticipants, TETHER_CONTEXT_MESSAGE_OPTIONS } from './lib/roleplayTether.js';
 import { adoptLegacyRoleplayCapture, createCaptureId, ensureCaptureSource, inheritRoleplayThreads, installRoleplayCaptureEvents, pruneMissingRoleplayCaptures, reconcileRoleplayCapture } from './lib/roleplayCapture.js';
+import { applyPhoneScale, forgetPhoneSpot, maxPhoneScale, screenScaleOf } from './lib/phoneScale.js';
+import { keepPlaceFromBottom, watchKeyboard } from './lib/keyboardWatch.js';
 import { getRoleplayMode, isConversationLinkedToChat, ROLEPLAY_MODES } from './lib/roleplayMode.js';
 import { unlinkOtherThreadsWithSamePeople } from './lib/singleLinkedThread.js';
 import { buildContactContextBlock, buildGroupContactContextBlock, buildPersonaContextBlock, resolveContactContext } from './lib/contactContext.js';
@@ -976,6 +979,7 @@ function rerenderConversationMessages() {
     const conversation = getConversation(settings, currentConversationId);
     if (!conversation) return;
     const isTyping = generatingConversationIds.has(currentConversationId);
+    keepPlaceFromBottom(document.getElementById('wp-messages'));
     renderMessages(document.getElementById('wp-messages'), conversation.messages, editingMessageIndex, isTyping, getSelectState(), (conversation.participants?.length ?? 1) > 1, { suppressTimestampFallback: Boolean(settings.ui?.rpClockEnabled) });
     updateRegenerateEnabled(conversation);
 }
@@ -2225,6 +2229,41 @@ function externalAppBack() {
     }
 }
 
+/** Holding Back goes straight to an app's first screen, for the apps that offer it (Library does). True when it moved. */
+function externalAppHome() {
+    const app = currentView === 'external-app' ? externalApp(currentExternalAppKey) : null;
+    if (typeof app?.home !== 'function') return false;
+    try { return app.home() === true; } catch (error) {
+        console.warn(`[WeyPhone] ${app.label} home() failed:`, error);
+        return false;
+    }
+}
+
+const BACK_HOLD_MS = 1000; // a full second, so a slow tap never jumps (Lucky, 2026-12-30)
+
+/** Tap = back, hold = the app's first screen. Where there is nothing to jump to, a hold stays an ordinary tap. */
+function wireBackButton(button, goBack) {
+    let timer = null;
+    let held = false;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    button.addEventListener('pointerdown', event => {
+        cancel();
+        held = false;
+        if (event.button !== 0) return;
+        timer = setTimeout(() => {
+            held = externalAppHome();
+            if (held) navigator.vibrate?.(12);
+        }, BACK_HOLD_MS);
+    });
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(name, cancel);
+    button.addEventListener('contextmenu', event => event.preventDefault()); // a long press on Android asks for one
+    button.addEventListener('click', event => {
+        // detail 0 is a keyboard press, which never follows a hold.
+        if (held && event.detail !== 0) { held = false; return; }
+        goBack();
+    });
+}
+
 // ---------------------------------------------------------------- WeyStore
 //
 // The store decides which apps have a home-screen tile. Removing one deletes nothing (see the
@@ -2288,8 +2327,9 @@ function renderWeyStoreArranged() {
         const from = before.get(idOf(el));
         if (!from || typeof el.animate !== 'function') continue;
         const to = el.getBoundingClientRect();
-        const dx = from.left - to.left;
-        const dy = from.top - to.top;
+        const scale = screenScaleOf(body);
+        const dx = (from.left - to.left) / scale;
+        const dy = (from.top - to.top) / scale;
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
         el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
             { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
@@ -3865,6 +3905,33 @@ function renderMienScreenNow() {
 }
 
 /**
+ * Checks the key typed into Mien's popup with the same function the home screen uses, so it counts everywhere: every bonus
+ * outfit, the Plus and Platinum apps, and the Alpha and Beta characters in the Downloader.
+ * @param {string} key
+ * @returns {Promise<string>} what to tell the player when it didn't work, '' when it did
+ */
+async function unlockWithPlusKey(key) {
+    try {
+        const { verifyPawPatrolKey } = await import('../../welcomeinfo.js');
+        const { downloaderUnlocked } = await verifyPawPatrolKey(key);
+        if (!isPlusOrAbove()) return "That key didn't work. Is it this month's?";
+        wpToast('success', downloaderUnlocked
+            ? 'Bonus outfits are unlocked, and so are your characters in the Character Downloader.'
+            : 'Bonus outfits are unlocked.', getTier(SillyTavern.getContext()).platinum ? 'Paw Patrol Platinum' : 'Paw Patrol Plus');
+        return '';
+    } catch (error) {
+        console.error('[WeyPhone] Mien: could not check the Paw Patrol key', error);
+        return 'Could not check the key. Try again in a moment.';
+    }
+}
+
+// A Paw Patrol key was accepted here, on the home screen or in the Downloader: make bonus outfits usable, show the Plus apps.
+document.addEventListener('weyland:paw-patrol', () => {
+    if (currentView === 'mien') void refreshMienGallery({ quiet: true });
+    else if (currentView === 'home') showScreen('home');
+});
+
+/**
  * Mien's Legacy art switch: one switch for every character's portraits. The server swaps the sprite lists
  * (src/weyland-legacy-art.js); here we flip it, tell the portrait extensions to drop their kept lists and redraw, then
  * re-read Mien's own gallery quietly so the faces change in place instead of flashing the loading screen.
@@ -3953,7 +4020,7 @@ async function toggleMienNsfw() {
  * What Mien can do with outfits on this card: quick-reply-ext's WeylandOutfits.describe(), or null when it isn't
  * loaded (Mien is then the plain gallery it used to be).
  */
-/** Paw Patrol Plus or Platinum: opens every face of bonus outfits in Mien and lets them be worn. */
+/** Paw Patrol Plus or Platinum: lets bonus outfits be worn and their faces be set in the chat. */
 function isPlusOrAbove() {
     const tier = getTier(SillyTavern.getContext());
     return tier.plus || tier.platinum;
@@ -4102,12 +4169,11 @@ async function refreshMienGallery({ quiet = false } = {}) {
         const gallery = await loadMienGallery(context, { outfitId, sets: outfits?.duo ? outfits.sets : null, validLabels });
         await artLoad;
         if (token !== mienLoadToken) return;
-        // Bonus outfits show only their neutral face without Paw Patrol Plus (lockBonusFaces in lib/mien.js).
+        // Without Paw Patrol Plus, bonus outfits can be viewed but not put in the chat (lockBonusFaces in lib/mien.js).
         currentMienGallery = lockBonusFaces(gallery, isPlusOrAbove());
         const sameMood = keepLabel ? currentMienGallery.expressions.findIndex(expression => expression.label === keepLabel) : -1;
         if (sameMood >= 0) currentMienIndex = sameMood;
         currentMienIndex = Math.min(currentMienIndex, Math.max(0, currentMienGallery.expressions.length - 1));
-        if (currentMienGallery.expressions[currentMienIndex]?.plusLocked) currentMienIndex = firstOpenFace(currentMienGallery.expressions);
     } catch (error) {
         if (token !== mienLoadToken) return;
         console.error('[WeyPhone] Mien gallery failed', error);
@@ -4614,6 +4680,10 @@ function handleScreenBodyClick(event) {
         void toggleMienNsfw();
         return;
     }
+    if (event.target.closest('#wp-mien-unlock')) {
+        showPlusKeyDialog(document.getElementById('wp-panel'), { onSubmit: unlockWithPlusKey });
+        return;
+    }
     const mienArtOption = event.target.closest('.wp-mien-art-opt');
     if (mienArtOption) {
         void setMienArt(mienArtOption.dataset.mienArt);
@@ -4685,7 +4755,7 @@ function handleScreenBodyClick(event) {
         const target = inSet.find(outfit => outfit.label === current?.label) ?? inSet[0];
         if (target) {
             currentMienGallery = selectMienOutfit(currentMienGallery, target.id);
-            currentMienIndex = firstOpenFace(currentMienGallery.expressions);
+            currentMienIndex = 0;
             mienAppliedLabel = '';
             renderMienScreenNow();
         }
@@ -5832,6 +5902,35 @@ function handleTetherContextRangeInput(target) {
     return true;
 }
 
+// Puts the slider where the phone really is. It ends at the biggest size that fits, so the last bit of it is never dead.
+function syncPhoneScaleSlider() {
+    const slider = document.getElementById('wp-settings-phone-scale');
+    if (!slider) return;
+    const panel = document.getElementById('wp-panel');
+    slider.max = String(maxPhoneScale(panel));
+    slider.value = String(Math.round(screenScaleOf(panel) * 100));
+    document.getElementById('wp-phone-scale-value').textContent = `${slider.value}%`;
+}
+
+function applySavedPhoneScale(panel) {
+    applyPhoneScale(panel, getSettings(SillyTavern.getContext().extensionSettings).ui.phoneScale);
+    syncPhoneScaleSlider();
+}
+
+// Phone size. While the thumb is moving only the number follows; the phone changes size on release. The slider sits inside the
+// thing it resizes, so scaling live would slide it out from under the pointer and the value would run away.
+function handlePhoneScaleInput(event) {
+    if (event.target.id !== 'wp-settings-phone-scale') return false;
+    const output = document.getElementById('wp-phone-scale-value');
+    if (output) output.textContent = `${event.target.value}%`;
+    if (event.type !== 'change') return true;
+    const context = SillyTavern.getContext();
+    const panel = document.getElementById('wp-panel');
+    getSettings(context.extensionSettings).ui.phoneScale = applyPhoneScale(panel, event.target.value);
+    queueWeyPhoneSave(context);
+    return true;
+}
+
 /**
  * Stage-screen controls. Kept out of handleScreenBodyChange's settings tables because these two
  * live on the main screen: the note is per-message scratch state that is never persisted, and
@@ -5953,6 +6052,7 @@ function handleScreenBodyChange(event) {
     }
     if (handleWallpaperRangeInput(event.target)) return;
     if (handleTetherContextRangeInput(event.target)) return;
+    if (handlePhoneScaleInput(event)) return;
     if (event.target.id === 'wp-mien-columns') {
         const context = SillyTavern.getContext();
         getSettings(context.extensionSettings).mienColumns = event.target.value;
@@ -5962,7 +6062,7 @@ function handleScreenBodyChange(event) {
     }
     if (event.target.id === 'wp-mien-outfit') {
         currentMienGallery = selectMienOutfit(currentMienGallery, event.target.value);
-        currentMienIndex = firstOpenFace(currentMienGallery.expressions);
+        currentMienIndex = 0;
         mienAppliedLabel = '';
         renderMienScreenNow();
         return;
@@ -7740,6 +7840,7 @@ function showScreen(view) {
             formatCooldown: formatGenerationCooldown,
             communityContactCount: getCommunityContacts(settings).length,
         });
+        syncPhoneScaleSlider();
         return;
     }
 
@@ -8157,6 +8258,7 @@ function showScreen(view) {
     renderConversationScreen(screenBody, { appKey: conversation.isDedicatedApp ?? null });
     editingMessageIndex = -1;
     const isTyping = generatingConversationIds.has(currentConversationId);
+    keepPlaceFromBottom(document.getElementById('wp-messages'));
     renderMessages(document.getElementById('wp-messages'), conversation.messages, editingMessageIndex, isTyping, getSelectState(), (conversation.participants?.length ?? 1) > 1, { suppressTimestampFallback: Boolean(settings.ui?.rpClockEnabled) });
     updateRegenerateEnabled(conversation);
     // Route the tethered checkbox's checked AND disabled state (plus the mode-toggle visibility)
@@ -8277,6 +8379,7 @@ function initPanelDrag(panel) {
             if (Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD_PX) return;
             dragging = true;
             dragConsumedClick = true;
+            forgetPhoneSpot(panel);
             panel.setPointerCapture(event.pointerId);
         }
         panel.style.right = `${Math.max(0, startRight - deltaX)}px`;
@@ -8341,6 +8444,8 @@ function initPanelResize(panel) {
     let startRight = 0;
     let startWidth = 0;
     let startHeight = 0;
+    // Everything here is measured in screen pixels; only the final width and height are the phone's own (Settings -> Phone size).
+    let scale = 1;
     // Separate max ceiling per edge — EVERY direction has an implicit opposite edge that must
     // stay within the viewport, not just 'e'/'n':
     //   - 'e' keeps the left edge fixed (by construction, see pointermove below); growth is
@@ -8377,12 +8482,16 @@ function initPanelResize(panel) {
             startRight = portalRect.right - rect.right;
             startWidth = rect.width;
             startHeight = rect.height;
+            scale = screenScaleOf(panel);
+            forgetPhoneSpot(panel);
             // See the declaration comment above for why each direction needs its own cap, not a
             // shared one — every direction has an implicit opposite edge that must stay on-screen.
             maxWidthForE = Math.min(window.innerWidth * 0.9, startRight + startWidth);
             maxWidthForW = Math.min(window.innerWidth * 0.9, window.innerWidth - startRight);
-            maxHeightForN = Math.min(window.innerHeight * 0.9, startTop + startHeight);
-            maxHeightForS = Math.min(window.innerHeight * 0.9, window.innerHeight - startTop);
+            // A magnified phone can already be taller than 90% of the window; grabbing its edge must not make it jump smaller.
+            const tallest = Math.max(window.innerHeight * 0.9, startHeight);
+            maxHeightForN = Math.min(tallest, startTop + startHeight);
+            maxHeightForS = Math.min(tallest, window.innerHeight - startTop);
             handle.setPointerCapture(event.pointerId);
             event.preventDefault();
             // Stop this from also being seen as a header drag-to-move if a handle ever visually
@@ -8411,27 +8520,31 @@ function initPanelResize(panel) {
             // (post-clamp), not by the raw cursor delta, so the fixed opposite edge stays truly
             // fixed even when a resize hits the min/max clamp.
             if (dir.includes('e')) {
-                newWidth = Math.min(Math.max(startWidth + deltaX, MIN_WIDTH), maxWidthForE);
+                newWidth = Math.min(Math.max(startWidth + deltaX, MIN_WIDTH * scale), maxWidthForE);
                 newRight = startRight - (newWidth - startWidth);
             }
             if (dir.includes('w')) {
-                newWidth = Math.min(Math.max(startWidth - deltaX, MIN_WIDTH), maxWidthForW);
+                newWidth = Math.min(Math.max(startWidth - deltaX, MIN_WIDTH * scale), maxWidthForW);
             }
             if (dir.includes('n')) {
-                newHeight = Math.min(Math.max(startHeight - deltaY, MIN_HEIGHT), maxHeightForN);
+                newHeight = Math.min(Math.max(startHeight - deltaY, MIN_HEIGHT * scale), maxHeightForN);
                 newTop = startTop - (newHeight - startHeight);
             }
             if (dir.includes('s')) {
-                newHeight = Math.min(Math.max(startHeight + deltaY, MIN_HEIGHT), maxHeightForS);
+                newHeight = Math.min(Math.max(startHeight + deltaY, MIN_HEIGHT * scale), maxHeightForS);
             }
 
             panel.style.top = `${Math.max(0, newTop)}px`;
             panel.style.right = `${Math.max(0, newRight)}px`;
-            panel.style.width = `${newWidth}px`;
-            panel.style.height = `${newHeight}px`;
+            panel.style.width = `${newWidth / scale}px`;
+            panel.style.height = `${newHeight / scale}px`;
         });
 
-        const endResize = () => { if (resizingDir === dir) resizingDir = null; };
+        const endResize = () => {
+            if (resizingDir !== dir) return;
+            resizingDir = null;
+            syncPhoneScaleSlider(); // a shorter phone has room to grow further
+        };
         handle.addEventListener('pointerup', endResize);
         handle.addEventListener('pointercancel', endResize);
     });
@@ -8793,7 +8906,7 @@ function initLockScreenGesture(lockScreen) {
     lockScreen.addEventListener('pointermove', (event) => {
         if (startY === null) return;
         const delta = Math.max(0, startY - event.clientY);
-        lockScreen.style.transform = `translateY(-${delta}px)`;
+        lockScreen.style.transform = `translateY(-${delta / screenScaleOf(lockScreen)}px)`;
         lockScreen.style.opacity = String(Math.max(0.35, 1 - delta / 260));
     });
     const finish = (event) => {
@@ -9138,6 +9251,10 @@ function initPanel() {
 
     initPanelDrag(panel);
     initPanelResize(panel);
+    watchKeyboard(panel);
+    window.addEventListener('resize', () => {
+        if (panel.classList.contains('wp-open')) applySavedPhoneScale(panel);
+    });
 
     // On narrow/mobile viewports the panel becomes a full-screen sheet (see style.css) and can
     // visually cover the toggle button, so open/close state is tracked explicitly here rather
@@ -9145,6 +9262,8 @@ function initPanel() {
     function setPanelOpen(open) {
         panel.classList.toggle('wp-open', open);
         if (open) {
+            // Read on every opening, so a size that arrived from an import or another device is used too.
+            applySavedPhoneScale(panel);
             // Picking the phone up lands on the lock screen (the diegetic entry point), unless the
             // player turned on Settings -> Phone & Clock -> "Skip the lock screen".
             showScreen('home');
@@ -9446,7 +9565,7 @@ function initPanel() {
             showScreen('home');
         }
     };
-    backButton.addEventListener('click', goBack);
+    wireBackButton(backButton, goBack);
     composeButton.addEventListener('click', () => showScreen('contacts'));
     document.getElementById('wp-texting-settings-button').addEventListener('click', () => showScreen('texting-settings'));
     groupComposeButton.addEventListener('click', () => {
@@ -9513,7 +9632,7 @@ function initPanel() {
     });
 
     // Android nav bar: back / home pill / lock.
-    document.getElementById('wp-nav-back').addEventListener('click', goBack);
+    wireBackButton(document.getElementById('wp-nav-back'), goBack);
     document.getElementById('wp-nav-home').addEventListener('click', () => showScreen('home'));
     document.getElementById('wp-nav-lock').addEventListener('click', () => setLocked(true));
 
@@ -9785,7 +9904,8 @@ function initPanel() {
         ghost.classList.add('ws-drag-ghost');
         ghost.removeAttribute('data-ws-drop-kind'); // the copy must never be its own drop target
         ghost.querySelectorAll('[data-ws-action]').forEach(el => el.removeAttribute('data-ws-action'));
-        ghost.style.width = `${rect.width}px`;
+        drag.scale = screenScaleOf(screenBody);
+        ghost.style.width = `${rect.width / drag.scale}px`;
         // Inside .wp-ws so the store's colours apply to the copy. It is position: fixed and
         // placed with left/top, which stay viewport-relative here.
         (screenBody.querySelector('.wp-ws') ?? screenBody).appendChild(ghost);
@@ -9805,8 +9925,8 @@ function initPanel() {
     };
     const moveWsGhost = (drag, x, y) => {
         if (!drag.ghost) return;
-        drag.ghost.style.left = `${x - drag.offsetX - drag.originX}px`;
-        drag.ghost.style.top = `${y - drag.offsetY - drag.originY}px`;
+        drag.ghost.style.left = `${(x - drag.offsetX - drag.originX) / drag.scale}px`;
+        drag.ghost.style.top = `${(y - drag.offsetY - drag.originY) / drag.scale}px`;
     };
     screenBody.addEventListener('dragstart', event => {
         if (currentView === 'weystore') event.preventDefault();
@@ -9920,6 +10040,7 @@ function initPanel() {
         if (handleUnderstudyStageInput(event)) return;
         if (handleWallpaperRangeInput(event.target)) return;
         if (handleTetherContextRangeInput(event.target)) return;
+        if (handlePhoneScaleInput(event)) return;
         if (applyTimerFieldFromEvent(event.target)) return;
         if (applyAlarmFieldFromEvent(event.target)) return;
         if (event.target.id === 'wp-group-title') {

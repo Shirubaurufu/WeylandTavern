@@ -20,9 +20,10 @@ test('Neon cap counts a rolling 24 hours and says when the next one frees up', (
 });
 
 test('every HelixMind Gemini model shares the daily cap (2026-12-13), Gemma and OpenRouter do not', () => {
-    for (const id of ['gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-argon', 'gemini-4-carbon', 'gemini-3.6-flash', 'gemini-3.1-pro-preview']) {
+    for (const id of ['gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-argon', 'gemini-4-carbon', 'gemini-3.1-pro-preview', 'gemini-3.9-flash']) {
         assert.equal(core.isCappedGeminiModel(id), true, id);
     }
+    for (const id of ['gemini-3.6-flash', 'gemini-3.8-flash']) assert.equal(core.isCappedGeminiModel(id), false, id);   // off the shared limit
     assert.equal(core.isCappedGeminiModel('gemma-4-31b-it'), false);
     assert.equal(core.isCappedGeminiModel('glm-5'), false);
     assert.equal(core.isCappedGeminiModel('google/gemini-4-neon'), false);   // OpenRouter id: the player's own money
@@ -169,6 +170,7 @@ test('What runs where blocks HelixMind Sonnet 4.5 and Neon for Copycat, PawXai, 
     // every HelixMind Gemini shares the pool since 2026-12-13, so all of them are kept out of the side apps
     assert.equal(core.isTaskModelRestricted('phone', 'hm:gemini-4-hydrogen'), true);
     assert.equal(core.isTaskModelRestricted('copycat', 'hm:gemini-3.6-flash'), true);
+    assert.equal(core.isTaskModelRestricted('phone', 'hm:gemini-3.8-flash'), true);
     assert.equal(core.isTaskModelRestricted('phone', 'hm:gemma-4-31b-it'), false);
     assert.equal(core.isTaskModelRestricted('pawxai', 'hm:claude-sonnet-4-5'), true);
     assert.equal(core.isTaskModelRestricted('copycat', 'hm:claude-sonnet-5'), false);

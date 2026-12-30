@@ -81,6 +81,20 @@ function colorName(hex) {
 }
 // Keep clothing labels in sync with the picker without changing complexion or hair names.
 const clothNames = new Map(PALETTES.cloth.map(([name, hex]) => [hex, name.toLowerCase()]));
+/**
+ * "blue eyes", or "heterochromia (gold left eye, aqua right eye)" with the studio's Heterochromia switch on. Each eye is
+ * named by side, because "one gold eye, one blue eye" leaves the bot to pick a side and it picks differently every time.
+ */
+export function eyeText(r) {
+    const left = colorName(r.colors.eye);
+    if (!r.oddEyes || !r.colors.eye2) return left + ' eyes';
+    const right = colorName(r.colors.eye2);
+    if (left !== right) return `heterochromia (${left} left eye, ${right} right eye)`;
+    // Two custom shades can share one name; "gold left eye, gold right eye" would say nothing.
+    return r.colors.eye.toLowerCase() === r.colors.eye2.toLowerCase()
+        ? left + ' eyes'
+        : `heterochromia (${left} eyes in two different shades)`;
+}
 export function tags(r, items, legacy = false) {
     const hue = (k) => colorName(r.colors[r.furLink && !legacy ? k.replace('hair', 'fur') : k]);
     const fur = (k) => {
@@ -122,7 +136,7 @@ export function tags(r, items, legacy = false) {
         r.height !== 'standard' && r.height,
         hair,
         facialHair,
-        hue('eye') + ' eyes',
+        eyeText(r),
         fur('ears'),
         fur('tail'),
     ].filter(Boolean);

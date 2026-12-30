@@ -439,6 +439,18 @@ export function renderAskMuse(
     );
 
     const thread = el('div', { class: 'ask-thread' });
+    // The keyboard opening (or the text box growing) takes its room from the bottom of the chat, which hid the message
+    // being answered. Keep what sits just above the box sitting there.
+    // threadTop is only for growing, when the browser may already have moved the chat to fit before we can ask where it was.
+    let threadHeight = 0;
+    let threadTop = 0;
+    thread.addEventListener('scroll', () => { if (thread.clientHeight === threadHeight) threadTop = thread.scrollTop; }, { passive: true });
+    new ResizeObserver(() => {
+        const now = thread.clientHeight;
+        if (threadHeight && now) thread.scrollTo({ top: (now < threadHeight ? thread.scrollTop : threadTop) + threadHeight - now, behavior: 'instant' });
+        threadHeight = now;
+        threadTop = thread.scrollTop;
+    }).observe(thread);
 
     const applyChangeSection = async (turn, secKey, nextVal) => {
         if (savingEdit) return;
@@ -966,7 +978,11 @@ export function renderAskMuse(
 
         try {
             const review = mode === 'Book Club';
-            const messages = consult(p, history, question, mode, usePrivate, replyLength);
+            // Species, characters and places anyone named. A private or deleted turn stays out of it, like it does in consult().
+            const persona = [p.base, p.appearance, wearing(p)?.text, usePrivate ? p.notes : ''].filter(Boolean).join('\n');
+            const lore = (await host.lore?.({ question, persona, name: p.name,
+                turns: history.filter((turn) => !turn.privateTurn && !turn.deleted).map(({ q, comment }) => ({ q, comment })) })) || '';
+            const messages = consult(p, history, question, mode, usePrivate, replyLength, lore);
             let last = '';
             let latestText = '';
             const flushStream = () => {

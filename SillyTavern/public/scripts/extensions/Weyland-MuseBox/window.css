@@ -10,7 +10,9 @@
 #wp-panel[data-app="musebox"][data-mb-immersive] #wp-nav-bar,
 /* The crest too: the accessory painter un-hides it when it closes, even with the studio still open
    (Lucky saw the MuseBox logo sitting over Presets and Done). Immersive always wins. */
-#wp-panel[data-app="musebox"][data-mb-immersive] #mb-status-crest {
+#wp-panel[data-app="musebox"][data-mb-immersive] #mb-status-crest,
+/* Keyboard up: the header it hangs over is folded away too (app/style.css, body.typing). */
+#wp-panel[data-app="musebox"][data-mb-typing] #mb-status-crest {
     display: none !important;
 }
 #wp-panel[data-app="musebox"][data-mb-immersive] #wp-screen-body {

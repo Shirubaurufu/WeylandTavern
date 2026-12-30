@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { FORWARD_CONFIRM_TITLE, INTRO_TIMELINES, LOCKED_NOTE, forwardConfirmText, lockedStarts, needsForwardConfirm, timelineGroupId, timelineOptions } from '../../quick-reply-ext/src/introTimelines.js';
-import { planIntroSwitch } from '../../quick-reply-ext/src/introSwitch.js';
+import { matchIntroRecord, planIntroSwitch } from '../../quick-reply-ext/src/introSwitch.js';
 
 const { scenarios } = await import('../../quick-reply-ext/src/scenarios.js');
 
@@ -40,6 +40,9 @@ const EXPECTED = {
     Vera: [['lecture', /Kennedy Lecture Hall/], ['dinner', /Senaka Boulevard/]],
     Serra: [['prequel', /Oct 6th/], ['junior', /Oct 1st/], ['moving-in', /May 21st/]],
     'Lyris & Vesper': [['construction', /Apr 7th/], ['halloween', /Oct 31st/]],
+    Marnie: [['ikea', /Oct 16th/], ['rain', /Aug 31st/]],
+    Chaska: [['delivery', /Apr 5th/], ['rain', /Aug 31st/]],
+    Jade: [['senaka', /Senaka Boulevard/], ['apartment', /Nov 9th/]],
 };
 
 // Where the story order differs from the card's record order. Belle: she goes missing, then comes home the same night.
@@ -87,6 +90,23 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
 function expected_index(name, id) {
     return EXPECTED[name].findIndex(([expectedId]) => expectedId === id);
 }
+
+test("leaving Chaska's first start drops its changing context, and every stage of it is recognised", () => {
+    const records = scenarios.get('Chaska').greetings;
+    const plan = planIntroSwitch(records, records[1], 12);
+    for (const key of ['StagedContext1', 'StagedUntil1', 'StagedContext4', 'FirstReplyReminder']) assert.ok(plan.clear.includes(key), key);
+    assert.equal(plan.set.ConstantScenario, records[1].ConstantScenario);
+    for (const n of [1, 2, 3, 4]) assert.equal(matchIntroRecord(records, { ConstantScenario: records[0][`StagedContext${n}`] }), 0, `stage ${n}`);
+    assert.equal(matchIntroRecord(records, { ConstantScenario: records[1].ConstantScenario }), 1);
+    assert.equal(matchIntroRecord(records, { ConstantScenario: '' }), -1);
+});
+
+test('Marnie, Chaska and Jade move the school year with the start, before the greeting posts', () => {
+    assert.deepEqual(Object.keys(INTRO_TIMELINES).filter(name => INTRO_TIMELINES[name].movesYear).sort(), ['Chaska', 'Jade', 'Marnie']);
+    const intro = fs.readFileSync(new URL('../../quick-reply-ext/src/introContext.js', import.meta.url), 'utf8');
+    assert.match(intro, /movesYear: INTRO_TIMELINES\[charName\]\.movesYear/);
+    assert.match(intro, /if \(movesYear\) for [^\n]*"\/wusetschoolyear", "\/wurostersb", "\/wucharper"[\s\S]*await sendMessageAs/);
+});
 
 test('forward only: earlier and same-tier starts are locked, later ones open (Fox, 2026-11-16)', () => {
     const { intros } = INTRO_TIMELINES.Belle;

@@ -2,7 +2,7 @@
 // charge the player for them (2026-12-28).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countedHelixRequests, isWeylandHelixKey } from '../src/weyland-helix-usage.js';
+import { countedHelixRequests, isWeylandHelixKey, pickHelixKey } from '../src/weyland-helix-usage.js';
 
 test('refunded failures come off the count, cancelled messages stay on it', () => {
     // Lucky's key that night: 20 answered, 2 refunded failures, 1 stopped by the player (not refunded).
@@ -31,4 +31,15 @@ test('only a key on another plan counts as the player’s own, and no plan name 
     assert.equal(isWeylandHelixKey(key('Pro')), false);
     assert.equal(isWeylandHelixKey(key('ratchet94721 Custom Plan')), false);
     for (const info of [null, {}, { limits: {} }, key(''), key('  '), key(null)]) assert.equal(isWeylandHelixKey(info), null);
+});
+
+test('a usage check only ever sends a HelixMind key', () => {
+    const other = { value: 'sk-someone-else', active: true };
+    // Another provider is active: use the newest saved HelixMind key, never the active one.
+    assert.equal(pickHelixKey([{ value: 'helix-old' }, { value: 'helix-new ' }, other], 'helix-page'), 'helix-new');
+    assert.equal(pickHelixKey([{ value: 'helix-old', active: true }, { value: 'helix-new' }]), 'helix-old');
+    assert.equal(pickHelixKey([other], 'helix-page'), 'helix-page');
+    // Nothing of HelixMind's anywhere: no key at all, so no request goes out.
+    for (const page of [undefined, null, '', 'sk-from-the-page']) assert.equal(pickHelixKey([other], page), '');
+    for (const saved of [null, undefined, [], [null], [{}], [{ value: 5 }]]) assert.equal(pickHelixKey(saved), '');
 });

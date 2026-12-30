@@ -8829,6 +8829,15 @@ export function swipe_right(_event = null, { source, repeated } = {}) {
     // Make sure ad-hoc changes to extras are saved before swiping away
     syncMesToSwipe();
 
+    // A swipe that failed (API error, daily cap) leaves swipe_id one past the last swipe, on an empty "..." slide. Pressing
+    // the arrow there went one further, which reads as "swiped while generating" below, so nothing happened: the arrow was
+    // dead, and the Router's retry on its next model presses this same arrow. Step back first, so the press tries again.
+    // Keep this after syncMesToSwipe(), which would otherwise write the failed attempt over the last good swipe.
+    const last = chat[chat.length - 1];
+    if (!is_send_press && !is_group_generating && last?.swipes?.length && Number(last.swipe_id) >= last.swipes.length) {
+        last.swipe_id = last.swipes.length - 1;
+    }
+
     const isPristine = !chat_metadata?.tainted;
     const swipe_duration = 200;
     const swipe_range = 700;

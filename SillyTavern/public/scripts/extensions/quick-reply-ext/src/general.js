@@ -12,6 +12,7 @@ import { equalsIgnoreCaseAndAccents, getCharaFilename, onlyUnique, uuidv4 } from
 import { getGlobalVariable, getLocalVariable } from "../../../variables.js";
 import { sendExpressionCall } from "../../expressions/index.js";
 import { costumeTagOf } from "./portraitSignature.js";
+import { formOutfitFor } from "./outfitPick.js";
 import { expressionSlotFor } from "./expressionCharacters.js";
 import { greetingFace } from "./greetingStages.js";
 import { scenarios } from "./scenarios.js";
@@ -120,22 +121,12 @@ export function getCharacterCostumeFromText(charText, charName="", allowExtra) {
         const costumeTag = costumeTagOf(charText);
         const extraTag = /O\d/.test(costumeTag);
         const NSFW = getGlobalVariable("NSFW") === "false";
+        const plus = getGlobalVariable("PP1") === "true" || getGlobalVariable("PPP1") === "true";
         // Chaska's Demihuman/Anthro form-split codes (DRG/DSW/DUN/DNK and ARG/ASW/AUN/ANK).
-        const chaskaFormMap = {
-            DRG: "Demihuman Regular Outfit",
-            DSW: "Demihuman Swimsuit",
-            DUN: NSFW ? "Demihuman Underwear" : "Demihuman Regular Outfit",
-            DNK: NSFW ? "Demihuman Naked" : "Demihuman Regular Outfit",
-            ARG: "Anthro Regular Outfit",
-            ASW: "Anthro Swimsuit",
-            AUN: NSFW ? "Anthro Underwear" : "Anthro Regular Outfit",
-            ANK: NSFW ? "Anthro Naked" : "Anthro Regular Outfit",
-        };
-        if (chaskaFormMap[costumeTag]) {
-            return chaskaFormMap[costumeTag];
-        }
+        const formOutfit = formOutfitFor(costumeTag, { nsfw: NSFW, plus });
+        if (formOutfit) return formOutfit;
         // Extra outfits are a Paw Patrol Plus perk (Plus or Platinum) since 2026-11-18; they were Platinum-only before.
-        allowExtra = (allowExtra ?? (getGlobalVariable("PP1") === "true" || getGlobalVariable("PPP1") === "true")) 
+        allowExtra = (allowExtra ?? plus) 
         || [ // List of characters that will always load extra costumes
             "BlakeSerra",
         ].includes(charName);

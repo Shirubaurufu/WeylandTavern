@@ -30,6 +30,7 @@ import { readPromptOrder } from '../Weyland-WeyPhone/lib/promptOrder.js';
 import { isRegistrarBookName } from '../Weyland-WeyPhone/lib/registrarLorebook.js';
 import { SHIFT_COLORS, SHIFT_OPTIONS } from '../Weyland-WeyPhone/lib/narrativeSettings.js';
 import { ROLLABLE_SHIFTS, cleanShiftTable, setShiftChance, shiftTableTotal } from '../quick-reply-ext/src/shiftRoll.js';
+import { isSupportedProvider, unsupportedProviderMessage } from '../adj/providers.js';
 import * as core from './core.js';
 
 const KEY = 'nara-network';               // WeyStore / tile key (Codex's asset names use it too)
@@ -323,6 +324,24 @@ function getHelixKey() {
     return /^helix/i.test(k) ? k : '';
 }
 
+async function fetchHmList(key) {
+    const r = await fetch(HM_MODELS_URL, { ...(key ? { headers: { Authorization: `Bearer ${key}` } } : {}), cache: 'no-store' });
+    if (!r.ok) throw new Error('HelixMind catalog unavailable');
+    const data = (await r.json()).data;
+    if (!Array.isArray(data) || !data.length) throw new Error('Empty HelixMind catalog');
+    return data;
+}
+/** The plan's models by way of WeyTav's own server, for when the page can't get the list itself. HMKey is a copy of the
+ *  key and goes stale when the player changes it in SillyTavern's API field: chats work, but the list answers 401 and Core
+ *  models showed only what was already picked (player report, 2026-12-30). The server reads the key chats really use. */
+async function hmListFromServer(force) {
+    const allowed = ((await usage(force))?.allowedModels || []).filter(id => id && !id.includes('*'));
+    if (!allowed.length) throw new Error('HelixMind catalog unavailable');
+    const known = new Map((await fetchHmList('').catch(() => [])).map(m => [m.id, m]));   // names and prices, if we can
+    return allowed.map(id => known.get(id) || { id });
+}
+
+let hmLoading = false;
 async function loadHM(force = false) {
     const key = getHelixKey();
     const keyTail = key ? key.slice(-4) : '';
@@ -333,12 +352,11 @@ async function loadHM(force = false) {
         && hmCatalog.list?.length
         && (!key || (hmCatalog.scoped && hmCatalog.keyTail === keyTail));
     if (fresh) return hmCatalog.list;
+    hmLoading = true;
+    if (!hmCatalog?.list?.length) notify();   // Core models says it's loading
     try {
-        const opts = key ? { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store' } : { cache: 'no-store' };
-        const r = await fetch(HM_MODELS_URL, opts);
-        if (!r.ok) throw new Error('HelixMind catalog unavailable');
-        const data = (await r.json()).data;
-        if (!Array.isArray(data) || !data.length) throw new Error('Empty HelixMind catalog');
+        let direct = true;
+        const data = await fetchHmList(key).catch(err => { if (!key) throw err; direct = false; return hmListFromServer(force); });
         // HelixMind prices are per 1,000 tokens; NaraNet keeps everything per token (OpenRouter's units).
         let list = data.map(m => ({ id: m.id, name: m.display_name || core.prettyModelName(m.id), ctx: m.architecture?.context_window || null,
             pp: m.pricing ? [Number(m.pricing.prompt) / 1000, Number(m.pricing.completion) / 1000] : null }));
@@ -350,9 +368,10 @@ async function loadHM(force = false) {
         writeLocal(LS.hm, hmCatalog);
         // Only a list fetched WITH the player's key is HelixMind's real answer for them; the keyless one is filtered
         // by a plan guess and would flag models that are fine.
-        if (key) checkHmDropped(data.map(m => m.id));
-        notify();
+        if (key && direct) checkHmDropped(data.map(m => m.id));
     } catch { /* offline: keep whatever we had */ }
+    hmLoading = false;
+    notify();
     return hmCatalog?.list || [];
 }
 async function loadOR(force = false) {
@@ -521,6 +540,8 @@ const CLAUDE_CATALOG = [
 async function fetchCustomModels(url, key = '') {
     const base = String(url || '').trim().replace(/\/+$/, '');
     if (!/^https?:\/\//i.test(base)) throw new Error('that doesn’t look like a web address');
+    // Its model list would load fine and then every message would be refused, so say it here.
+    if (!isSupportedProvider(base)) throw Object.assign(new Error(unsupportedProviderMessage(base)), { unsupported: true });
     const r = await fetch(base + '/models', key ? { headers: { Authorization: `Bearer ${key}` } } : {});
     if (!r.ok) throw new Error('the server answered ' + r.status);
     const data = (await r.json()).data || [];
@@ -665,11 +686,14 @@ function courseCorrectionRows() {
         };
     });
 }
-/** When the classic Router takes over (Settings, or NaraNet uninstalled): give it back the Hard Mode row as its own
- *  roll. It's the only row the Router knows how to roll; the others wait until NaraNet is in charge again. */
-function handBackHardMode() {
+/** When NaraNet is turned off (Settings, or uninstalled): its mixing stops, so the model picked in API Connections is the one
+ *  that's used (Lucky, 2026-12-30). The mix itself stays saved and starts again when NaraNet is back in charge (syncRouter).
+ *  The Router also gets the Hard Mode row back as its own roll. It's the only row the Router knows how to roll; the others
+ *  wait until NaraNet is in charge again. */
+function handBackRouter() {
     const hard = Number(cleanShiftTable(S().cc.table)['Hard Mode']) || 0;
     const r = router();
+    r.enabled = false;
     r.hardModeEnabled = hard > 0;
     if (hard > 0) r.hardModeChance = hard;
     save();
@@ -1282,7 +1306,7 @@ function snapshot() {
         cc: { rows: courseCorrectionRows(), total: shiftTableTotal(S().cc.table), last: lastCourseCorrection },
         tasks: { ...s.tasks }, look: { ...s.look }, alerts: { ...s.alerts },
         neon: neonState(), ownHelixKey: ownHelixKey(), models: Object.fromEntries(pickable.map(k => [k, modelInfo(k)])),
-        hmLoaded: !!hmCatalog?.list?.length,
+        hmLoaded: !!hmCatalog?.list?.length, hmLoading,
         netStatus: netStatusCache?.data || null,
         ext: { added: s.ext.added.map(m => ({ ...m, key: keyOf(m.src, m.id) })), customUrl: s.ext.customUrl,
             off: { ...s.ext.off },
@@ -1317,6 +1341,7 @@ const api = {
     usage,
     orCredits,
     loadNetworkStatus,
+    loadHM: () => loadHM(true).then(list => list.length),
     loadOR: (force = false) => loadOR(!!force).then(list => list),
     replaceModel,
     catalog(src) { return src === 'hm' ? hmCatalog?.list || [] : src === 'or' ? orCatalog?.list || [] : src === 'claude' ? CLAUDE_CATALOG : customCatalog; },
@@ -1513,7 +1538,7 @@ const api = {
         const s = S();
         s.engine = engine === 'classic' ? 'classic' : 'naranet';
         if (s.engine === 'naranet') { syncRouter(); if (!s.mix.on && s.primary) void applyLive(s.primary); }
-        else handBackHardMode();
+        else handBackRouter();
         log('info', 'fa-right-left', s.engine === 'classic' ? 'Handed control to the classic Router' : 'NaraNet took over from the classic Router');
         save(); notify();
     },
@@ -1807,7 +1832,7 @@ function watchInstall() {
             core.applyNeonCapToPool(r.pool, { capped: false }, () => true);
             save();
         }
-        if (S().engine === 'naranet') handBackHardMode();
+        if (S().engine === 'naranet') handBackRouter();
     }
 }
 

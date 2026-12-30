@@ -1379,6 +1379,21 @@ async function runAutoUpdate() {
 }
 
 
+/**
+ * Turns on the Paw Patrol tier a key belongs to. Loaded when it is needed, so a problem there can't stop downloads.
+ * @param {string} key a key the CDN has just accepted
+ * @returns {Promise<string>} verifyPawPatrolKey's outcome, or 'failed'
+ */
+async function unlockPawPatrolTier(key) {
+    try {
+        const { verifyPawPatrolKey } = await import('../../welcomeinfo.js');
+        return (await verifyPawPatrolKey(key, { downloader: false })).outcome;
+    } catch (error) {
+        console.warn('[Weyland-Downloader] Could not check the Paw Patrol tier:', error);
+        return 'failed';
+    }
+}
+
 function bindWeylandEvents() {
     document.getElementById('btn-close-modal').addEventListener('click', (e) => {
         e.preventDefault();
@@ -1401,8 +1416,14 @@ function bindWeylandEvents() {
                 // The new key changes which remote manifests are available; it does not
                 // require re-statting users' locally edited character files.
                 await refreshRoster();
+                // The same key turns on Paw Patrol Plus / Platinum. This box used to unlock downloads only, so a player had
+                // the bonus outfits installed and nobody ever wore them (2026-12-30).
+                const outcome = await unlockPawPatrolTier(val);
                 // Used to be silent: nothing said whether the password had worked
-                toastr.success('Paw Patrol key accepted. Your Alpha and Beta characters are listed now.');
+                toastr.success(['plus', 'platinum'].includes(outcome)
+                    ? 'Paw Patrol key accepted. Your Alpha and Beta characters are listed now, and bonus outfits are unlocked.'
+                    : 'Paw Patrol key accepted. Your Alpha and Beta characters are listed now.');
+                if (outcome === 'wrong') toastr.warning("Bonus outfits didn't unlock. Check that you are using this month's key.", '', { timeOut: 12000 });
             } else {
                 console.warn("[Weyland-Downloader] Invalid password or fetch failed:", result);
                 // The server answers "Invalid password" for a key the CDN does not know; anything else is a rate limit or a network problem

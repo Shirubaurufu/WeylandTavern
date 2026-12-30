@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-    ROOM_POSITIONS, firstName, matchesQuery, ordinal, parseDormMarkdown, parseResidents, parseSterlingRoom, plainText,
+    NEW_RESIDENTS, ROOM_POSITIONS, firstName, matchesQuery, ordinal, parseDormMarkdown, parseResidents, parseSterlingRoom, plainText,
 } from '../../../dorm-directory-data.js';
 
 const cast = {
@@ -34,7 +34,7 @@ test('Sterling Hall rooms parse to room, floor and plan key; other homes do not'
 
 test('residents get roommates, nicknames and photos; everyone else lives elsewhere', () => {
     const { residents, elsewhere } = parseResidents(cast);
-    assert.deepEqual(residents.map(r => r.room), ['109', '277½', '281', '292', '292']);
+    assert.deepEqual(residents.map(r => r.room), ['109', '277', '277', '277½', '278', '281', '292', '292', '307']);
     const vera = residents.find(r => r.name === 'Vera Oribasa');
     assert.deepEqual(vera.roommates, ['Fasti']);
     assert.equal(vera.image, 'https://cast.weybooru.com/images/photos/vera.webp');
@@ -42,6 +42,28 @@ test('residents get roommates, nicknames and photos; everyone else lives elsewhe
     assert.equal(residents.find(r => r.name === 'Sam Gentry').image, '', 'no photo yet: drawn as an initial');
     assert.deepEqual(elsewhere.map(p => p.name), ['Bastet', 'Gemini Kovács'], 'a character with no home is left out');
     assert.equal(elsewhere[1].home, 'Gemini’s Apartment (above the Black Barrel Bar)');
+});
+
+test('residents the cast site does not have yet are listed until it does', () => {
+    const { residents } = parseResidents(cast);
+    const by = first => residents.find(r => r.first === first);
+    assert.deepEqual(by('Chaska').roommates, ['Chloe']);
+    assert.equal(by('Marnie').room, '278');
+    assert.equal(by('Jade').floor, 3);
+    assert.equal(by('Jade').image, '/thumbnail?type=avatar&file=Jade.png');
+    assert.equal(by('Chloe').image, '', 'no card: drawn as an initial');
+
+    const updated = { values: [['character', { marnie: { name: 'Marnie', home: '[[Sterling Hall]], Room 278', image: 'marnie' } }]] };
+    const marnies = parseResidents(updated).residents.filter(r => r.first === 'Marnie');
+    assert.deepEqual(marnies.map(r => r.name), ['Marnie'], 'the cast site wins, no double');
+    assert.deepEqual(parseResidents(null).residents, [], 'nothing invented when the site could not be read');
+
+    // The phone's Residence Directory keeps its own copy of the list.
+    const phone = readFileSync(new URL('../maps/weyland_dorms.html', import.meta.url), 'utf8');
+    for (const { name, home, summary, card } of NEW_RESIDENTS) {
+        const line = phone.split(/\r?\n/).find(l => l.includes(`name:'${name}'`)) ?? '';
+        for (const part of [`room:'${parseSterlingRoom(home).room}'`, `major:'${summary}'`, `card:'${card}'`]) assert.ok(line.includes(part), `${name}: ${part}`);
+    }
 });
 
 test('search finds names, nicknames, rooms, roommates and where people live', () => {

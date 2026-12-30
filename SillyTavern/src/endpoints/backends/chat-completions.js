@@ -70,69 +70,6 @@ const API_MOONSHOT = 'https://api.moonshot.ai/v1';
 const API_FIREWORKS = 'https://api.fireworks.ai/inference/v1';
 const API_COMETAPI = 'https://api.cometapi.com/v1';
 
-const usageCache = new Map(); // Tracks { apiKey: { count: number, firstUsed: Date }}
-
-async function checkUsage(apiKey) {
-    try {
-        // Call HelixMind's quota endpoint. Post-migration this replaces the old
-        // /v1/usages route (removed in the new backend) and returns per-key counts directly.
-        const usageResponse = await fetch('https://helixmind.online/v1/usage/quota', {
-            headers: { 'Authorization': `Bearer ${apiKey}` }
-        });
-
-        if (usageResponse.ok) {
-            const data = await usageResponse.json();
-            console.log('[HelixMind Usage]', data);
-            // New shape: { global_rpd: { used, limit }, ... }. Normalise to the
-            // { total, used, remaining } shape this diagnostic tracker already consumes.
-            const rpd = data?.global_rpd;
-            const used = Number(rpd?.used);
-            const limit = Number(rpd?.limit);
-            if (Number.isFinite(used) && Number.isFinite(limit)) {
-                return { total: limit, used, remaining: Math.max(0, limit - used) };
-            }
-        }
-    } catch (error) {
-        console.error('Usage check failed:', error);
-    }
-    return null;
-}
-
-// New tracking function
-async function trackHelixMindUsage(request) {
-    const apiKey = request.headers.authorization?.split(' ')[1];
-    if (!apiKey) return;
-
-    // Get or create usage record
-    if (!usageCache.has(apiKey)) {
-        usageCache.set(apiKey, {
-            count: 0,
-            firstUsed: new Date(),
-            lastChecked: null
-        });
-    }
-
-    const usage = usageCache.get(apiKey);
-    usage.count++;
-    usage.lastChecked = new Date();
-
-    // Check with HelixMind's API every 3 requests
-    if (usage.count % 3 === 0) {
-        const serverUsage = await checkUsage(apiKey);
-        if (serverUsage) {
-            usage.remaining = serverUsage.remaining;
-            usage.limit = serverUsage.total;
-        }
-    }
-
-    console.groupCollapsed(`[HelixMind Tracking] Key: ${apiKey.slice(0, 8)}...`);
-    console.log('Local Count:', usage.count);
-    console.log('Server Reported:', usage.remaining !== undefined ?
-        `${usage.remaining}/${usage.limit}` : 'Not checked yet');
-    console.log('First Used:', usage.firstUsed.toLocaleTimeString());
-    console.groupEnd();
-}
-
 /**
  * Gets OpenRouter transforms based on the request.
  * @param {import('express').Request} request Express request
@@ -2026,8 +1963,6 @@ router.post('/generate', function (request, response) {
      */
     async function makeRequest(config, response, request, retries = 1, timeout = 10000) {
         try {
-            await trackHelixMindUsage(request);
-
             controller.signal.throwIfAborted();
             const fetchResponse = await fetch(endpointUrl, config);
 

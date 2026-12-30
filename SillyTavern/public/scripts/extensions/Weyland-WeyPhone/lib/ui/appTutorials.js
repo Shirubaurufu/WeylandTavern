@@ -1,6 +1,7 @@
 import { APP_TUTORIALS, TUTORIAL_CONTROLS, tutorialText } from './appTutorialContent.js';
 import { renderRegistrar } from './apps/registrar.js';
 import { ASSET_BASE_URL } from '../assetPaths.js';
+import { screenScaleOf } from '../phoneScale.js';
 export { APP_TUTORIALS } from './appTutorialContent.js';
 
 function populateControlPreviews(guide, screen) {
@@ -81,10 +82,10 @@ export function createAppTutorial({ panel, onFinish, prepareStep = () => {}, onC
             for (let ancestor = highlighted.parentElement; ancestor && ancestor !== screen; ancestor = ancestor.parentElement) {
                 if (ancestor.scrollHeight <= ancestor.clientHeight || !/(auto|scroll)/.test(getComputedStyle(ancestor).overflowY)) continue;
                 const bounds = ancestor.getBoundingClientRect(), item = highlighted.getBoundingClientRect();
-                if (item.top < bounds.top || item.bottom > bounds.bottom) ancestor.scrollTop += item.top - bounds.top - 8;
+                if (item.top < bounds.top || item.bottom > bounds.bottom) ancestor.scrollTop += (item.top - bounds.top) / screenScaleOf(ancestor) - 8;
             }
             const area = screen.getBoundingClientRect(), rect = highlighted.getBoundingClientRect();
-            if (rect.top < area.top || rect.bottom > area.bottom) screen.scrollTop += rect.top - area.top - 8;
+            if (rect.top < area.top || rect.bottom > area.bottom) screen.scrollTop += (rect.top - area.top) / screenScaleOf(screen) - 8;
         }
     }
     function close() {

@@ -11,6 +11,7 @@ import {
     setPersonaLockState,
 } from '../../personas.js';
 import { requestReply } from './app/museStream.js';
+import { museLore } from './app/museLore.js';
 import * as wp from '../Weyland-WeyPhone/lib/generation.js';
 import { collectPhoneModelIds } from '../Weyland-WeyPhone/lib/ui/apps/settings.js';
 
@@ -291,6 +292,8 @@ function applySkin(skinId, emit = true) {
 
 // Some mobile browsers shrink only the outer visual viewport for the keyboard.
 // The iframe's dvh is unchanged in that case. Give its composer the actual visible bounds.
+// Android shrinks the whole page instead, so nothing is clipped there and the typing layout never turned on
+// (Sierra and Lucky, 2026-12-30). WeyPhone knows about both kinds and says so with data-keyboard-up.
 function fitKeyboard() {
     const v = window.visualViewport,
         doc = frame?.contentDocument;
@@ -301,7 +304,29 @@ function fitKeyboard() {
     const bottom = clipped ? Math.max(0, r.bottom - v.offsetTop - v.height) : 0;
     doc.documentElement.style.setProperty('--kb-top', top + 'px');
     doc.documentElement.style.setProperty('--kb-bottom', bottom + 'px');
-    doc.body?.classList.toggle('typing', clipped);
+    const panel = document.getElementById('wp-panel');
+    const typing = clipped || !!panel?.hasAttribute('data-keyboard-up');
+    doc.body?.classList.toggle('typing', typing);
+    panel?.toggleAttribute('data-mb-typing', typing);
+}
+
+// A cast member's lorebook entry is only "{{getvar::SE}}"; the text is in quick-reply-ext's encoded strings, and the chat
+// variable is empty until someone plays a chat. Foxfire already keeps the variable -> text list, so it is shared.
+let castText = null;
+async function loadCastText() {
+    if (castText) return castText;
+    try {
+        const [{ rosterPairs }, { default: strings }] = await Promise.all([
+            import('../Weyland-EllieFoxfireFortunes/chatContext.js'),
+            import('../quick-reply-ext/src/strings.js'),
+        ]);
+        const pairs = await rosterPairs();
+        castText = (name) => (pairs.has(name) ? String(strings[pairs.get(name)] ?? '') : '');
+        return castText;
+    } catch (err) {
+        console.warn('[MuseBox] could not read the cast', err);
+        return () => '';
+    }
 }
 
 async function request(payload = {}) {
@@ -466,6 +491,18 @@ const bridge = {
         return true;
     },
     canExpand: () => !!frame?.showPopover && window.innerWidth >= 760,
+    // What Muse should know for this question (app/museLore.js). Trouble here costs her the lore, never the reply.
+    async lore(input) {
+        try {
+            const book = await getContext().loadWorldInfo('Weyland');
+            // Books the player switched off in the Library stay off for Muse too.
+            const entries = Object.values(book?.entries || {}).filter((e) => !globalThis.weylandLibrary?.isEntryOff?.(e));
+            return museLore({ ...input, entries, variable: await loadCastText() });
+        } catch (err) {
+            console.warn('[MuseBox] could not read the lorebook', err);
+            return '';
+        }
+    },
     abort: () => cancel?.abort(),
     async generate(messages, model, fallbackModel = '', onText = null) {
         if (cancel) throw Error('Muse is still working on your last request');
@@ -542,6 +579,7 @@ function unmount() {
     viewportEvents?.abort();
     crestHidden = false;
     document.getElementById('wp-panel')?.removeAttribute('data-mb-immersive');
+    document.getElementById('wp-panel')?.removeAttribute('data-mb-typing');
     crestBtn?.remove();
     crestBtn = null;
     frame?.remove();
@@ -594,6 +632,7 @@ function register() {
             const opts = { signal: viewportEvents.signal };
             window.visualViewport?.addEventListener('resize', fitKeyboard, opts);
             window.visualViewport?.addEventListener('scroll', fitKeyboard, opts);
+            document.addEventListener('weyphone:keyboard', fitKeyboard, opts);
             frame.addEventListener(
                 'load',
                 () => {

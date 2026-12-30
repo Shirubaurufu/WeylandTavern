@@ -139,7 +139,7 @@ function assertCanSwitch() {
  * Puts the chat on one greeting record and posts that greeting. `afterRecord` runs once the record is applied, for
  * values a start sets outside its record (Loona's drunk variables).
  */
-async function switchToStart({ charName, startId, records, record, greetingText, afterRecord }) {
+async function switchToStart({ charName, startId, records, record, greetingText, afterRecord, movesYear }) {
     if (!String(greetingText ?? "").trim()) throw new Error("That start's greeting couldn't be found on the card.");
     const context = SillyTavern.getContext();
     const anchor = context.chat.length; // where the greeting is about to land
@@ -149,6 +149,10 @@ async function switchToStart({ charName, startId, records, record, greetingText,
     for (const name of plan.clear) deleteLocalVariable(name, true);
     for (const [name, value] of Object.entries(plan.set)) setOrClear(name, value);
     afterRecord?.();
+    // The record says which school year the start is in, but every age and class year is worked out from it separately.
+    // Same three steps Fox's School Year button ends on, except the year goes first because the other two read it.
+    // Before the greeting posts, so its ages are right too.
+    if (movesYear) for (const command of ["/wusetschoolyear", "/wurostersb", "/wucharper"]) await context.executeSlashCommandsWithOptions(command);
     setLocalVariable(SWITCHED_START, startId, true);
     // Which record this start came from, for XXX's thoughts block (the chat's first message is still the OLD greeting).
     const recordIndex = (Array.isArray(records) ? records : []).indexOf(record);
@@ -227,6 +231,7 @@ function timelineGroup(charName) {
                 records,
                 record: target.record,
                 greetingText: cardGreetings()[target.index],
+                movesYear: INTRO_TIMELINES[charName].movesYear,
                 afterRecord: () => {
                     // RosterSB only writes these while EarlyStart is set and never removes them, so a chat leaving the move-in
                     // start would keep telling the model {{user}} is new to Weyland. Moving in sets them again on its next run.

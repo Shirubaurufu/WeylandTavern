@@ -80,9 +80,6 @@ test('housing map pins rooms by click, titles itself Residence Hall Directory, a
     assert.match(map, /No established roommate\./);
     assert.doesNotMatch(map, /Roommate: TBA/);
     assert.match(map, /'Rivet': 'Sterling Hall, Room 270'/);
-    assert.match(map, /'277': \['Chaska', 'Chloe'\]/);
-    assert.match(map, /'278': \['Marnie'\]/);
-    assert.match(map, /'307': \['Jade'\]/);
     // Sterling is the official cast's hall: community characters there never count toward the beds.
     assert.match(map, /if\(currentBldg !== 'sterling'\) return res\.length;\s*return res\.filter\(p => p\.source !== 'community'\)\.length;/);
     assert.doesNotMatch(map, /res\.length > ROOM_CAPACITY/);

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { activeOutfitPick, decideCostume, isExtraOutfit, isNsfwOutfit, outfitToShow, splitOutfitFolder } from '../../quick-reply-ext/src/outfitPick.js';
+import { activeOutfitPick, decideCostume, formOutfitFor, isExtraOutfit, isExtraOutfitCode, isNsfwOutfit, outfitToShow, splitOutfitFolder } from '../../quick-reply-ext/src/outfitPick.js';
 import { loadMienGallery, sameFaceIn, withoutNsfwOutfits } from '../lib/mien.js';
 import { renderMienScreen } from '../lib/ui/apps/mien.js';
 
@@ -14,6 +14,24 @@ test('base outfits are free to wear, everything else is a Plus extra (Plus or Pl
     for (const outfit of ['Cheerleader', 'Fairy', 'Casual Clothes', 'CommunityCheerleader']) assert.equal(isExtraOutfit(outfit), true, outfit);
     assert.deepEqual(['Lingerie', 'Naked', 'Lounge', 'CommunityNaked', 'SFW', 'Regular Outfit'].map(isNsfwOutfit), [true, true, true, true, false, false]);
     assert.deepEqual(splitOutfitFolder('Summer/Regular Outfit'), { character: 'Summer', outfit: 'Regular Outfit' });
+});
+
+test("Chaska's underwear is free, her swimsuits need Plus, and a locked outfit keeps her in the same form", () => {
+    for (const form of ['Demihuman', 'Anthro']) {
+        const code = form[0];
+        assert.equal(isExtraOutfit(`${form} Underwear`), false);
+        assert.equal(isExtraOutfit(`${form} Swimsuit`), true);
+        const free = { nsfw: true, plus: false };
+        assert.equal(formOutfitFor(`${code}RG`, free), `${form} Regular Outfit`);
+        assert.equal(formOutfitFor(`${code}UN`, free), `${form} Underwear`);
+        assert.equal(formOutfitFor(`${code}NK`, free), `${form} Naked`);
+        assert.equal(formOutfitFor(`${code}SW`, free), `${form} Regular Outfit`);
+        assert.equal(formOutfitFor(`${code}SW`, { nsfw: false, plus: true }), `${form} Swimsuit`);
+        for (const nsfw of ['UN', 'NK']) assert.equal(formOutfitFor(code + nsfw, { nsfw: false, plus: true }), `${form} Regular Outfit`);
+    }
+    for (const other of ['RC', 'O1', 'NK', 'XX', '']) assert.equal(formOutfitFor(other, { nsfw: true, plus: true }), '');
+    assert.equal(isExtraOutfit('Underwear', 'Jenn'), true);
+    assert.deepEqual(['O1', 'DSW', 'ASW', 'DUN', 'RC', ''].map(isExtraOutfitCode), [true, true, true, false, false, false]);
 });
 
 test('a pick holds until the story asks for a DIFFERENT outfit than it last did, then is forgotten', () => {
@@ -113,9 +131,9 @@ test('a picked outfit can be taken off, and Keep on says what it does', async ()
 test('without Paw Patrol Plus an extra outfit can be browsed but not worn', async () => {
     const gallery = await summerGallery('local:Summer/Cheerleader');
     const html = screen(gallery, { supported: true, wearing: 'Summer/Regular Outfit', pick: '', stick: false, member: false, autoCostumes: true });
-    assert.match(html, /id="wp-mien-wear" class="wp-mien-wear" disabled><i class="fa-solid fa-crown"><\/i>Plus outfit/);
-    assert.match(html, /Cheerleader · Plus/);
-    assert.match(html, /id="wp-mien-stick"[^>]*disabled/);
+    assert.doesNotMatch(html, /wp-mien-wear|wp-mien-stick/, 'nothing to wear without Plus');
+    assert.match(html, /Baker · Plus/);
+    assert.doesNotMatch(html, /Cheerleader · Plus/, 'the one on screen has the button');
     // Base outfits stay wearable.
     const base = await summerGallery('local:Summer/Lingerie');
     assert.match(screen(base, { supported: true, wearing: 'Summer/Regular Outfit', pick: '', member: false, autoCostumes: true }), /Wear Lingerie/);
@@ -148,29 +166,36 @@ test('the costume menu reaches Mien through a core command, and Mien can no long
     assert.ok(SYSTEM_APP_KEYS.includes('mien'));
 });
 
-// Lucky, 2026-11-18: without Paw Patrol Plus, bonus outfits still show in Mien, but only their neutral face is open.
-test('without Plus, bonus outfits open only their neutral face; base outfits and members are untouched', async () => {
-    const { lockBonusFaces, firstOpenFace } = await import('../lib/mien.js');
+// Lucky, 2026-12-30: the expression is the focus. Without Plus every bonus face can be viewed, none can go into the chat, and
+// Plus is only mentioned while a bonus outfit is on screen.
+test('without Plus, bonus outfits are for looking only, and nothing else in Mien mentions Plus', async () => {
+    const { lockBonusFaces } = await import('../lib/mien.js');
     const gallery = await summerGallery('local:Summer/Cheerleader');
-    const withNeutral = { ...gallery, outfits: gallery.outfits.map(outfit => ({ ...outfit, expressions: [...outfit.expressions, { label: 'neutral', path: `/characters/${outfit.folderName}/neutral.avif`, folderName: outfit.folderName, source: 'local' }] })) };
-    assert.equal(lockBonusFaces(withNeutral, true), withNeutral);
-    const locked = lockBonusFaces(withNeutral, false);
+    assert.equal(lockBonusFaces(gallery, true), gallery);
+    const locked = lockBonusFaces(gallery, false);
     const cheer = locked.outfits.find(outfit => outfit.label === 'Cheerleader');
-    assert.deepEqual(cheer.expressions.map(expression => [expression.label, Boolean(expression.plusLocked)]), [['joy', true], ['anger', true], ['neutral', false]]);
+    assert.ok(cheer.expressions.length > 1 && cheer.expressions.every(expression => expression.plusLocked));
     assert.ok(locked.outfits.find(outfit => outfit.label === 'Regular Outfit').expressions.every(expression => !expression.plusLocked));
     assert.equal(locked.expressions, cheer.expressions, 'the selected outfit carries the locks too');
-    assert.equal(firstOpenFace(cheer.expressions), 2);
 
     const container = { innerHTML: '' };
-    renderMienScreen(container, { gallery: locked, selectedIndex: 0, wardrobe: { supported: true, wearing: 'Summer/Regular Outfit', member: false, autoCostumes: true } });
-    assert.match(container.innerHTML, /wp-mien-preview is-plus-locked/);
-    assert.match(container.innerHTML, /id="wp-mien-apply" class="wp-mien-apply" disabled/);
-    assert.match(container.innerHTML, /id="wp-mien-lock"[^>]*disabled/);
-    assert.match(container.innerHTML, /Neutral is free for everyone/);
-    assert.equal((container.innerHTML.match(/wp-mien-thumb[^"]*is-plus-locked/g) ?? []).length, 2);
-    renderMienScreen(container, { gallery: locked, selectedIndex: 2, wardrobe: { supported: true, wearing: 'Summer/Regular Outfit', member: false, autoCostumes: true } });
-    assert.doesNotMatch(container.innerHTML, /wp-mien-preview is-plus-locked/);
+    const wardrobe = { supported: true, wearing: 'Summer/Regular Outfit', member: false, autoCostumes: true };
+    for (const fullscreen of [false, true]) {
+        renderMienScreen(container, { gallery: locked, wardrobe, fullscreen });
+        assert.match(container.innerHTML, /id="wp-mien-unlock"/);
+        assert.doesNotMatch(container.innerHTML, /id="wp-mien-(apply|lock|wear|stick)"|is-plus-locked/);
+    }
+    const { selectMienOutfit } = await import('../lib/mien.js');
+    renderMienScreen(container, { gallery: selectMienOutfit(locked, 'local:Summer/Regular Outfit'), wardrobe });
+    assert.doesNotMatch(container.innerHTML, /wp-mien-unlock|wp-mien-key/);
     assert.match(container.innerHTML, /id="wp-mien-apply" class="wp-mien-apply">/);
+    assert.match(container.innerHTML, /id="wp-mien-lock"/);
+
+    // Lucky: "if my key is in there too, i dont want to see a single thing about my paw patrol sub in the mien app"
+    for (const fullscreen of [false, true]) {
+        renderMienScreen(container, { gallery: lockBonusFaces(gallery, true), wardrobe: { ...wardrobe, member: true }, fullscreen });
+        assert.doesNotMatch(container.innerHTML, /plus|paw patrol|platinum|wp-mien-unlock/i);
+    }
 });
 
 test('the header 18+ switch shows the NSFW state, and is left out when the caller gives none', () => {

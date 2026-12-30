@@ -1,3 +1,19 @@
+/** HelixMind keys all start with "helix". */
+const isHelixKey = value => typeof value === 'string' && /^helix/i.test(value.trim());
+/**
+ * The key a HelixMind usage check may send. Every custom provider's key sits in the same api_key_custom list, so the active
+ * one can belong to somebody else, and it was sent to HelixMind anyway (player report, 2026-12-30). Only a HelixMind key
+ * comes out of here: the active one, else the newest one saved, else the one the page sent along.
+ * @param {{value: string, active: boolean}[]} saved the api_key_custom list, oldest first
+ * @param {string} [fromPage] the X-Helix-Key header
+ * @returns {string} '' when there is none, and then nothing may be sent
+ */
+export function pickHelixKey(saved, fromPage = '') {
+    const ours = (Array.isArray(saved) ? saved : []).filter(s => isHelixKey(s?.value));
+    const key = (ours.find(s => s.active) || ours.at(-1))?.value ?? fromPage;
+    return isHelixKey(key) ? key.trim() : '';
+}
+
 /**
  * How many of a key's requests count against its daily limit. HelixMind lists failed requests too, but gives most of
  * them back (circuit breaker, provider timeout), so the refunded ones come off. Checked 2026-12-28 on Lucky's key: two

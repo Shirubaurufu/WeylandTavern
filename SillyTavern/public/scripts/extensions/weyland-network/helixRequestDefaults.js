@@ -19,7 +19,8 @@
 //   settings. Bad values often arrive via an imported preset or an old install, so rewriting settings files
 //   would be invasive and still miss the next import. Fixing the request covers every install at once,
 //   already-broken ones included, and stops the moment this file is removed.
-// - Only HelixMind is touched. A player's own provider (OpenRouter key, local model) is theirs to tune.
+// - Only HelixMind and the providers in ESSENTIALS_ONLY_HOSTS are touched. Any other provider of the player's own
+//   (OpenRouter key, local model) is theirs to tune.
 // - Cost: a URL check, two comparisons, two deletes and one short regex over the Additional Parameters text.
 //   Microseconds per message; it never reads the chat messages, so chat length doesn't matter.
 //
@@ -38,6 +39,16 @@
 
 // Weyland's HelixMind endpoint is https://helixmind.online/v1; matched loosely so a mirror or path change still counts.
 const HELIXMIND_URL = /helixmind/i;
+
+// Other Custom providers that get the same treatment (Lucky, 2026-12-30: "growing the list by request"). This
+// isn't the list of who may connect: that one is adj/providers.js, and a provider missing there can't be used at all.
+// This is who gets a clean request. WeyTav ships with nine stop strings in
+// Additional Parameters, and that box goes to every Custom provider. AnonRouter's SillyTavern guide says to leave it
+// empty, because fields it doesn't support can get the whole message refused with a 400 "Bad Request".
+// NanoGPT refuses a request when none of a model's routes take all nine stop strings, Z.ai takes one stop word, and Gemini
+// takes five.
+// To add one: its domain, without "api." (subdomains count, lookalikes such as notanonrouter.ai don't).
+const ESSENTIALS_ONLY_HOSTS = Object.freeze(['anonrouter.ai', 'nano-gpt.com', 'api.z.ai', 'generativelanguage.googleapis.com']);
 
 // Request fields that HelixMind should never receive from us. Each one is something a strict upstream can reject:
 // penalties/top_p (many current models refuse any custom value), `stop` (Gemma 4 failed on it, and a player's
@@ -116,6 +127,19 @@ export function isHelixMindRequest(data) {
 }
 
 /**
+ * Does this request go out with only the essentials? HelixMind, or a Custom provider in ESSENTIALS_ONLY_HOSTS.
+ * @param {object} data The chat-completion request body
+ * @returns {boolean}
+ */
+export function isEssentialsOnlyRequest(data) {
+    if (isHelixMindRequest(data)) return true;
+    if (data?.chat_completion_source !== 'custom') return false;
+    let host = '';
+    try { host = new URL(String(data.custom_url ?? '').trim()).hostname.toLowerCase(); } catch { return false; }
+    return ESSENTIALS_ONLY_HOSTS.some(domain => host === domain || host.endsWith('.' + domain));
+}
+
+/**
  * Adds the removed fields to `custom_exclude_body` (Exclude Body Parameters; the server deletes those keys from the final
  * request, after Additional Parameters are merged). The server accepts a list, a map or a single key there, so each
  * shape gets the keys added in its own syntax; a box that isn't one of those is left exactly as typed, because
@@ -167,14 +191,14 @@ function withExcludedFields(existing) {
 }
 
 /**
- * Strips everything but the essentials from a HelixMind request. Mutates `data` in place, which is how
- * CHAT_COMPLETION_SETTINGS_READY listeners change what gets sent.
+ * Strips everything but the essentials from a HelixMind request (or one to a provider in ESSENTIALS_ONLY_HOSTS).
+ * Mutates `data` in place, which is how CHAT_COMPLETION_SETTINGS_READY listeners change what gets sent.
  * @param {object} data The chat-completion request body
- * @returns {string[]} The fields that were removed or edited (empty when nothing was there, or not HelixMind). index.js
+ * @returns {string[]} The fields that were removed or edited (empty when nothing was there, or for any other provider). index.js
  *   logs them to the console, so "why did my top_p do nothing?" has an answer.
  */
 export function applyHelixMindDefaults(data) {
-    if (!isHelixMindRequest(data)) return [];
+    if (!isEssentialsOnlyRequest(data)) return [];
     const changed = [];
     for (const key of REMOVED_FIELDS) {
         if (!(key in data)) continue;
