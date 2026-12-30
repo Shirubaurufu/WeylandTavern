@@ -56,7 +56,8 @@ async function restart() {
 
         const answer = await callGenericPopup(
             `<h3>Restart Weyland Tavern?</h3>
-            <p>Your chat is saved first. Then everything starts over, including the update check. This can take a few minutes, longer if there is an update.</p>
+            <p><b>Weyland Tavern will be updated to the latest version automatically if there is an update.</b></p>
+            <p>Your chat is saved first. Restarting can take a few minutes, longer with an update.</p>
             <p>Keep ${launcherName(status)} open.</p>`,
             POPUP_TYPE.CONFIRM, '', { okButton: 'Restart', cancelButton: 'Cancel' });
         if (answer !== POPUP_RESULT.AFFIRMATIVE) return;
@@ -121,7 +122,7 @@ async function finishRestart() {
 }
 
 function makeClickable(element) {
-    element.title = 'Restart the Weyland Tavern server and check for updates';
+    element.title = 'Restart Weyland Tavern and install any update';
     element.tabIndex = 0;
     element.addEventListener('click', () => void restart());
 }
