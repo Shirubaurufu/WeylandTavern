@@ -204,9 +204,10 @@ export async function resolveWorldInfoTethered({ getWorldInfoPrompt, history, ma
  * Untethered mode: scan only the fixed "Weyland" lorebook plus (if set) the current persona's
  * linked lorebook, using WeyPhone's own lightweight scan — entirely independent of whatever
  * World Info the main chat has selected.
- * @param {{loadWorldInfo: Function, history: Array<{role: string, content: string}>, personaLorebookName?: string, additionalBookNames?: string[]}} options
+ * @param {{loadWorldInfo: Function, history: Array<{role: string, content: string}>, personaLorebookName?: string, additionalBookNames?: string[], isEntryOff?: (entry: object) => boolean}} options
+ * `isEntryOff` answers for entries the player switched off in the Library app (Weyland book only).
  */
-export async function resolveWorldInfoUntethered({ loadWorldInfo, history, personaLorebookName, additionalBookNames = [], characterNames = [], characterContext = '' }) {
+export async function resolveWorldInfoUntethered({ loadWorldInfo, history, personaLorebookName, additionalBookNames = [], characterNames = [], characterContext = '', isEntryOff = null }) {
     const bookNames = [...new Set([
         'Weyland',
         ...(personaLorebookName ? [personaLorebookName] : []),
@@ -216,7 +217,7 @@ export async function resolveWorldInfoUntethered({ loadWorldInfo, history, perso
     for (const name of bookNames) {
         const data = await loadWorldInfo(name);
         if (!data || !data.entries) continue;
-        const entries = Object.values(data.entries);
+        const entries = Object.values(data.entries).filter(entry => !(name === 'Weyland' && isEntryOff?.(entry)));
         const scanned = scanEntries(entries, history, { characterNames, characterContext });
         if (scanned) texts.push(scanned);
     }

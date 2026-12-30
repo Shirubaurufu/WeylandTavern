@@ -404,7 +404,7 @@ export const ERROR_HELP_CARDS = [
         related: ['rate', 'key'],
     },
     {
-        // The shared daily pool (2026-10-17: Sonnet 4.5 has 2,000 a day, Gemini 4 Argon 500, rolling 24 hours).
+        // The shared daily pool (2026-10-17: Sonnet 4.5 has 2,000 a day, Gemini 4 Argon 500, rolling 24 hours; Neon took Argon's place on 2026-12-17, then Helium took Neon's on 2026-12-19).
         // Update the model names in the swap step when the lineup changes. Lucky doesn't want this card to
         // read as "keep trying", so it never suggests rerolling to catch a freed-up message.
         id: COMMUNITY_MODEL_LIMIT_ARTICLE, group: 'API key and account', title: COMMUNITY_MODEL_LIMIT_TITLE,
@@ -424,7 +424,7 @@ export const ERROR_HELP_CARDS = [
         route: { helix: [3, 'shared limit'] },
         steps: [
             step('Swap to another model', [
-                'Open the API panel and pick something else. Right now the shared, limited ones are Sonnet 4.5 and Gemini 4 Argon, so anything outside those works.',
+                'Open the API panel and pick something else. Right now the shared, limited ones are Sonnet 4.5 and Gemini Helium, so anything outside those works.',
                 "GLM 5 (the non-thinking one) and regular Sonnet 5 are both good picks while you wait.",
             ]),
             step('Using the Router?', "If the Router is on and has other models in its pool, it skips this one by itself and you'll probably never see this message. If you're seeing it anyway, the Router is likely off, or this model is the only one in your pool."),
@@ -494,7 +494,7 @@ export const ERROR_HELP_CARDS = [
                 "The cooldown ends on its own. Wait a little, then try again.",
                 "Rerolling over and over won't get you through any faster, so there's no need to sit there spamming it.",
             ]),
-            step('Or switch to another model for now', "Open the API panel and pick something else. Only the model that tripped is on cooldown, so others should answer right away. You can switch back once it's had a breather."),
+            step('Or switch to another model for now', "Open the API panel and pick something else. If that one is on cooldown too, try one from a different family. Claude and GLM sometimes go down together while Gemini keeps working. You can switch back once it's had a breather."),
             step("Check WeyPhone's model too", "Texting, Copycat and app sync can each use their own model. If the phone keeps getting this, swap its model in WeyPhone Settings as well."),
         ],
         note: "If the Router is on with other models in its pool, it'll usually skip the cooled-down one for you.",
@@ -552,10 +552,10 @@ export const ERROR_HELP_CARDS = [
     {
         id: 'ltm', group: 'API key and account', title: 'Long-Term Memory: "LTM generation failed"',
         summary: 'A memory would not generate. Usually a 429 or a 400.',
-        aliases: ['ltm', 'long-term memory', 'long term memory', 'ltm generation failed', 'got response status', 'got response status 429', 'got response status 400', 'retrying on gemini-3.8-flash', 'ltm model failed', 'memory would not generate'],
+        aliases: ['ltm', 'long-term memory', 'long term memory', 'ltm generation failed', 'got response status', 'got response status 429', 'got response status 400', 'retrying on glm-5-thinking', 'ltm model failed', 'memory would not generate'],
         match: /\bLTM\b|long.?term memory/i,
         specificMatch: /ltm (?:generation|model) failed|weyland-ltm/i,
-        example: 'LTM generation failed: Got response status 429\nLTM model failed, retrying on gemini-3.8-flash',
+        example: 'LTM generation failed: Got response status 429\nLTM model failed, retrying on glm-5-thinking',
         explanation: [
             'Long-Term Memory writes a memory by sending the chat to a model, the same way a normal reply does. It uses your current connection, so anything that stops a reply can stop a memory too.',
             'The message only shows the status number it got back. The two you will see most are 429 and 400.',
@@ -569,9 +569,9 @@ export const ERROR_HELP_CARDS = [
             step('Check your model', [
                 'In the LTM settings, press "Use current" so LTM copies the model your chat is using right now.',
                 'A model name from one provider usually means nothing to another. If you switched keys or providers recently, that is the most likely reason a memory suddenly stops working.',
-                'On OpenRouter the name needs the full form, like anthropic/claude-haiku-5.5, not a short name like gemini-3.8-flash.',
+                'On OpenRouter the name needs the full form, like anthropic/claude-haiku-5.5, not a short name like glm-5-thinking.',
             ]),
-            step('Check the Fallback model box', "It's right under the model. LTM tries it when the first model fails, which is what the blue \"retrying on...\" message means. A short name there, like gemini-3.8-flash, won't work on OpenRouter, so clear it or put in a full OpenRouter name."),
+            step('Check the Fallback model box', "It's right under the model. LTM tries it when the first model fails, which is what the blue \"retrying on...\" message means. A short name there, like glm-5-thinking, won't work on OpenRouter, so clear it or put in a full OpenRouter name."),
             step('429: you may be out of allowance', [
                 'A memory is a request like any other. If your daily messages are used up, or the model is swamped, it gets a 429 and so does your next reply.',
                 'Wait for your allowance to reset, or try again in a few minutes. The 429 guide has the rest.',

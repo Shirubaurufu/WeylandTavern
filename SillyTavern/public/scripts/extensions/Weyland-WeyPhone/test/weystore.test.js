@@ -7,11 +7,11 @@ import { HOME_GRID_ORDER, renderHomeScreen } from '../lib/ui/homeScreen.js';
 import { renderWeyStoreScreen } from '../lib/ui/apps/weystore.js';
 import { getAppHelp } from '../lib/ui/appHelp.js';
 import {
-    LOADOUTS, SYSTEM_APP_KEYS, appFootprint, applyLoadout, buildStoreModel, createHomeFolder,
+    LOADOUTS, SYSTEM_APP_KEYS, appFootprint, applyLoadout, buildStoreModel, countStoreVisit, createHomeFolder,
     homeLayout, homeLocation, isAppInstalled, markAppSeen, matchingLoadout, moveHomeApp,
-    moveHomeFolder, removeEmptyHomeFolder, setAppInstalled, storeState,
+    moveHomeFolder, removeEmptyHomeFolder, setAppInstalled, storeNewsLeft, storeState,
 } from '../lib/weystore.js';
-import { STORE_SHELVES, listedKeys, storeListing } from '../lib/weystoreCatalog.js';
+import { STORE_NEWS, STORE_SHELVES, listedKeys, storeListing } from '../lib/weystoreCatalog.js';
 
 const container = () => ({ innerHTML: '' });
 const fresh = () => structuredClone(defaultSettings);
@@ -64,6 +64,29 @@ test('store state is a per-app map so two devices merge instead of overwriting e
     const state = storeState(settings);
     assert.deepEqual(state, { off: {}, seen: {}, layout: { order: [], folders: {} } });
     assert.equal(Array.isArray(state.off), false);
+});
+
+test('the NEW ribbons last three visits, and an old save counts from zero', () => {
+    const settings = { weystore: { off: { notes: true }, seen: {} } }; // saved before the ribbons existed
+    assert.equal(storeNewsLeft(settings), true);
+    assert.deepEqual([1, 2, 3, 4, 5].map(() => countStoreVisit(settings)), [true, true, true, false, false]);
+    assert.equal(storeNewsLeft(settings), false);
+    assert.deepEqual(settings.weystore.news, { [STORE_NEWS.id]: 3 }, 'the count stops, so later visits save nothing');
+    assert.deepEqual(settings.weystore.off, { notes: true });
+    // A later update with its own id starts over.
+    assert.equal(storeNewsLeft({ weystore: { news: { 'some-older-update': 3 } } }), true);
+});
+
+test('ribbons and the Foxfire line are drawn only while a visit has them', () => {
+    const tiles = [...STORE_NEWS.ribbons, ...Object.keys(STORE_NEWS.banner)].map(key => ({ key, label: key, mount() {} }));
+    const draw = news => { const box = container(); renderWeyStoreScreen(box, model(fresh(), { externalApps: tiles }), { tab: 'browse', news }); return box.innerHTML; };
+    const during = draw(true);
+    assert.equal(during.split('class="wp-ws-ribbon"').length - 1, 4);
+    assert.match(during, /Now available to Beta users!/);
+    const after = draw(false);
+    assert.doesNotMatch(after, /wp-ws-ribbon|wp-ws-news|Beta users/);
+    // Every app named in STORE_NEWS is one the store really lists.
+    for (const { key } of tiles) assert.ok(listedKeys().includes(key), key);
 });
 
 test('loadouts set a whole phone and report which one is active', () => {
@@ -159,7 +182,7 @@ test('Fortunes uses the app wordmark across WeyStore, with the full name for scr
     const FORTUNES = { key: 'ellie-foxfire-fortunes', label: 'Fortunes', icon: '/f.svg', accent: '#6fd3ff', mount() {} };
     const store = model(fresh(), { externalApps: [FORTUNES] });
     store.spotlight = { key: FORTUNES.key, kicker: 'Featured' };
-    const logo = '<img class="wp-ws-eff-logo" src="/scripts/extensions/Weyland-EllieFoxfireFortunes/app/assets/logo.webp" alt="Foxfire Fortunes"';
+    const logo = '<img class="wp-ws-eff-logo" src="/scripts/extensions/Weyland-EllieFoxfireFortunes/app/assets/logo.avif" alt="Foxfire Fortunes"';
     const shelf = container();
     renderWeyStoreScreen(shelf, store, { tab: 'browse' });
     assert.match(shelf.innerHTML, /wp-ws-poster wp-ws-p-ellie-foxfire-fortunes/);
@@ -169,6 +192,20 @@ test('Fortunes uses the app wordmark across WeyStore, with the full name for scr
     renderWeyStoreScreen(page, store, { detailKey: FORTUNES.key });
     assert.ok(page.innerHTML.includes(`<h2 class="wp-ws-detail-logo">${logo}`));
     assert.match(page.innerHTML, /1 message per fortune/);
+});
+
+test('Library uses its leather-spine wordmark across WeyStore', () => {
+    const LIBRARY = { key: 'weyland-library', label: 'Library', icon: '/library.png', accent: '#e3a857', mount() {} };
+    const store = model(fresh(), { externalApps: [LIBRARY] });
+    store.spotlight = { key: LIBRARY.key, kicker: 'New arrival' };
+    const logo = '<img class="wp-ws-library-logo" src="/scripts/extensions/Weyland-Library/app/assets/logo.avif" alt="Weyland Library"';
+    const shelf = container();
+    renderWeyStoreScreen(shelf, store, { tab: 'browse' });
+    assert.ok(shelf.innerHTML.includes(`<span class="wp-ws-spot-name">${logo}`));
+    assert.ok(shelf.innerHTML.includes(`<span class="wp-ws-poster-title">${logo}`));
+    const page = container();
+    renderWeyStoreScreen(page, store, { detailKey: LIBRARY.key });
+    assert.ok(page.innerHTML.includes(`<h2 class="wp-ws-detail-logo">${logo}`));
 });
 
 test('Foxfire Fortunes holds the spotlight, moving, even after it has been seen (Lucky, 2026-11-18)', () => {
@@ -214,18 +251,34 @@ test('an extension tile gets a page: its own store block wins, then the catalog,
     assert.equal(known.cost.kind, 'free');
     assert.match(known.hero, /^\/scripts\/extensions\/Weyland-LastSmoke-Demo\/demo\/assets\//);
 
-    // Ellie's Foxfire Fortunes (its own extension): story shelf, costs a message, banner read from its folder.
+    // Ellie's Foxfire Fortunes (its own extension): games shelf, costs a message, banner read from its folder.
     const fortunes = storeListing('ellie-foxfire-fortunes', { key: 'ellie-foxfire-fortunes', label: 'Fortunes' });
-    assert.equal(fortunes.shelf, 'story');
-    // It leads the Story tools shelf (Lucky, 2026-11-18).
-    assert.equal(STORE_SHELVES.find(s => s.id === 'story').order[0], 'ellie-foxfire-fortunes');
+    assert.equal(fortunes.shelf, 'games');
+    // It leads the page (Lucky, 2026-11-18).
+    assert.equal(STORE_SHELVES[0].order[0], 'ellie-foxfire-fortunes');
     assert.equal(fortunes.cost.kind, 'message');
-    assert.match(fortunes.hero, /^\/scripts\/extensions\/Weyland-EllieFoxfireFortunes\/app\/assets\/.+\.webp$/);
+    assert.match(fortunes.hero, /^\/scripts\/extensions\/Weyland-EllieFoxfireFortunes\/app\/assets\/.+\.avif$/);
+
+    // The Library: a download, not a factory app, leading Explore Weyland (Lucky, 2026-11-25).
+    const library = storeListing('weyland-library', { key: 'weyland-library', label: 'Library' });
+    assert.equal(library.shelf, 'campus');
+    assert.equal(STORE_SHELVES.find(s => s.id === 'campus').order[0], 'weyland-library');
+    assert.equal(library.defaultOff, true);
+    assert.equal(library.cost.kind, 'free');
+    assert.equal(isAppInstalled({}, 'weyland-library'), false);
+    assert.equal(isAppInstalled({ weystore: { off: { 'weyland-library': false } } }, 'weyland-library'), true);
 
     const described = storeListing('mystery-app', { store: { tagline: 'Hello', shelf: 'games', hero: 'https://x/y.webp' } });
     assert.equal(described.tagline, 'Hello');
     assert.equal(described.shelf, 'games');
     assert.equal(described.hero, 'https://x/y.webp');
+    // A category that no longer exists sends the app to Extras; one we list ourselves stays where we put it.
+    assert.equal(storeListing('mystery-app', { store: { shelf: 'people' } }).shelf, 'extras');
+    assert.equal(storeListing('design-studio', { store: { shelf: 'extras' } }).shelf, 'style');
+    assert.equal(storeListing('musebox', { store: { shelf: 'people' } }).shelf, 'tools');
+
+    // Mika's Design Studio ships off the phone (Lucky, 2026-12-29).
+    assert.equal(isAppInstalled({}, 'design-studio'), false);
 });
 
 // ------------------------------------------------------------ model
@@ -235,11 +288,13 @@ test('the model lists every app once, never the store itself, with honest counts
     setAppInstalled(settings, 'board', false);
     const store = model(settings, { externalApps: [LAST_SMOKE] });
     assert.equal(store.byKey.has('weystore'), false);
-    assert.equal(store.totalCount, APP_REGISTRY.length - 1 + 1);
+    // Minus the store itself, Messages and Contacts (unlisted, Lucky 2026-12-29), plus the demo.
+    assert.equal(store.totalCount, APP_REGISTRY.length - 3 + 1);
     // board is off, and the Last Smoke demo ships off by default.
     assert.equal(store.installedCount, store.totalCount - 2);
     const shelved = store.shelves.flatMap(shelf => shelf.keys);
-    assert.deepEqual([...shelved].sort(), store.apps.map(app => app.key).sort(), 'every app is on exactly one shelf');
+    const listed = store.apps.map(app => app.key).filter(key => !['messages', 'contacts'].includes(key));
+    assert.deepEqual([...shelved].sort(), listed.sort(), 'every listed app is on exactly one shelf');
     assert.equal(new Set(shelved).size, shelved.length);
     assert.equal(store.shelves[0].id, 'games', 'the new demo leads the page');
     assert.ok(store.shelves.every(shelf => shelf.keys.length > 0), 'empty shelves are dropped');
@@ -482,9 +537,10 @@ test('the shelf is button-free while every poster still opens its app page', () 
     assert.match(html, /wp-ws-tag-new/);
     assert.match(html, /Built in/);
     assert.match(html, /<b>\d+<\/b> of \d+ on your phone/);
-    // Every app has a way into its page.
+    // Every app has a way into its page, except Messages and Contacts, which are not in the store at all.
+    assert.doesNotMatch(html, /data-key="(messages|contacts)"/);
     for (const app of APP_REGISTRY) {
-        if (app.key === 'weystore') continue;
+        if (['weystore', 'messages', 'contacts'].includes(app.key)) continue;
         assert.match(html, new RegExp(`data-ws-action="detail" data-key="${app.key}"`), app.key);
     }
 });
@@ -519,7 +575,7 @@ test('an app page states the facts and only offers Remove when that is allowed',
     assert.doesNotMatch(html, /data-ws-action="remove"/);
     assert.match(html, /Not installed\. Still holding 2 notes/);
 
-    renderWeyStoreScreen(target, model(settings), { detailKey: 'messages' });
+    renderWeyStoreScreen(target, model(settings), { detailKey: 'settings' });
     assert.doesNotMatch(target.innerHTML, /data-ws-action="remove"/);
     // Built-in pages pin the fact instead of an "If you remove it" block.
     assert.match(target.innerHTML, /wp-ws-builtin-note/);

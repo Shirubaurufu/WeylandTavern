@@ -64,7 +64,7 @@ export function buildPortraitMap(characters, charNames, getThumbnailUrl, primary
  * Resolves a bundled local profile-picture asset for each PSA/business Twitter account —
  * unlike buildPortraitMap's character resolution, these are NOT weybooru CDN lookups or
  * SillyTavern character-card avatars; they're static images shipped with the extension itself
- * (assets/profiles/profile_<portraitKey>.webp). Keyed by each account's own explicit `portraitKey`
+ * (assets/profiles/profile_<portraitKey>.avif). Keyed by each account's own explicit `portraitKey`
  * field (lib/twitterPrompts.js's PSA_ACCOUNTS) rather than a derived slug — deriving one the way
  * character portraits derive from a first name would collide here (e.g. "Weyland Alert" and
  * "Weyland Research Center" would both slug to "weyland").
@@ -75,7 +75,7 @@ export function buildPsaPortraitMap(psaAccounts) {
     const map = {};
     for (const account of psaAccounts) {
         map[account.name] = {
-            primaryUrl: account.portraitUrl || `${ASSET_BASE_URL}/profiles/profile_${account.portraitKey}.webp`,
+            primaryUrl: account.portraitUrl || `${ASSET_BASE_URL}/profiles/profile_${account.portraitKey}.avif`,
             fallbackUrl: null,
             placeholderUrl: placeholderPortraitUrl(account.name),
             initial: account.name.charAt(0).toUpperCase(),

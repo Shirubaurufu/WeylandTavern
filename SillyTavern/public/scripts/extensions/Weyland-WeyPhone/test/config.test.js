@@ -22,6 +22,8 @@ test('getSettings creates the settings object on first call', () => {
     assert.deepEqual(settings, {
         ...defaultSettings,
         ui: { ...defaultSettings.ui, rpClockEnabled: true, clockDefaultTimeMode: 'rp' },
+        // The 2026-12-17 side-model move runs once on every load path, fresh installs included (nothing to move there).
+        migrations: { 'sideModels-2026-12-17': true },
     });
     assert.equal(extensionSettings[MODULE_NAME], settings);
     assert.equal(settings.contactRenames.Loona, '[REDACTED]');
@@ -46,13 +48,13 @@ test('getSettings backfills newly-added default keys without clobbering existing
     assert.deepEqual(settings.generationRateLimitEvents, []);
     assert.equal(settings.kressaHardModeEnabled, false);
     assert.equal(settings.pawxai.promptCount, 4);
-    // 2026-11-14: 3.8 Flash first again, each app's previous first pick as backup.
-    assert.equal(settings.pawxai.modelOverride, 'gemini-3.8-flash');
-    assert.equal(settings.pawxai.fallbackModel, 'glm-4.7-thinking');
+    // 2026-12-17: GLM 5 Thinking first, DeepSeek V4.1 Flash as backup.
+    assert.equal(settings.pawxai.modelOverride, 'glm-5-thinking');
+    assert.equal(settings.pawxai.fallbackModel, 'deepseek-v4.1-flash');
     assert.equal(settings.pawxai.palette, 'orchid-night');
-    assert.equal(settings.modelOverride, 'gemini-3.8-flash');
-    assert.equal(settings.textingModelOverride, 'gemini-3.8-flash');
-    assert.equal(settings.fallbackModelOverride, 'gemma-4-31b-it');
+    assert.equal(settings.modelOverride, 'glm-5-thinking');
+    assert.equal(settings.textingModelOverride, 'glm-5-thinking');
+    assert.equal(settings.fallbackModelOverride, 'deepseek-v4.1-flash');
     assert.equal(settings.textingFallbackModel, 'deepseek-v4.1-flash');
     assert.equal(settings.kressaFallbackModel, 'deepseek-v4.1-flash');
 });

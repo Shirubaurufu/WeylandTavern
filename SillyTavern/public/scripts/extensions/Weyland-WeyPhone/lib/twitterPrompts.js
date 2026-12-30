@@ -22,7 +22,7 @@ const SHARED_FRAMING = `${SHARED_FRAMING_PREAMBLE}
  * PSA/business accounts that post to the Twitter main feed and also get a Following entry and
  * their own standalone profile page — no roster-style personality `bio` field though, since they
  * aren't characters; `portraitKey` selects their bundled local profile picture
- * (assets/profiles/profile_<portraitKey>.webp, see lib/portraits.js's buildPsaPortraitMap — NOT a
+ * (assets/profiles/profile_<portraitKey>.avif, see lib/portraits.js's buildPsaPortraitMap — NOT a
  * weybooru CDN lookup or a SillyTavern character-avatar fallback like roster characters get).
  * `context` is an optional one-line grounding sentence embedded directly into the prompt for an
  * account that has no standalone World Info entry of its own to auto-ground it (currently only

@@ -18,22 +18,54 @@
 // Another extension can describe its own tile by adding a `store` object to what it pushes onto
 // window.weyPhoneExternalApps (same fields as below; `hero` is a full URL). Anything it leaves out
 // falls back to the entry here for its key, then to a plain default.
+//
+// `unlisted: true` keeps an app out of the store altogether: no poster, no page, not counted. Messages and Contacts
+// (Lucky, 2026-12-29): they are fixed in the dock and can't be removed, so there is nothing to shop for.
 
 import { ASSET_BASE_URL, EXTENSION_BASE_URL } from './assetPaths.js';
 
-const hero = id => `${ASSET_BASE_URL}/weystore/hero_${id}.webp`;
+const hero = id => `${ASSET_BASE_URL}/weystore/hero_${id}.avif`;
 // Sibling extensions live next to this one; drop our own folder name to get their shared root.
 const EXTENSIONS_ROOT_URL = EXTENSION_BASE_URL.slice(0, EXTENSION_BASE_URL.lastIndexOf('/'));
 
+const museArt = `${EXTENSIONS_ROOT_URL}/Weyland-MuseBox/app/art`;
+const museThemes = ['Stitch', 'Pop', 'Pixel'].map(name => {
+    const skin = name.toLowerCase();
+    return {
+        name: name + 'Box',
+        skin,
+        logo: `${museArt}/themes/${skin}-logo.avif`,
+        icon: `${museArt}/themes/${skin}-icon.avif`,
+        shots: [
+            { src: `${museArt}/store/${skin}-home.avif`, alt: 'Piper’s outfits and quick persona swaps' },
+            { src: `${museArt}/store/${skin}-studio.avif`, alt: 'Choosing a sweater color in the sprite studio' },
+            { src: `${museArt}/store/${skin}-puppet.avif`, alt: 'Giving Puppet a direction for a reply' },
+        ],
+    };
+});
+
+// What the store points out after an update (Lucky, 2026-12-29): a NEW ribbon across the corner of these posters, and a
+// line on the spotlight banner. It shows for a player's first `opens` visits to the store and then never again. Reusing it
+// for a later update: change `id` (each id has its own visit count, see countStoreVisit in weystore.js) and the lists.
+export const STORE_NEWS = Object.freeze({
+    id: '2026-12',
+    opens: 3,
+    ribbons: Object.freeze(['nara-network', 'musebox', 'weyland-library', 'design-studio']),
+    // Foxfire Fortunes was Platinum only before this update.
+    banner: Object.freeze({ 'ellie-foxfire-fortunes': 'Now available to Beta users!' }),
+});
+
+// The categories (Lucky, 2026-12-29). The first set filed new apps under whatever was closest, so a theme app or a
+// model switcher never really fit. No line under a title: each name says what is in it.
 export const STORE_SHELVES = Object.freeze([
-    { id: 'games', title: 'Games and demos', blurb: 'Things to play between scenes.' },
-    { id: 'feeds', title: 'The feed four', blurb: 'One Sync writes all four at once.', order: ['chronicle', 'feed', 'chat', 'board'] },
-    // Foxfire Fortunes leads the shelf (Lucky, 2026-11-18).
-    { id: 'story', title: 'Story tools', blurb: 'For the roleplay you have open.', order: ['ellie-foxfire-fortunes', 'narrative', 'understudy', 'pawxai', 'mien'] },
-    { id: 'people', title: 'People', blurb: 'Who you can reach, and how.', order: ['kressa', 'messages', 'contacts'] },
-    { id: 'campus', title: 'Around Weyland', blurb: 'The campus and the community.', order: ['housing', 'registrar', 'weybooru'] },
-    { id: 'pocket', title: 'Pocket stuff', blurb: 'Small, quiet, and free to run.', order: ['clock', 'notes', 'calculator', 'settings'] },
-    { id: 'extras', title: 'Extras', blurb: 'Added by other extensions.' },
+    // Foxfire Fortunes leads the page (Lucky, 2026-11-18).
+    { id: 'games', title: 'Games and Stories', order: ['ellie-foxfire-fortunes', 'last-smoke-demo'] },
+    { id: 'tools', title: 'Roleplay Tools', order: ['nara-network', 'musebox', 'narrative', 'understudy'] },
+    { id: 'style', title: 'Art and Style', order: ['design-studio', 'mien', 'pawxai', 'weybooru'] },
+    { id: 'campus', title: 'Explore Weyland', order: ['weyland-library', 'housing', 'registrar'] },
+    { id: 'social', title: 'Social', order: ['kressa', 'chronicle', 'feed', 'chat', 'board'] },
+    { id: 'utilities', title: 'Utilities', order: ['clock', 'notes', 'calculator', 'settings'] },
+    { id: 'extras', title: 'Extras' },
 ]);
 
 const SYNC_COST = { kind: 'sync', label: 'Filled by Sync' };
@@ -43,7 +75,8 @@ const SYNC_NOTE = 'Sync still writes all four feeds in one request, so removing 
 
 const LISTINGS = {
     messages: {
-        shelf: 'people',
+        shelf: 'social',
+        unlisted: true,
         tagline: 'Text anyone in Weyland.',
         about: 'Keep your relationships moving even when the main scene is somewhere else. Text anyone in Weyland one-on-one or bring a few people into a group chat, queue everything you want to say, and ask for a reply when you are ready.',
         points: [
@@ -57,7 +90,8 @@ const LISTINGS = {
         hero: hero('messages'),
     },
     contacts: {
-        shelf: 'people',
+        shelf: 'social',
+        unlisted: true,
         tagline: 'Who is who, and who picks up.',
         about: 'Stop wondering who someone is or whether you can actually reach them. Contacts puts the official cast, downloaded characters and everyone you brought in from the Registrar into one searchable directory.',
         points: [
@@ -71,7 +105,7 @@ const LISTINGS = {
         slim: true,
     },
     chronicle: {
-        shelf: 'feeds',
+        shelf: 'social',
         tagline: 'Weyland’s local paper.',
         about: 'See what is happening beyond the room your roleplay is in. The Chronicle fills Weyland with fresh city headlines, campus stories and practical alerts every time you Sync.',
         points: [
@@ -85,7 +119,7 @@ const LISTINGS = {
         hero: hero('chronicle'),
     },
     feed: {
-        shelf: 'feeds',
+        shelf: 'social',
         tagline: 'What the cast is posting.',
         about: 'Give Weyland’s cast lives that keep moving when you are not talking to them. Chitter is their public feed, with personal posts, profiles, likes, bookmarks and a Following tab you control.',
         points: [
@@ -99,7 +133,7 @@ const LISTINGS = {
         hero: hero('feed'),
     },
     chat: {
-        shelf: 'feeds',
+        shelf: 'social',
         tagline: 'The server that never shuts up.',
         about: 'Drop into the group chatter that makes the campus feel occupied. Discorgi serves up short channel conversations, announcements and the kind of community nonsense nobody would put in an official bulletin.',
         points: [
@@ -113,7 +147,7 @@ const LISTINGS = {
         hero: hero('chat'),
     },
     board: {
-        shelf: 'feeds',
+        shelf: 'social',
         tagline: 'Anonymous. Nearby. No names.',
         about: 'See the anonymous side of Weyland, where people say what they would never attach to their name. Yip Yap collects confessions, complaints, missed connections and campus gossip from nearby strangers.',
         points: [
@@ -127,7 +161,7 @@ const LISTINGS = {
         hero: hero('board'),
     },
     kressa: {
-        shelf: 'people',
+        shelf: 'social',
         tagline: 'Your wolfgirl assistant.',
         about: 'Kressa is your personal wolfgirl assistant. She can help flesh out lore, explain biology, brainstorm writing, organize a plan or even help untangle your taxes. She also knows Weyland inside and out, keeps her own conversations, shares gossip and can read along with your open roleplay when you invite her.',
         points: [
@@ -140,7 +174,7 @@ const LISTINGS = {
         hero: `${ASSET_BASE_URL}/weystore/hero_kressa-v2.avif`,
     },
     understudy: {
-        shelf: 'story',
+        shelf: 'tools',
         tagline: 'A second take on the last reply.',
         about: 'When a reply is almost right, Copycat gives you a sharper second take without sacrificing the original. It hands the newest character reply to a different model and adds the rewrite as another swipe.',
         points: [
@@ -154,7 +188,7 @@ const LISTINGS = {
         hero: hero('understudy'),
     },
     narrative: {
-        shelf: 'story',
+        shelf: 'tools',
         tagline: 'Storytelling settings, by touch.',
         about: 'Shape how your roleplay feels without digging through the classic settings menu. PromptOS puts narrators, prompt cartridges, Roleplay Shifts, point of view and story modes onto one tactile control panel.',
         points: [
@@ -168,7 +202,7 @@ const LISTINGS = {
         hero: hero('narrative'),
     },
     pawxai: {
-        shelf: 'story',
+        shelf: 'style',
         tagline: 'Image prompts from your scene.',
         about: 'Turn the scene you just wrote into art direction while the details are still fresh. PawXai reads the latest moment and produces titled, character-aware SDXL-style prompts ready for an image generator.',
         points: [
@@ -182,7 +216,7 @@ const LISTINGS = {
         hero: hero('pawxai'),
     },
     mien: {
-        shelf: 'story',
+        shelf: 'style',
         tagline: 'Every face they make.',
         about: 'Put the right face on the moment instead of waiting for an automatic expression to guess. Mien lets you browse every available expression and outfit for the character in your chat and set the one you want.',
         points: [
@@ -220,7 +254,7 @@ const LISTINGS = {
         hero: hero('registrar'),
     },
     weybooru: {
-        shelf: 'campus',
+        shelf: 'style',
         tagline: 'Community art, one tap away.',
         about: 'Find the piece of Weyland art you are looking for without leaving the phone. Weybooru opens the community gallery with character and tag search ready to go.',
         points: [
@@ -233,7 +267,7 @@ const LISTINGS = {
         hero: hero('weybooru'),
     },
     clock: {
-        shelf: 'pocket',
+        shelf: 'utilities',
         tagline: 'Timers and alarms, on story time if you like.',
         about: 'Make time part of the scene instead of something you track outside it. Clock sets timers and alarms against real time or roleplay time, and characters can notice when one goes off.',
         points: [
@@ -247,7 +281,7 @@ const LISTINGS = {
         slim: true,
     },
     notes: {
-        shelf: 'pocket',
+        shelf: 'utilities',
         tagline: 'Somewhere to write things down.',
         about: 'Keep names, plans and stray ideas somewhere they will still be waiting in the next chat. Notes gives you a simple notebook that belongs to the whole phone, not one roleplay.',
         points: [
@@ -260,7 +294,7 @@ const LISTINGS = {
         slim: true,
     },
     calculator: {
-        shelf: 'pocket',
+        shelf: 'utilities',
         tagline: 'It adds. In style.',
         about: 'Do quick math without breaking the phone fantasy or reaching for another app. Calculator handles the basics and lets you choose a palette that fits your screen.',
         points: ['Does exactly what it says'],
@@ -270,7 +304,7 @@ const LISTINGS = {
         slim: true,
     },
     settings: {
-        shelf: 'pocket',
+        shelf: 'utilities',
         tagline: 'The phone’s controls.',
         about: 'Make WeyPhone feel and behave like your phone. Settings controls models, wallpapers, app names, backups and the tools for starting over safely.',
         points: [
@@ -309,7 +343,7 @@ const LISTINGS = {
     // Last Smoke for keeping the listing here: one place for store copy, under this file's house rules
     // and their test. If the extension is missing, never shown.
     'ellie-foxfire-fortunes': {
-        shelf: 'story',
+        shelf: 'games',
         fresh: true,
         // Pinned to the front-page spotlight (Lucky, 2026-11-18), even after the player has looked at it, which
         // is when `fresh` alone would let another app take the banner. See buildStoreModel in lib/weystore.js.
@@ -329,20 +363,94 @@ const LISTINGS = {
         cost: { kind: 'message', label: '1 message per fortune' },
         // No note or 'Goes well with' pointing at Muse's Story Machine: it is not released (Lucky, 2026-11-18).
         // Codex's store banner (EFF-24), drawn with a calm left third for the logo and tagline.
-        hero: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-hero.webp`,
+        hero: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-hero.avif`,
         // Ellie herself, moving (the app's idle loop), on the spotlight banner and her page's banner. The still
         // above is its poster and stays the shelf tile's art. Muted and looped; reduced motion keeps the still.
         heroVideo: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/ellie-crystal-ball-loop.webm`,
         heroVideoPosition: '62% 45%',
         // Real screens from the app, shown mid-page; tapping one opens it full screen (Lucky, 2026-11-18).
         shots: [
-            { src: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-shot-1.webp`, alt: 'Writing a request for a reading' },
-            { src: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-shot-2.webp`, alt: 'Picking what happens in each scene' },
-            { src: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-shot-3.webp`, alt: 'The finished fortune on its paper slip' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-shot-1.avif`, alt: 'Writing a request for a reading' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-shot-2.avif`, alt: 'Picking what happens in each scene' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-EllieFoxfireFortunes/app/assets/store-shot-3.avif`, alt: 'The finished fortune on its paper slip' },
         ],
         heroPosition: '50% 40%',
         posterPosition: '70% 35%',
         heroTone: 'dark',
+    },
+    // NaraNet ships as its own extension (Weyland-NaraNet), listed here for the same reason as Foxfire. It ships OFF
+    // the phone (Lucky, 2026-12-06): installing it is what hands model picking and mixing from the classic Router
+    // to NaraNet, so nobody gets that switch without choosing it.
+    'nara-network': {
+        shelf: 'tools',
+        fresh: true,
+        defaultOff: true,
+        tagline: 'Model Status and Control Center',
+        about: 'Take full control of the brains behind your roleplays. Tap any model on a live orbital map to switch on the fly, or flip on Model Mixing to blend your favorites with weighted rolls, priority failover, and Course Correction.\n\nKeep tabs on live network stability, shared community pools, and your own HelixMind messages at a glance. Plug in OpenRouter, Claude API, or a custom endpoint right alongside HelixMind, mix models across providers, and fire up Message Hacker to run Texts, Copycat, PawXai, Foxfire, and LTM Memories on free OpenRouter models without spending a single HelixMind message.',
+        points: [
+            'Switch models in one tap on an interactive orbital map across HelixMind, OpenRouter, Claude API, and custom endpoints',
+            'Model Mixing with share sliders, priority fallback order, and Course Correction',
+            'Message Hacker: route Texts, Copycat, PawXai, Foxfire Fortunes, and LTM Memories onto free OpenRouter models',
+            'Live network stability, shared community allowance meters, and your own HelixMind message tracker',
+            'OpenRouter wallet balance, daily free-request counter, and per-reply usage breakdown',
+            'One-tap diagnostic report for support tickets, never including your chats, prompts, or keys',
+        ],
+        cost: { kind: 'free', label: 'Free to use' },
+        // Lucky (2026-12-06): never state the Neon cap's number up front; a visible "50" reads as an allowance to use up.
+        // The "please use Gemini sparingly" line was dropped from the store page on 2026-12-07 (Lucky); the app itself
+        // still says it next to the HelixMind Gemini models.
+        note: 'Installs cleanly and takes over for the classic Router. You can hand control back to the classic Router any time in Settings.',
+        hero: `${ASSET_BASE_URL}/nara-network/store-banner.avif`,
+        shots: [
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-NaraNet/app/assets/store-shot-1.avif`, alt: 'NaraNet orbital model switcher and HelixMind message tracker' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-NaraNet/app/assets/store-shot-2.avif`, alt: 'Live model stability and community allowance meters' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-NaraNet/app/assets/store-shot-3.avif`, alt: 'Message Hacker visual novel intro and free model picker' },
+        ],
+        heroPosition: '62% 28%',
+        posterPosition: '74% 26%',
+        heroTone: 'dark',
+    },
+    // The Weyland Library ships as its own extension (Weyland-Library), listed here for the same reason as Foxfire.
+    // It ships OFF the phone like Foxfire and the Last Smoke demo: players download it from here (Lucky, 2026-11-25).
+    'weyland-library': {
+        shelf: 'campus',
+        fresh: true,
+        defaultOff: true,
+        tagline: 'Weyland lore, shelved in a cozy library.',
+        about: 'A collection of Weyland lore covering locations, history, species, cultures and more, all bundled in a cute library aesthetic.\n\nWander floor by floor through the same world your roleplays run on, search the card catalogue for any word or name, follow links from one entry straight into the next, and collect stamps on your library card as you read. Runs completely free on your device.',
+        points: [],
+        cost: { kind: 'free', label: 'Free to use' },
+        hero: `${EXTENSIONS_ROOT_URL}/Weyland-Library/app/assets/store-hero.avif`,
+        shots: [
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-Library/app/assets/store-lib.avif`, alt: 'The Library atrium and floor directory at dusk' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-Library/app/assets/store-places.avif`, alt: 'Browsing the first-floor shelves in Places' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-Library/app/assets/store-festival.avif`, alt: 'Reading the illustrated Sunrise Festival entry' },
+        ],
+        heroPosition: '100% 50%',
+        posterPosition: '50% 18%',
+        heroTone: 'dark',
+    },
+    // Mika's Design Studio (FDIGL's theme app) ships as its own extension (Weyland-DesignStudio), which supplies its own
+    // copy. It ships OFF the phone (Lucky, 2026-12-29) and does nothing until a player gets it.
+    'design-studio': {
+        shelf: 'style',
+        fresh: true,
+        defaultOff: true,
+        shots: [
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-DesignStudio/art/store-shot-1.webp`, alt: 'The store, with the full Weyland theme' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-DesignStudio/art/store-shot-2.webp`, alt: 'The Weyland Crossing theme by day' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-DesignStudio/art/store-shot-3.webp`, alt: 'A JRPG battle menu theme' },
+            { src: `${EXTENSIONS_ROOT_URL}/Weyland-DesignStudio/art/store-shot-4.webp`, alt: 'The Farmdew farm theme' },
+        ],
+    },
+    // The extension supplies the copy. Only the catalog can supply motion and screenshot previews.
+    musebox: {
+        heroVideo: `${museArt}/plates/smile.mp4`,
+        heroVideoPosition: '50% 20%',
+        shotThemes: museThemes,
+        shots: museThemes[0].shots,
+        shelf: 'tools',
+        defaultOff: true,
     },
 };
 
@@ -372,6 +480,7 @@ const FALLBACK = Object.freeze({
 // `shots` are deliberately left out of FALLBACK so they stay catalog-only: an extension can't pin itself to the
 // front page or put a video on it.
 const LISTING_FIELDS = Object.keys(FALLBACK);
+const SHELF_IDS = new Set(STORE_SHELVES.map(shelf => shelf.id));
 
 /**
  * The listing for one app.
@@ -385,6 +494,10 @@ export function storeListing(key, externalApp = null) {
     for (const field of LISTING_FIELDS) {
         if (supplied[field] !== undefined && supplied[field] !== null) listing[field] = supplied[field];
     }
+    // Which category an app sits in is ours to decide when we list it here. An extension's own pick only counts for an
+    // app we don't know, and one naming a category that no longer exists goes to Extras instead of vanishing.
+    if (own.shelf) listing.shelf = own.shelf;
+    if (!SHELF_IDS.has(listing.shelf)) listing.shelf = 'extras';
     return listing;
 }
 

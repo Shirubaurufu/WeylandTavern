@@ -96,7 +96,7 @@
     line-height: 1;
     color: var(--ws-ink);
 }
-.wp-ws-mark b { font-weight: inherit; color: var(--ws-amber); }
+.wp-ws-mark b { font-weight: inherit; color: #d77b76; }
 .wp-ws-count {
     font-family: var(--ws-mono);
     font-size: 10px;
@@ -151,6 +151,23 @@
 .wp-ws-icon i { font-size: 20px; color: var(--ws-accent, var(--ws-dim)); }
 .wp-ws-icon-lg { width: 68px; height: 68px; border-radius: 19px; }
 .wp-ws-icon-lg i { font-size: 30px; }
+/* Cutout app icons keep their transparent contours without a square backing. */
+.wp-ws-icon[data-ws-app="nara-network"],
+.wp-ws-icon[data-ws-app="weyland-library"] {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+}
+.wp-ws-icon[data-ws-app="nara-network"] img {
+    object-fit: contain;
+    filter: drop-shadow(0 5px 12px rgba(234, 66, 158, 0.55));
+}
+
+.wp-ws-icon[data-ws-app="weyland-library"] img {
+    object-fit: contain;
+    border-radius: 0;
+}
 
 /* ---------------------------------------------------------------- the one button */
 .wp-ws-cta {
@@ -699,7 +716,7 @@
 }
 /* The poster is a wide strip, wider than the 16:9 key art, so object-position cannot slide it sideways
    (cover only crops top and bottom here). Instead the art is placed by hand: ball on the far right, Ellie's
-   face showing, past the text. Re-measured 2026-11-18 on the current store-hero.webp (1600x900; the old
+   face showing, past the text. Re-measured 2026-11-18 on the current store-hero.avif (1600x900; the old
    numbers were for an earlier picture, and showed the candles with the ball pushed off the edge): her face
    is at 70% across and 42% down, the ball's right edge at 93%, its middle 60% down. At 143% wide and 34%
    to the left of the poster, the ball's edge lands at the poster's right edge and her face at about 66%.
@@ -727,6 +744,200 @@
    the title overlaps the banner's bottom edge, so a line there runs straight through it.) */
 .wp-ws-detail.wp-ws-p-ellie-foxfire-fortunes .wp-ws-points li::before { background: #f3cf7a; box-shadow: 0 0 6px #6fd3ff; }
 .wp-ws-detail.wp-ws-p-ellie-foxfire-fortunes .wp-ws-hero-flag { background: #2f6fd6; }
+
+/* The Library (its own shelf since 2026-11-25): a book binding. Oxblood leather, brass corners and lamp-gold
+   buttons, the same palette as the app's atrium (#0f0b0a, #e8c78b, #e3a857). No textures or filters: the
+   store already runs on phones that stutter. */
+.wp-ws-p-weyland-library { --p-ink: #1a100d; --p-edge: #b98a4a; --p-radius: 4px; }
+.wp-ws-poster.wp-ws-p-weyland-library {
+    border-width: 3px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(232, 199, 139, 0.3), inset 0 0 0 4px rgba(26, 16, 13, 0.6);
+}
+.wp-ws-poster.wp-ws-p-weyland-library.is-off { border-style: dashed; border-width: 2px; }
+.wp-ws-poster.wp-ws-p-weyland-library .wp-ws-poster-art::after {
+    background: linear-gradient(96deg, #1a100d 0%, rgba(26, 16, 13, 0.92) 38%, rgba(26, 16, 13, 0.45) 58%, transparent 74%);
+}
+.wp-ws-library-logo { display: block; width: min(100%, 168px); height: auto; }
+.wp-ws-spot .wp-ws-library-logo { width: min(100%, 228px); }
+/* The left third of the painting is a dark copy area for the shelf poster. */
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-hero { aspect-ratio: 5 / 4; }
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-hero-shade {
+    background: linear-gradient(0deg, #24151088, transparent 22%);
+}
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-id {
+    margin-top: 0;
+    padding: 6px 12px 8px 4px;
+    gap: 2px;
+    align-items: center;
+    background: linear-gradient(110deg, #3e1c14, #251612 64%, #391d12);
+    border-block: 1px solid #b98a4a;
+    box-shadow: inset 0 0 0 3px #25120d, inset 0 0 0 4px #b98a4a66;
+}
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-id .wp-ws-icon-lg {
+    width: 28%;
+    max-width: 138px;
+    height: auto;
+    aspect-ratio: 1;
+    background: transparent;
+    box-shadow: none;
+    filter: drop-shadow(0 4px 4px #14070499);
+}
+.wp-ws-p-weyland-library .wp-ws-id-text { flex: 1; text-align: center; container-type: inline-size; }
+.wp-ws-detail-logo .wp-ws-library-logo { width: 100%; }
+.wp-ws-p-weyland-library .wp-ws-id-text p {
+    margin-top: 0;
+    font: italic min(14px, 5.35cqi)/1.25 Georgia, serif;
+    white-space: nowrap;
+    color: #f4d7a2;
+}
+.wp-ws-poster.wp-ws-p-weyland-library .wp-ws-poster-open { padding-right: 34%; container-type: inline-size; }
+.wp-ws-poster.wp-ws-p-weyland-library .wp-ws-poster-tagline {
+    font: italic min(13px, 5.35cqi)/1.32 Georgia, 'Times New Roman', serif;
+    white-space: nowrap;
+}
+.wp-ws-poster.wp-ws-p-weyland-library > .wp-ws-cta-get { background: linear-gradient(#f0d49a, #c99a52); color: #2a160c; border-color: #f8e7c2; }
+.wp-ws-poster.wp-ws-p-weyland-library > .wp-ws-cta-open { border-color: rgba(232, 199, 139, 0.7); box-shadow: 0 0 10px rgba(227, 168, 87, 0.3); }
+.wp-ws-p-weyland-library .wp-ws-tag-new { background: #8a2f22; }
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-points li::before { background: #e3a857; }
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-hero-flag { top: auto; bottom: 12px; background: #8a2f22; }
+.wp-ws-detail.wp-ws-p-weyland-library .wp-ws-shot { border-color: rgba(185, 138, 74, 0.55); }
+
+/* MuseBox theme samples stay local to the store page. */
+.wp-ws-poster.wp-ws-p-musebox {
+    --p-ink: #481933;
+    --p-edge: #d57894;
+    background: var(--p-ink) url('/scripts/extensions/Weyland-MuseBox/app/art/ui/stitch-leather-tile.avif') center / 120px;
+}
+.wp-ws-poster.wp-ws-p-musebox .wp-ws-hero-art {
+    left: 35%;
+    width: 82%;
+    mask-image: linear-gradient(to right, transparent, black 40%);
+}
+.wp-ws-poster.wp-ws-p-musebox .wp-ws-poster-art { background: transparent; }
+.wp-ws-poster.wp-ws-p-musebox .wp-ws-poster-art::after {
+    background: linear-gradient(90deg, #41142b66 30%, transparent 70%);
+    inset: 4px;
+    border: 1px dashed #ffd794a8;
+    border-radius: 11px;
+}
+.wp-ws-poster.wp-ws-p-musebox .wp-ws-poster-open { padding-right: 49%; }
+.wp-ws-poster.wp-ws-p-musebox .wp-ws-poster-tagline { color: #fff3de; }
+.wp-ws-muse-logo { display: block; width: min(100%, 210px); height: auto; }
+.wp-ws-detail.wp-ws-p-musebox {
+    --ws-bg: #321425;
+    --ws-card: #492239;
+    --ws-amber: #ffd58a;
+    --ws-dim: #f0c7d6;
+    --muse-thread: #fc99b5;
+    --muse-trim: url('/scripts/extensions/Weyland-MuseBox/app/art/ui/stitch-leather-tile.avif');
+    background: var(--ws-bg);
+}
+.wp-ws-detail[data-muse-skin="pop"] {
+    --ws-bg: #200e29;
+    --ws-card: #381633;
+    --muse-thread: #ffe441;
+    --muse-trim: radial-gradient(#ed478348 1px, transparent 1.6px) 0 0 / 6px 6px;
+}
+.wp-ws-detail[data-muse-skin="pixel"] {
+    --ws-bg: #170e33;
+    --ws-card: #2c1950;
+    --muse-thread: #79ead8;
+    --muse-trim: url('/scripts/extensions/Weyland-MuseBox/app/art/ui/pixel-bg.avif');
+}
+.wp-ws-detail.wp-ws-p-musebox .wp-ws-hero { aspect-ratio: 2 / 1; }
+.wp-ws-p-musebox .wp-ws-id {
+    margin-top: -6px;
+    padding-block: 10px 13px;
+    align-items: center;
+    background: var(--muse-trim) var(--ws-card);
+    border-block: 1px dashed var(--muse-thread);
+    box-shadow: 0 -4px var(--ws-bg), 0 4px var(--ws-bg), 0 7px 12px #10041655;
+}
+.wp-ws-p-musebox .wp-ws-id .wp-ws-icon-lg { width: 68px; height: 68px; background: none; box-shadow: none; }
+.wp-ws-p-musebox .wp-ws-id-text p { color: #fff0dc; }
+.wp-ws-p-musebox .wp-ws-detail-logo { height: 54px; display: flex; align-items: center; }
+.wp-ws-p-musebox .wp-ws-muse-logo { max-height: 100%; object-fit: contain; object-position: left; filter: drop-shadow(0 3px 3px #240b24aa); }
+#wp-panel[data-app="weystore"] .wp-ws .wp-ws-p-musebox button.wp-ws-cta:is(.wp-ws-cta-get, .wp-ws-cta-open) {
+    color: #461329;
+    background: linear-gradient(#ffe7ae, #ffba69) !important;
+    outline: 1px dashed #9b4b307a;
+    outline-offset: -5px;
+    border: 1px solid #ffda91;
+    box-shadow: inset 0 -3px #d98648, 0 3px 8px #16051d88;
+}
+.wp-ws-p-musebox .wp-ws-cta:focus-visible { outline: 2px solid white !important; outline-offset: 2px !important; }
+.wp-ws-p-musebox .wp-ws-about { color: #ffebdf; }
+.wp-ws-sampler { display: flex; gap: 5px; margin-bottom: 10px; }
+.wp-ws-sampler button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 0;
+    border-radius: 12px;
+    border: 1px solid #ffffff25;
+    background: var(--ws-card);
+    font-size: 12px;
+    font-weight: 700;
+}
+.wp-ws-sampler img { width: min(27%, 26px); aspect-ratio: 1; }
+.wp-ws-sampler button[aria-pressed="true"] {
+    color: #230f21;
+    background: var(--muse-thread);
+    outline: 1px dashed #511e3e99;
+    outline-offset: -4px;
+}
+.wp-ws-sampler button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.wp-ws-detail.wp-ws-p-musebox .wp-ws-shot { border-color: var(--muse-thread); }
+.wp-ws-detail.wp-ws-p-musebox .wp-ws-fact-label { color: var(--ws-dim); }
+.wp-ws-detail.wp-ws-p-musebox .wp-ws-points li::before { background: var(--muse-thread); }
+
+/* NaraNet: electric plum & hot magenta signal aesthetic matching the live app + Codex's server-room banner. */
+.wp-ws-p-nara-network { --p-ink: #1a0928; --p-edge: #ea429e; --p-radius: 14px; }
+.wp-ws-poster.wp-ws-p-nara-network {
+    border-width: 2px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 139, 200, 0.35), 0 0 22px rgba(234, 66, 158, 0.28);
+}
+.wp-ws-poster.wp-ws-p-nara-network.is-off { border-style: dashed; border-width: 2px; }
+.wp-ws-poster.wp-ws-p-nara-network .wp-ws-poster-art::after {
+    background:
+        radial-gradient(1.5px 1.5px at 14% 24%, rgba(255, 150, 212, 0.85), transparent),
+        radial-gradient(1px 1px at 34% 74%, rgba(190, 155, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 44% 20%, rgba(91, 224, 158, 0.75), transparent),
+        linear-gradient(98deg, #190826 0%, #190826 22%, rgba(25, 8, 38, 0.88) 44%, rgba(25, 8, 38, 0.32) 60%, transparent 74%);
+}
+.wp-ws-poster.wp-ws-p-nara-network .wp-ws-poster-open { padding-right: 42%; }
+.wp-ws-poster.wp-ws-p-nara-network .wp-ws-poster-tagline { color: #f6dff0; }
+.wp-ws-naranet-logo { display: block; width: min(100%, 164px); height: auto; filter: drop-shadow(0 3px 10px rgba(10, 2, 18, 0.75)); }
+.wp-ws-spot .wp-ws-naranet-logo { width: min(100%, 224px); }
+/* On its own page the logo is ~20% bigger than before (206 -> 247px) and bobs gently, the same float as in the app
+   (naraLogoFloat in Weyland-NaraNet/app/naranet.css). Reduced motion turns it off with every other .wp-ws animation. */
+.wp-ws-detail-logo .wp-ws-naranet-logo { width: min(100%, 247px); animation: wp-ws-nara-float 5.2s ease-in-out infinite; }
+@keyframes wp-ws-nara-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+.wp-ws-poster.wp-ws-p-nara-network > .wp-ws-cta-get { background: linear-gradient(135deg, #ff5db2, #ea429e 60%, #9e56ff); color: #fff; border-color: #ffb0dc; box-shadow: 0 0 12px rgba(234, 66, 158, 0.45); }
+.wp-ws-poster.wp-ws-p-nara-network > .wp-ws-cta-open { border-color: rgba(255, 139, 200, 0.75); box-shadow: 0 0 12px rgba(234, 66, 158, 0.4); }
+.wp-ws-p-nara-network .wp-ws-tag-new { background: linear-gradient(90deg, #ea429e, #9e56ff); }
+.wp-ws-detail.wp-ws-p-nara-network .wp-ws-points li::before { background: #ff6ebd; box-shadow: 0 0 7px #ea429e; }
+.wp-ws-detail.wp-ws-p-nara-network .wp-ws-hero-flag { background: linear-gradient(90deg, #ea429e, #9e56ff); }
+.wp-ws-detail.wp-ws-p-nara-network .wp-ws-shot { border-color: rgba(234, 66, 158, 0.55); box-shadow: 0 6px 18px rgba(234, 66, 158, 0.22); }
+.wp-ws-detail.wp-ws-p-nara-network .wp-ws-id .wp-ws-icon-lg { box-shadow: none; background: transparent; width: 82px; height: 82px; }
+
+/* Mika's Design Studio: the ink blue and teal of its own app, with FDIGL's logo. */
+.wp-ws-p-design-studio { --p-ink: #14182a; --p-edge: #5fd3c0; --p-radius: 18px; }
+.wp-ws-poster.wp-ws-p-design-studio { border-width: 2px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 0 18px rgba(95, 211, 192, 0.2); }
+.wp-ws-poster.wp-ws-p-design-studio.is-off { border-style: dashed; }
+.wp-ws-poster.wp-ws-p-design-studio .wp-ws-poster-art::after {
+    background: linear-gradient(98deg, #14182a 0%, rgba(20, 24, 42, 0.9) 36%, rgba(20, 24, 42, 0.35) 58%, transparent 74%);
+}
+.wp-ws-poster.wp-ws-p-design-studio .wp-ws-poster-open { padding-right: 42%; }
+.wp-ws-studio-logo { display: block; width: min(100%, 176px); height: auto; filter: drop-shadow(0 2px 6px rgba(6, 8, 14, 0.7)); }
+.wp-ws-spot .wp-ws-studio-logo, .wp-ws-detail-logo .wp-ws-studio-logo { width: min(100%, 230px); }
+.wp-ws-p-design-studio .wp-ws-tag-new, .wp-ws-detail.wp-ws-p-design-studio .wp-ws-hero-flag { background: #5fd3c0; color: #10151f; }
+.wp-ws-detail.wp-ws-p-design-studio .wp-ws-points li::before { background: #5fd3c0; }
+.wp-ws-detail.wp-ws-p-design-studio .wp-ws-shot { border-color: rgba(95, 211, 192, 0.55); }
 
 /* The small factory apps: plain and legible, each with one small tell. */
 .wp-ws-p-contacts { --p-ink: #2a292c; --p-edge: #b9b6ba; --p-radius: 12px; }
@@ -1253,6 +1464,99 @@
     .wp-ws-cta-busy::before { transform: scaleX(1); }
 }
 
+/* ---------------------------------------------------------------- news
+   STORE_NEWS in weystoreCatalog.js: a satin NEW ribbon across a poster's top right corner, and Foxfire's line on the
+   spotlight banner. Both only move with transform and opacity, so four of them on one page cost nothing. */
+.wp-ws-ribbon {
+    position: absolute;
+    /* Over the poster's own 2px border, so the ribbon wraps the edge instead of stopping short of it. */
+    top: -2px;
+    right: -2px;
+    width: 84px;
+    height: 84px;
+    z-index: 3;
+    overflow: hidden;
+    border-top-right-radius: var(--p-radius);
+    pointer-events: none;
+}
+.wp-ws-ribbon-band {
+    position: absolute;
+    top: 17px;
+    right: -39px;
+    width: 140px;
+    height: 25px;
+    overflow: hidden;
+    transform: rotate(45deg);
+    /* Letter spacing also trails the last letter; the indent puts the word back in the middle. */
+    text-indent: 0.16em;
+    font-family: var(--ws-display);
+    font-size: 13px;
+    line-height: 25px;
+    letter-spacing: 0.16em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #fff8e6;
+    text-shadow: 0 1px 0 rgba(90, 0, 16, 0.75), 0 0 8px rgba(255, 214, 140, 0.55);
+    background:
+        linear-gradient(#ffd98a, #ffd98a) 0 2px / 100% 1px no-repeat,
+        linear-gradient(#ffd98a, #ffd98a) 0 calc(100% - 2px) / 100% 1px no-repeat,
+        linear-gradient(90deg, #8f0f2a 6%, #d8213f 28%, #f5405a 50%, #d8213f 72%, #8f0f2a 94%);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+/* The light that runs along the satin, then rests. */
+.wp-ws-ribbon-band::before,
+.wp-ws-news::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 34px;
+    background: linear-gradient(100deg, transparent, rgba(255, 246, 214, 0.85) 50%, transparent);
+    transform: translateX(-60px);
+    animation: wp-ws-sheen 3.4s ease-in-out infinite;
+}
+@keyframes wp-ws-sheen {
+    0%, 20% { transform: translateX(-60px); }
+    55%, 100% { transform: translateX(300px); }
+}
+/* On the way in, each ribbon drops across its corner from outside the poster (so its cut ends never show). */
+.wp-ws[data-ws-enter] .wp-ws-ribbon-band { animation: wp-ws-ribbon-in 520ms cubic-bezier(0.2, 1.5, 0.4, 1) 260ms both; }
+@keyframes wp-ws-ribbon-in {
+    from { transform: rotate(45deg) translateY(-56px); }
+    to { transform: rotate(45deg); }
+}
+/* Foxfire's line is a band along the bottom of the banner: anywhere on the picture it covers Ellie's face. */
+.wp-ws-news {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 36px;
+    overflow: hidden;
+    background:
+        linear-gradient(#ffd98a, #ffd98a) 0 0 / 100% 1px no-repeat,
+        linear-gradient(90deg, #0d2a66, #2569cf 32%, #2f86e6 50%, #2569cf 68%, #0d2a66);
+    color: #fff8e6;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(4, 18, 52, 0.8);
+}
+.wp-ws-news > * { position: relative; z-index: 1; } /* the light passes behind the words */
+.wp-ws-news::before { width: 60px; animation-name: wp-ws-sheen-wide; }
+@keyframes wp-ws-sheen-wide {
+    0%, 20% { transform: translateX(-80px); }
+    70%, 100% { transform: translateX(640px); }
+}
+.wp-ws-news i { color: #a5ecff; text-shadow: 0 0 9px #4fc8ff; animation: wp-ws-foxfire 1.3s ease-in-out infinite; }
+.wp-ws-news i:last-child { animation-delay: -0.55s; }
+@keyframes wp-ws-foxfire {
+    0%, 100% { transform: scale(1) rotate(-3deg); opacity: 0.85; }
+    45% { transform: scale(1.2, 1.28) rotate(4deg); opacity: 1; }
+    70% { transform: scale(1.05, 0.98) rotate(-1deg); opacity: 0.9; }
+}
+.wp-ws-spot.has-news .wp-ws-spot-copy { bottom: 48px; }
+
 /* Mobile: the phone fills the screen, so the store gets a little more air and bigger tap targets.
    The nav bar floats over the bottom of the screen there, and the base padding that normally
    keeps content clear of it was zeroed above; put it back (same fix as registrar.css), and lift
@@ -1322,7 +1626,13 @@
 /* The full-screen viewer. A tap anywhere but an arrow closes it. On <body>, over everything. */
 .wp-ws-viewer {
     position: fixed;
-    inset: 0;
+    /* The height is spelled out because `inset: 0` alone is not enough here: SillyTavern puts a transform on <html>,
+       which makes <html> the box a fixed element measures itself against, and on phones that box is 0px tall. The viewer
+       collapsed to a strip at the top with no picture in it (found by FDIGL, 2026-12-29). dvh reads the real screen. */
+    inset: 0 0 auto;
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100dvh;
     /* Above the phone itself (#wp-portal is 999998). */
     z-index: 1000000;
     display: flex;

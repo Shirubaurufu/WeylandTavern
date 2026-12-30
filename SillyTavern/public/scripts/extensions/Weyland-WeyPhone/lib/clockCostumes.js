@@ -99,6 +99,7 @@ export function staticRoster() {
 export function costumeProbeList(name, { nsfw = false } = {}) {
     const named = CHARACTER_OUTFITS[name] ?? [];
     const list = [...DEFAULT_OUTFITS, ...named];
+    if (nsfw && name === 'Jenn') list.push('Underwear');
     if (nsfw) list.push(...UNDERWEAR_OUTFITS, ...NUDE_OUTFITS);
     return [...new Set(list)];
 }

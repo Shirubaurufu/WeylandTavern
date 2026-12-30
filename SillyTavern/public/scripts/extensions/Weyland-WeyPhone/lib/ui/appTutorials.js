@@ -114,7 +114,7 @@ export function createAppTutorial({ panel, onFinish, prepareStep = () => {}, onC
         guide.innerHTML = `<section class="wp-tour-card" aria-label="${tour.name} walkthrough">
             <header><span>${tour.name} guide · ${page + 1} of ${tour.steps.length}</span><button type="button" data-tour="skip">Skip guide</button></header>
             <div class="wp-tour-copy">
-            ${step.welcome ? `<div class="wp-tour-welcome-art"><img src="${ASSET_BASE_URL}/${tour.logo || 'registrar_seal.png'}" alt="${tour.name} logo" /></div>` : ''}
+            ${step.welcome ? `<div class="wp-tour-welcome-art"><img src="${ASSET_BASE_URL}/${tour.logo || 'registrar_seal.avif'}" alt="${tour.name} logo" /></div>` : ''}
             <h2 id="wp-tour-title" tabindex="-1">${step.title}</h2><p id="wp-tour-body"></p>
             ${step.indented ? `<p class="wp-tour-indented">${tutorialText(step.indented)}</p>` : ''}
             ${step.paragraphs ? step.paragraphs.map(text => `<p>${tutorialText(text)}</p>`).join('') : ''}

@@ -1,6 +1,6 @@
 import { collectPhoneModelIds, modelQuickfills, MODEL_DEFAULTS } from './settings.js';
 
-const QUICK_MODELS = [MODEL_DEFAULTS.texting.primary, MODEL_DEFAULTS.texting.backup, 'glm-4.7-thinking', 'gemma-4-31b-it'];
+const QUICK_MODELS = [MODEL_DEFAULTS.texting.primary, MODEL_DEFAULTS.texting.backup];
 
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -10,7 +10,6 @@ export function renderTextingSettingsScreen(container, { settings, currentLiveMo
     const selected = String(settings.textingModelOverride ?? '').trim();
     const effective = selected || currentLiveModel;
     const backup = String(settings.textingFallbackModel ?? '').trim();
-    // 3.8 Flash used to be filtered out of these lists while it was retired; it is back (2026-11-14).
     const models = collectPhoneModelIds(selected);
     if (currentLiveModel && !models.includes(currentLiveModel)) models.push(currentLiveModel);
     const backupModels = collectPhoneModelIds(backup);
