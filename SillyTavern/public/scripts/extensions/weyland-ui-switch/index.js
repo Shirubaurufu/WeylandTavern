@@ -1,79 +1,126 @@
-// Weyland UI Switch: a one-click button that swaps between the Streamlined UI and the full UI.
+// Weyland UI Switch: one control that picks the layout. Streamlined, Full UI, or Discord style.
 //
 // Why this exists: Streamlined UI (extensions/streamlined-ui, on by default) is an ordinary extension, so
 // leaving it meant opening the settings menu, scrolling to "Manage extensions" and switching the extension
-// off. Nobody finds that unprompted. This extension adds one button to each side.
+// off. Nobody finds that unprompted. This extension puts the choice in one visible place on every layout.
 //
-// It is a separate extension on purpose: Streamlined UI is not loaded in full-UI mode, so a button living
-// inside it could never offer the way back. This one is always loaded, and works out which side it is on
-// from the extension list itself (the source of truth) rather than from the body.streamlined-ui class,
-// which only exists once Streamlined UI has run, so there is no load-order race between the two.
+// It is a separate extension on purpose: Streamlined UI is not loaded in the other layouts, so a control
+// living inside it could never offer the way back. This one is always loaded, and works out which layout
+// is active from the settings themselves (the source of truth) rather than from body classes, which only
+// exist once the layout's own extension has run, so there is no load-order race.
 //
-// The switch is ST's own enable/disable path (extension_settings.disabledExtensions, then a reload), so it
-// behaves exactly like ticking the extension in "Manage extensions", just without the hunt.
+// How the choice is stored:
+//   Streamlined  = streamlined-ui enabled (ST's own extension_settings.disabledExtensions).
+//   Full UI      = streamlined-ui disabled, extension_settings.weylandUiLayout not 'discord'.
+//   Discord style = streamlined-ui disabled, extension_settings.weylandUiLayout === 'discord'.
+// The Discord layout is a look in Mika's Design Studio and reads the same two settings.
+// Every switch saves the settings and reloads, exactly like ticking an extension in "Manage extensions".
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
+import { saveSettings } from '../../../script.js';
+import { isAppInstalled } from '../Weyland-WeyPhone/lib/weystore.js';
 import { disableExtension, enableExtension, extension_settings, extensionNames } from '../../extensions.js';
 
 const STREAMLINED = 'streamlined-ui';
-const BUTTON_ID = 'weyland_ui_switch';
-// Full UI: the header row of the Extensions menu ("Extensions", "Manage extensions", "Install extension").
+// The Discord layout is part of the Design Studio; the older separate extension still counts.
+const STUDIO = ['Weyland-DesignStudio', 'third-party/Weyland-DesignStudio'];
+const DISCORD = ['weyland-discord-ui'];
+const LAYOUT_KEY = 'weylandUiLayout';
+const CONTROL_ID = 'weyland_ui_switch';
+// Full UI and Discord style: the header row of the Extensions menu ("Extensions", "Manage extensions", ...).
 const EXTENSIONS_HEADER_ROW = '#rm_extensions_block .extensions_block > .alignitemscenter';
 // Streamlined UI has no Extensions menu of its own: it folds extensions and user settings into the single
-// Settings panel (#rm_api_block, the gear in the top bar), so the button goes at the very top of that panel
-// instead of down where "Manage extensions" ended up.
+// Settings panel (#rm_api_block, the gear in the top bar), so the control goes at the very top of that panel.
 const SETTINGS_PANEL = '#rm_api_block';
 const ROW_ID = 'weyland_ui_switch_row';
 
-/** True while Streamlined UI is the active layout. */
-function streamlinedActive() {
+const LAYOUTS = [
+    { id: 'streamlined', icon: 'fa-wand-magic-sparkles', label: 'Streamlined', title: 'The simpler Weyland layout' },
+    { id: 'full', icon: 'fa-table-columns', label: 'Full UI', title: 'All of the SillyTavern menus' },
+    { id: 'discord', icon: 'fa-comments', label: 'Discord', title: 'Characters on the left, chats as channels, members on the right' },
+];
+
+function streamlinedEnabled() {
     return !extension_settings.disabledExtensions.includes(STREAMLINED);
 }
 
-function buttonHtml() {
-    return streamlinedActive()
-        ? '<i class="fa-solid fa-table-columns"></i><span>Switch to Full UI</span>'
-        : '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Switch to Streamlined UI</span>';
+/** The layout in use right now: 'streamlined', 'full' or 'discord'. */
+export function currentLayout() {
+    if (streamlinedEnabled()) return 'streamlined';
+    return extension_settings[LAYOUT_KEY] === 'discord' ? 'discord' : 'full';
 }
 
-async function onSwitch(event) {
-    const button = event.currentTarget;
-    if (button.classList.contains('disabled')) return;
-    // Both calls save the settings and reload the page, so make the click feel acknowledged first.
-    button.classList.add('disabled');
+function availableLayouts() {
+    // Offer Discord style only when its extension is installed and not switched off by hand, and the player has the
+    // Design Studio on their phone (it ships off). Whoever is in it already always sees it.
+    const on = (name) => extensionNames.includes(name) && !extension_settings.disabledExtensions.includes(name);
+    const discordReady = currentLayout() === 'discord' || DISCORD.some(on)
+        || (STUDIO.some(on) && isAppInstalled(extension_settings.WeyPhone, 'design-studio'));
+    return LAYOUTS.filter((l) => l.id !== 'discord' || discordReady);
+}
+
+async function switchTo(next) {
+    const now = currentLayout();
+    if (next === now) return;
+    extension_settings[LAYOUT_KEY] = next;
+    if (next === 'streamlined') {
+        await enableExtension(STREAMLINED); // saves and reloads
+    } else if (now === 'streamlined') {
+        await disableExtension(STREAMLINED); // saves and reloads
+    } else {
+        // Full UI and Discord style differ only in our own setting.
+        await saveSettings();
+        location.reload();
+    }
+}
+
+async function onPick(event) {
+    const button = event.target.closest('[data-layout]');
+    const control = document.getElementById(CONTROL_ID);
+    if (!button || !control || control.classList.contains('busy')) return;
+    const next = button.dataset.layout;
+    if (next === currentLayout()) return;
+    // Every switch saves the settings and reloads the page, so make the click feel acknowledged first.
+    control.classList.add('busy');
     button.querySelector('span').textContent = 'Switching...';
     try {
-        if (streamlinedActive()) await disableExtension(STREAMLINED);
-        else await enableExtension(STREAMLINED);
+        await switchTo(next);
     } catch (error) {
         console.error('[Weyland UI Switch] Could not switch layouts:', error);
-        button.classList.remove('disabled');
-        button.innerHTML = buttonHtml();
+        control.classList.remove('busy');
+        render(control);
         globalThis.toastr?.error('Could not switch layouts. Try again, or use Manage extensions.', 'Weyland UI Switch');
     }
 }
 
-function placeButton() {
-    const streamlined = streamlinedActive();
+function render(control) {
+    const now = currentLayout();
+    control.innerHTML = `<span class="wus-label">Layout</span><div class="wus-options">${availableLayouts().map((l) => `
+        <div class="menu_button menu_button_icon interactable wus-option${l.id === now ? ' wus-on' : ''}" data-layout="${l.id}"
+            role="radio" aria-checked="${l.id === now}" tabindex="0" title="${l.title}">
+            <i class="fa-solid ${l.icon}"></i><span>${l.label}</span></div>`).join('')}</div>`;
+}
+
+function placeControl() {
+    const streamlined = streamlinedEnabled();
     const host = document.querySelector(streamlined ? SETTINGS_PANEL : EXTENSIONS_HEADER_ROW);
     if (!host) return false;
-    let button = document.getElementById(BUTTON_ID);
-    if (!button) {
-        button = document.createElement('div');
-        button.id = BUTTON_ID;
-        button.className = 'menu_button menu_button_icon interactable';
-        button.tabIndex = 0;
-        button.addEventListener('click', onSwitch);
-        button.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
+    let control = document.getElementById(CONTROL_ID);
+    if (!control) {
+        control = document.createElement('div');
+        control.id = CONTROL_ID;
+        control.setAttribute('role', 'radiogroup');
+        control.setAttribute('aria-label', 'Layout');
+        control.addEventListener('click', onPick);
+        control.addEventListener('keydown', (event) => {
+            if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLElement && event.target.matches('[data-layout]')) {
                 event.preventDefault();
-                button.click();
+                event.target.click();
             }
         });
     }
-    button.title = streamlined ? 'Show the full SillyTavern menus' : 'Go back to the simpler Weyland layout';
-    button.innerHTML = buttonHtml();
+    render(control);
     if (streamlined) {
         // Its own row, first thing in the panel.
         let row = document.getElementById(ROW_ID);
@@ -81,13 +128,12 @@ function placeButton() {
             row = document.createElement('div');
             row.id = ROW_ID;
         }
-        row.append(button);
+        row.append(control);
         host.prepend(row);
     } else {
-        // First control in the row, right after the "Extensions" title.
-        const title = host.querySelector('h3');
-        if (title) title.after(button);
-        else host.prepend(button);
+        // Its own line under the row's "Extensions" title, so three options fit next to each other.
+        host.classList.add('wus-host');
+        host.append(control);
     }
     return true;
 }
@@ -95,10 +141,10 @@ function placeButton() {
 function init() {
     // If Streamlined UI is not installed at all there is nothing to switch to or from.
     if (!extensionNames.includes(STREAMLINED)) return;
-    if (placeButton()) return;
+    if (placeControl()) return;
     // The Extensions block is part of the static page, but be patient in case it is built late.
     const observer = new MutationObserver(() => {
-        if (placeButton()) observer.disconnect();
+        if (placeControl()) observer.disconnect();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 }

@@ -21,7 +21,7 @@
 // rule for user-facing text).
 
 import { applyHelixMindDefaults } from './helixRequestDefaults.js';
-import { moveVectorThresholdOnce, VECTOR_THRESHOLD_DEFAULT } from './vectorThreshold.js';
+import { moveVectorThresholdOnce, moveVectorModelOnce, VECTOR_MODEL_DEFAULT, VECTOR_THRESHOLD_DEFAULT } from './vectorThreshold.js';
 
 const MODULE = 'weylandNetwork';
 const BUTTON_ID = 'weyland_network_button';
@@ -193,4 +193,23 @@ jQuery(() => {
     };
     eventSource.on(event_types.APP_READY, runVectorThresholdMove);
     setTimeout(runVectorThresholdMove, 8000);
+
+    // Embedding model text-embedding-3-small -> 3-large for installs still on the old shipped value, once (Lucky,
+    // 2026-12-18; see vectorThreshold.js). Same private-copy problem as the threshold: the dropdown's change handler
+    // copies the new model into Vector Storage's own settings, so it applies without a reload.
+    const runVectorModelMove = () => {
+        try {
+            if (!moveVectorModelOnce(SillyTavern.getContext())) return;
+            const select = document.getElementById('vectors_openai_model');
+            if (select instanceof HTMLSelectElement) {
+                select.value = VECTOR_MODEL_DEFAULT;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            console.info(`[Weyland Network] Vector Storage embedding model moved to ${VECTOR_MODEL_DEFAULT} (new Weyland default).`);
+        } catch (error) {
+            console.error('[Weyland Network] Vector model move Error:', error);
+        }
+    };
+    eventSource.on(event_types.APP_READY, runVectorModelMove);
+    setTimeout(runVectorModelMove, 8000);
 });

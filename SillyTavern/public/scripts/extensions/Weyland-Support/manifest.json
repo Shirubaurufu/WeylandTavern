@@ -1,0 +1,11 @@
+{
+    "name": "Weyland-Support",
+    "display_name": "Weyland Support",
+    "description": "Export and import critical Weyland Tavern data (custom lorebooks, personas, chatlogs, WeyPhone), inspect last-2-message token breakdowns, and copy support logs.",
+    "version": "1.0.0",
+    "author": "Weyland Tavern",
+    "loading_order": 1001,
+    "js": "index.js",
+    "css": "style.css",
+    "optional": false
+}

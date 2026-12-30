@@ -1,0 +1,5 @@
+Monochrome company marks from Lobe Icons (MIT).
+Source: https://github.com/lobehub/lobe-icons
+Pinned commit: 5034719d101444e1e5931831bdc1a858c9111f8a
+Files: anthropic.svg, google.svg, zai.svg, deepseek.svg, openai.svg, qwen.svg, mistral.svg, meta.svg, nvidia.svg, baidu.svg
+Used as CSS masks to inherit each model color. Original paths preserved.

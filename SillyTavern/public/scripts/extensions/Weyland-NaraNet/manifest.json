@@ -1,0 +1,13 @@
+{
+    "display_name": "NaraNet",
+    "loading_order": 101,
+    "requires": [],
+    "optional": [],
+    "dependencies": ["Weyland-WeyPhone"],
+    "js": "index.js",
+    "author": "Weyland",
+    "version": "0.1.0",
+    "homePage": "",
+    "auto_update": false,
+    "generate_interceptor": "naraNetInterceptor"
+}
