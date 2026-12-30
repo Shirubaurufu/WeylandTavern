@@ -131,3 +131,22 @@ test('every place that draws the side character passes the mood', () => {
     assert.match(source, /updateSideCharacter\(\{character: costumeSaveSide, expression: getLocalVariable\("ExpSave"\)\}\)/);
     assert.doesNotMatch(source, /updateSideCharacter\(\{character: costumeSaveSide\}\)/);
 });
+
+test('Weybot and Mirror Weyland both fall back to the Weybot silhouette when no official character is named', () => {
+    // Reported 2026-12-16 (Discord, Nyla in a Sterling Hall lounge): a leftover official character on the left pushed a
+    // Registrar character to the right. Mirror Weyland had no reset at all, and Weybot's only matched the exact card name.
+    const body = source.slice(source.indexOf('async function OpenWorldCostumes'), source.indexOf('async function GroupCostumes'));
+    assert.match(body, /\} else if \(\/Weybot\|Mirror Weyland\/\.test\(charName\)\) \{/);
+    assert.doesNotMatch(body, /charName === "Weybot"/);
+    assert.match(body, /await setCostumeAndExpression\("Weybot", silhouette, expression, \{ onCurrentCard: true \}\)/);
+    // (Kinsbane Manor is left out of that test on purpose: its Ghost stands in for Aiko.)
+});
+
+test('on a phone, open-world cards clear a side character that a chat reload put back, like regular cards do', () => {
+    // Reported 2026-12-16 (Mirror Weyland on mobile): Jenn, restored from CostmSaveSide when the chat reloaded, stayed on
+    // the right through every later reply, because phones skip the side-character pick and nothing else cleared her.
+    const body = source.slice(source.indexOf('async function OpenWorldCostumes'), source.indexOf('async function GroupCostumes'));
+    assert.match(body, /\} else if \(isMobile\(\) && clearSideCharacter\(\)\) \{/);
+    const regular = source.slice(source.indexOf('async function SideCharacters'), source.indexOf('async function SideCharacters') + 400);
+    assert.match(regular, /if \(isMobile\(\) && clearSideCharacter\(\)\) \{/);
+});

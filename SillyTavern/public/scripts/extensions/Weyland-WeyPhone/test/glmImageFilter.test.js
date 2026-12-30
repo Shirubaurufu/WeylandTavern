@@ -106,6 +106,8 @@ function mainSender(initialModel, finalModel, messages, stream = false) {
         event_types: { CHAT_COMPLETION_SETTINGS_READY: 'ready' },
         eventSource: { emit: async (_event, data) => { data.model = finalModel; } },
         getRequestHeaders: () => ({}),
+        // Weyland's Claude cache-breakpoint helpers (openai.js, outside the cut-out function); not under test here.
+        weylandStableEndFor: () => null, weylandSetCacheBreakpoint: () => {},
         fetch: async (_url, options) => { sent = JSON.parse(options.body); throw captureStop; },
     };
     vm.createContext(context);

@@ -23,12 +23,12 @@ test('Default shows no character art; a chosen narrator shows theirs', () => {
     const none = narratorPickerHtml({ options: NARRATOR_OPTIONS, selected: 'Default' });
     assert.match(none, /No<br>persona/);
     // portraits live inside the slats of the three art narrators; the Default plate itself has no landscape
-    assert.doesNotMatch(plateOf(none), /landscape\.webp/);
+    assert.doesNotMatch(plateOf(none), /landscape\.avif/);
     assert.ok(pressed(none, 'Default'));
 
     const salem = narratorPickerHtml({ options: NARRATOR_OPTIONS, selected: 'Salem' });
     assert.ok(pressed(salem, 'Salem') && !pressed(salem, 'Default'));
-    assert.match(plateOf(salem), /salem-landscape\.webp/);
+    assert.match(plateOf(salem), /salem-landscape\.avif/);
     assert.match(salem, /Harsh, cynical and ready to do the wrong thing\./);
 });
 

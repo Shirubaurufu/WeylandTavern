@@ -2,7 +2,7 @@
 
 import { PAWXAI_MAX_PROMPTS, PAWXAI_PALETTES, PAWXAI_SUFFIX_PRESETS, groupSavedPawXaiPrompts, pawXaiSuffixEnabled } from '../../pawxai.js';
 import { ASSET_BASE_URL } from '../../assetPaths.js';
-import { MODEL_DEFAULTS, modelQuickfills, modelSelect, fallbackModelSelect } from './settings.js';
+import { MODEL_DEFAULTS, modelQuickfills, modelSelect, fallbackModelSelect, naraOverrideMarkup } from './settings.js';
 
 function escapeHtml(value) {
     return String(value ?? '')
@@ -117,6 +117,7 @@ function renderSettings(settings, currentLiveModel) {
         </a>
         <div class="wp-settings-section">
             <div class="wp-settings-section-title">Generation</div>
+            ${naraOverrideMarkup('pawxai', `
             <label class="wp-settings-field wp-settings-field-column"><span>Default model <small>(blank = current chat model)</small></span>
                 <div class="wp-settings-inline"><input id="wp-pawxai-model" type="text" placeholder="${escapeHtml(currentLiveModel || 'model id')}" value="${escapeHtml(settings.modelOverride)}" /><button type="button" class="wp-btn-sm wp-settings-use-current-model" data-input-id="wp-pawxai-model">Use current</button></div>
                 ${modelSelect('wp-pawxai-model', settings.modelOverride ?? '', MODEL_DEFAULTS.pawxai.primary)}
@@ -124,6 +125,7 @@ function renderSettings(settings, currentLiveModel) {
                 <span class="wp-settings-sublabel">Fallback if that model fails</span>
                 ${fallbackModelSelect('wp-pawxai-fallback', settings.fallbackModel, MODEL_DEFAULTS.pawxai.backup)}
             </label>
+            `)}
             <label class="wp-settings-field"><span>Prompts per set <small>(max ${PAWXAI_MAX_PROMPTS})</small></span><input id="wp-pawxai-count" type="number" min="1" max="${PAWXAI_MAX_PROMPTS}" value="${settings.promptCount}" /></label>
             <label class="wp-settings-field"><span>Focus</span><select id="wp-pawxai-focus">
                 ${option('balanced', 'Balanced', settings.focus)}${option('character', 'Character', settings.focus)}${option('environment', 'Environment', settings.focus)}${option('action', 'Action', settings.focus)}${option('cinematic', 'Cinematic', settings.focus)}
@@ -175,7 +177,7 @@ export function renderPawXaiScreen(container, { settings, activeTab = 'generate'
             : renderGenerate(settings, source, generating, generationAllowance, formatCooldown);
     // Help sits in the masthead because the phone's shared app bar is hidden for PawXai.
     container.innerHTML = `<div class="wp-pawxai">
-        <header class="wp-pawxai-masthead"><span class="wp-pawxai-logo"><img src="${ASSET_BASE_URL}/weyphone_pawxai.webp" alt="" /></span><div><strong>PawXai</strong><small>Scene to SDXL prompt studio</small></div><button type="button" class="wp-inline-help wp-pawxai-help" data-app-key="pawxai" title="What is this?" aria-label="What is this?"><i class="fa-solid fa-circle-question"></i></button></header>
+        <header class="wp-pawxai-masthead"><span class="wp-pawxai-logo"><img src="${ASSET_BASE_URL}/weyphone_pawxai.avif" alt="" /></span><div><strong>PawXai</strong><small>Scene to SDXL prompt studio</small></div><button type="button" class="wp-inline-help wp-pawxai-help" data-app-key="pawxai" title="What is this?" aria-label="What is this?"><i class="fa-solid fa-circle-question"></i></button></header>
         ${tabs(activeTab, savedCount)}
         <div class="wp-pawxai-content">${content}</div>
     </div>`;

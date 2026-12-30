@@ -127,7 +127,7 @@ export function assemblePromptLayers(base, beta, {
     if (sceneSheet) {
         // No feedback means no RECOGNITION box. Keep the existing Beta conditional edits,
         // including the route reminder for an active shift. Box 6 is always built whole: with
-        // Gemini Bypass on, its explicit warm-up is cut at SEND time for every model except Claude
+        // Gemini Bypass on, its explicit warm-up is cut at SEND time for Gemini models only
         // (applyGeminiBypassForModel in promptModifiers.js), because only then is the model known.
         let body = shiftItem ? sheet.body : sheet.body
             .replace(/RECOGNITION \[0\/6\][\s\S]*?(?=SPARK \[1\/6\])/, '')

@@ -397,7 +397,7 @@ body:not(.altFont) .tip-warn{
 #tipBody::-webkit-scrollbar-thumb:hover{background:rgba(140,122,77,.8)}
 /* Tooltip "Room ###" title — always Rajdhani, matching the room-number labels on the map (NOT affected by the font toggle). */
 .trn{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;color:var(--gold);letter-spacing:.5px}
-/* Room note under the resident cards: "Single room" or "Roommate: TBA". Quiet on purpose, it
+/* Room note under the resident cards: "Single room" or "No established roommate.". Quiet on purpose, it
    answers "where's the roommate?" without competing with the cards. */
 .tip-note{
   font-family:'Open Sans',sans-serif;font-size:11px;line-height:1.45;color:var(--mut);
@@ -819,10 +819,10 @@ body.embed-weyphone .dsearch input{height:36px;font-size:13px}
 <body>
 <header>
   <img class="logo" src="https://cast.weybooru.com/images/icons/weyland-logo.png" alt="Weyland"/>
-  <!-- "Residence Directory" is the title and the building rides in the subtitle: led by
+  <!-- "Residence Hall Directory" is the title and the building rides in the subtitle: led by
        "Sterling Hall", new players read the app as one dorm's page, not a campus directory.
        #bldgName is still the element setCommunity/setBuilding rewrite. -->
-  <a class="headline" href=""><span>Residence Directory</span><span class="sub">Weyland University · <span id="bldgName">Sterling Hall</span></span></a>
+  <a class="headline" href=""><span>Residence Hall Directory</span><span class="sub">Weyland University · <span id="bldgName">Sterling Hall</span></span></a>
   <div class="hctrls">
     <div class="ftabs" id="ftabs">
       <button class="ftab" data-floor="1">F1</button>
@@ -931,6 +931,13 @@ const REGISTRAR_OWNER_SEARCH = name => `https://registrar.weybooru.com/?filter=o
 // Bed count per dorm room. Sterling and O'See rooms are 2-person — anything
 // above this is an over-capacity warning.
 const ROOM_CAPACITY = 2;
+// Sterling Hall belongs to the official cast (Lucky, 2026-12-18: community characters have O'See to themselves), so in
+// Sterling only cast and reserved residents count toward the beds. A community character listed there never turns a
+// room red or raises the over-capacity warning. In O'See everyone counts.
+function bedsTaken(res){
+  if(currentBldg !== 'sterling') return res.length;
+  return res.filter(p => p.source !== 'community').length;
+}
 // Used both for the page header logo and as the fallback portrait for community
 // characters who haven't uploaded one.
 const WEYLAND_LOGO = 'https://cast.weybooru.com/images/icons/weyland-logo.png';
@@ -1044,25 +1051,34 @@ function parseFirstName(name){
 
 // Homes that differ from the cast site until it is updated, by full cast name. Jenn moves in with
 // Lucy after the first day of classes (Lucky, 2026-10-09); data.json still lists her starting room
-// (276, Kris's). Eve and Rosa's assignments follow the Weyland lorebook (entries 62 and 82).
+// (276, Kris's). Eve and Rosa's assignments follow the Weyland lorebook (entries 62 and 82). Sofya lives alone in 313 (her full bot, subbot and
+// the roster all say so; the cast site has 305).
 // Delete an entry once the cast site agrees. Dorm Layouts
 // (public/scripts/dorm-directory-data.js, HOME_OVERRIDES) keeps the same list.
 const HOME_OVERRIDES = {
   'Jenn Morrison': 'Sterling Hall, Room 268',
   'Eve Faulkner': 'Sterling Hall, Room 317',
   'Rosa Faulkner': 'Sterling Hall, Room 315',
+  'Sofya Vasylenko': 'Sterling Hall, Room 313',
+  // Rivet has no home on the cast site; the WeyTav lorebook and the roommate registry both put her in 270
+  // (Lucky, 2026-12-18). She shares the bathroom with Lucy and Jenn in 268.
+  'Rivet': 'Sterling Hall, Room 270',
 };
 
-// Rooms known to have no roommate, beyond the ones that are single by design (every RA ½ room,
-// and x83 / x18, which the layout draws with a private bath). From Lucky, 2026-10-09: Briar 309,
-// Cairo 275, Kris 276, Rivera 282, Yue-Lin 288, Eve 317, Tawny 303 (Sam 277½ and Willow 383 are
-// covered by the design rule). A one-resident room NOT on this list gets "Roommate: TBA" instead.
-// Cast characters live in Sterling only, so this only applies there.
-const KNOWN_SINGLE_ROOMS = new Set(['309', '275', '276', '282', '288', '317', '303']);
-function isSingleRoom(id){
-  if(currentBldg !== 'sterling') return false;
-  const s = String(id);
-  return KNOWN_SINGLE_ROOMS.has(s) || s.endsWith('½') || /^\d(83|18)$/.test(s);
+// Rooms held for characters who aren't on the cast site yet (Lucky, 2026-12-18). They show as "Reserved" cards with no
+// profile or image links. Delete an entry once the character has a cast page and a home there.
+const RESERVED_ROOMS = {
+  '307': ['Jade'],
+  '277': ['Chaska', 'Chloe'],
+  '278': ['Marnie'],
+};
+
+// Cast characters who really live alone (Lucky, 2026-12-18), by first name. Their room says "Single room / No roommate";
+// any other lone resident says "No established roommate." (the old note promised a roommate
+// that may never be written). Cast characters live in Sterling only, and community characters never match.
+const SINGLE_RESIDENTS = new Set(['Willow', 'Briar', 'Sam', 'Kris', 'Bianca', 'Eve', 'Yue-Lin']);
+function livesAlone(p){
+  return p.source === 'cast' && SINGLE_RESIDENTS.has(p.firstName);
 }
 
 async function loadCastData(){
@@ -1094,6 +1110,12 @@ async function loadCastData(){
       firstName:(c.name||key).split(/[\s(]/)[0],
       tags: parseTags(c.tag)   // cast uses singular `tag`, comma-separated string
     });
+  }
+  for(const [room, names] of Object.entries(RESERVED_ROOMS)){
+    if(!R_CAST[room]) R_CAST[room] = [];
+    for(const name of names){
+      R_CAST[room].push({ source:'reserved', key:name, name, summary:'', image:'', gender:'', species:'', age:'', firstName:name, tags:[] });
+    }
   }
   LOADED = true;
 }
@@ -1310,7 +1332,8 @@ function buildR(){
   // same order so both render sites stay consistent.
   for(const id in R){
     R[id] = dedupeRoom(R[id]).sort((a, b) => {
-      const aCast = a.source === 'cast', bCast = b.source === 'cast';
+      // Reserved rooms belong to official characters, so they rank with the cast.
+      const aCast = a.source === 'cast' || a.source === 'reserved', bCast = b.source === 'cast' || b.source === 'reserved';
       if(aCast !== bCast) return aCast ? -1 : 1;
       return String(a.firstName||'').toLowerCase()
         .localeCompare(String(b.firstName||'').toLowerCase());
@@ -1693,11 +1716,11 @@ function layout(floor){
 // Room states the SVG cares about:
 //   • 'e' — empty
 //   • 'o' — occupied within capacity
-//   • 'w' — over capacity (more residents than ROOM_CAPACITY); rendered red.
+//   • 'w' — over capacity (more residents than ROOM_CAPACITY, see bedsTaken); rendered red.
 function status(id){
   const res = R[id];
   if(!res || !res.length) return 'e';
-  if(res.length > ROOM_CAPACITY) return 'w';
+  if(bedsTaken(res) > ROOM_CAPACITY) return 'w';
   return 'o';
 }
 
@@ -1827,15 +1850,15 @@ function fillTip(id){
   if(!res.length) return false;
   document.getElementById('tipRN').innerHTML = 'Room ' + esc(id)
     + (isUserRoom(id) ? '<span class="you-badge" title="New players start in this room">Your default room</span>' : '');
-  // A lone resident is either in a known single, or their roommate just hasn't been written yet.
+  // A lone resident either lives alone on purpose (SINGLE_RESIDENTS) or has no roommate written yet.
   // Two or more residents need no note: the cards already say who shares the room.
   const note = document.getElementById('tipNote');
   if(res.length === 1){
-    const single = isSingleRoom(id);
-    note.className = 'tip-note ' + (single ? 'is-single' : 'is-tba');
+    const single = livesAlone(res[0]);
+    note.className = 'tip-note ' + (single ? 'is-single' : 'is-open');
     note.innerHTML = single
       ? '<b>Single room</b> <span>No roommate.</span>'
-      : '<b>Roommate: TBA</b> <span>They likely have a roommate, but they aren\'t named yet.</span>';
+      : '<span>No established roommate.</span>';
     note.hidden = false;
   } else {
     note.hidden = true;
@@ -1845,8 +1868,8 @@ function fillTip(id){
   // list. Sterling/O'See rooms are 2-bed; anything more means players have
   // double-booked a room in the registrar.
   const warn = document.getElementById('tipWarn');
-  if(res.length > ROOM_CAPACITY){
-    warn.textContent = `⚠ Over capacity — ${res.length} listed in a ${ROOM_CAPACITY}-bed room`;
+  if(bedsTaken(res) > ROOM_CAPACITY){
+    warn.textContent = `⚠ Over capacity — ${bedsTaken(res)} listed in a ${ROOM_CAPACITY}-bed room`;
     warn.hidden = false;
   } else {
     warn.hidden = true;
@@ -1861,6 +1884,13 @@ function fillTip(id){
     const c = document.createElement('div');
     c.className = 'rc';
     const isComm = p.source === 'community';
+    if(p.source === 'reserved'){
+      c.classList.add('is-reserved');
+      c.innerHTML = `<div class="rfb">${esc((p.name || '?')[0])}</div>`
+        + `<div class="ri"><div class="rn2"><span class="nm">${esc(p.name)}</span></div><div class="rd">Reserved</div></div>`;
+      body.appendChild(c);
+      return;
+    }
 
     // Portrait source:
     //   • Cast → cast portrait endpoint by name; fall back to a Mynerve initial

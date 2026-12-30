@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 
-import { buildProseMatcher, findProseMentions } from '../../registrar-expressions/prose-names.js';
+import { buildProseMatcher, findProseMentions, withoutMirrorPrefix } from '../../registrar-expressions/prose-names.js';
 import { CHARACTER_ALIASES, CHARACTERS_WITH_EXPRESSIONS } from '../../quick-reply-ext/src/expressionCharacters.js';
 
 // "bob" stands in for a player's imported Registrar character; the rest are real cast names.
@@ -101,11 +101,28 @@ test('the real cast list builds a working matcher', () => {
 
 test('index.js reads tagged speakers first, then prose, and never lets prose break the tags', async () => {
     const source = await readFile(new URL('../../registrar-expressions/index.js', import.meta.url), 'utf8');
-    assert.match(source, /import \{ buildProseMatcher, findProseMentions \} from '\.\/prose-names\.js'/);
+    assert.match(source, /import \{ buildProseMatcher, findProseMentions, withoutMirrorPrefix \} from '\.\/prose-names\.js'/);
     assert.match(source, /const speakers = await getSpeakerNames\(\)/);
     const body = source.slice(source.indexOf('async function getSpeakerNames'), source.indexOf('async function getProseMatcher'));
     assert.ok(body.indexOf('pushUnique(name);') < body.indexOf('getProseMentions(latestAssistant.mes)'), 'tagged speakers are pushed before prose names');
     assert.match(source, /Never let name-spotting in prose cost the tagged speakers/);
     // A tagged speaker keeps the tag's snippet; only an untagged name falls through to prose.
     assert.match(source, /if \(last >= 0\) \{[\s\S]*?\} else \{[\s\S]*?getProseMentions\(mes\)\)\.get\(name\)/);
+});
+
+test('Mirror Weyland tags name the mirror-world self, drawn with the regular sprites', () => {
+    assert.equal(withoutMirrorPrefix('Mirror Summer'), 'Summer');
+    assert.equal(withoutMirrorPrefix('mirror  Yue-Lin'), 'Yue-Lin');
+    assert.equal(withoutMirrorPrefix('Summer'), 'Summer');
+    // The card itself stays whole, so the exclusion list still drops it instead of looking up "Weyland".
+    assert.equal(withoutMirrorPrefix('Mirror Weyland'), 'Mirror Weyland');
+    assert.equal(withoutMirrorPrefix(' Mirrorball '), 'Mirrorball');
+});
+
+test('index.js strips "Mirror" from tags both when listing speakers and when reading their lines', async () => {
+    const source = await readFile(new URL('../../registrar-expressions/index.js', import.meta.url), 'utf8');
+    assert.match(source, /name = resolveAlias\(withoutMirrorPrefix\(name\)\);/);
+    assert.match(source, /nameTag = resolveAlias\(withoutMirrorPrefix\(nameTag\)\);/);
+    // The left slot counts as free while it shows the silhouette, whichever open-world card put it there.
+    assert.match(source, /let leftIsSilhouette = left\.name === 'weybot';/);
 });

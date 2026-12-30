@@ -6,7 +6,8 @@ import { resolveMasterPrompt, resolvePostHistoryInstructions, resolveCharacterPe
 import { buildPhoneWorldInfoScanHistory, findLorebookCharacterEntry, resolveLorebookContactProfile, resolveWorldInfoTethered, resolveWorldInfoUntethered } from './lib/worldInfo.js';
 import { createConversation, getConversation, appendMessage, editMessage, deleteMessage, deleteMessages, deleteConversation, getAllConversationSummaries, genTimestamp, discardTrailingReply, createMemory, editMemory, deleteMemory, setMemoryPinned, getPinnedMemories, setMemorySettings, countExchangesSince, getMemoryWindow, getLastGeneratedMemory, setTetheredSettings, setContactHistorySettings, findOrCreateDedicatedAppConversation, getThreadsFor, pruneOrphanedChatBuckets } from './lib/storage.js';
 import { narratorSettingsSync } from '../../../script.js';
-import { buildSystemPrompt, buildTextingSystemPrompt, buildGroupSystemPrompt, buildMessages, resolveProfileId, resolvePhoneProfileId, phoneSendRequest, resolveModelOverride, sendMessage, sendMessageWithFallback, reconstructHistoryAsPhoneFormat, resolveStoredMessageTime, applyMacroSubstitution, joinNonEmptySections, extractResponseText } from './lib/generation.js';
+import { keepBetaOrder, promptOrderForCard, readPromptOrder } from './lib/promptOrder.js';
+import { buildSystemPrompt, buildTextingSystemPrompt, buildGroupSystemPrompt, buildMessages, resolveProfileId, resolvePhoneProfileId, phoneSendRequest, resolveTaskOverride, resolveModelOverride, sendMessage, sendMessageWithFallback, reconstructHistoryAsPhoneFormat, resolveStoredMessageTime, applyMacroSubstitution, joinNonEmptySections, extractResponseText } from './lib/generation.js';
 import { createPanelMarkup, renderHousingScreen, renderMessagesScreen, renderContactsScreen, filterNewMessageContacts, renderGroupComposeScreen, renderConversationScreen, renderThreadDetailsScreen, renderMessages, renderPanelAvatar, setRegenerateMenuItemsEnabled, renderMemoryScreen, populateConnectionProfileOptions, setRoleplayModePickerState, renderPhoneAppScreen, renderTwitterFollowingScreen, renderTwitterProfileScreen, renderTwitterFeedScreen, renderSavedPostsScreen } from './lib/panel.js';
 import { formatRelativeTime, formatClockTime } from './lib/formatTime.js';
 import { closeMessageTimeEditor, initMessageTimeGestures, showMessageTimeEditor } from './lib/ui/messageTimeEditor.js';
@@ -41,7 +42,8 @@ import { renderLockScreen } from './lib/ui/lockScreen.js';
 import { renderShade } from './lib/ui/shade.js';
 import { renderHomeScreen, setHomeFolderOpen } from './lib/ui/homeScreen.js';
 import { renderWeyStoreScreen } from './lib/ui/apps/weystore.js';
-import { applyLoadout, buildStoreModel, createHomeFolder, homeLayout, isAppInstalled, markAppSeen, membershipName, moveHomeApp, moveHomeFolder, removeEmptyHomeFolder, renameHomeFolder, setAppInstalled } from './lib/weystore.js';
+import { applyLoadout, buildStoreModel, countStoreVisit, createHomeFolder, homeLayout, isAppInstalled, markAppSeen, membershipName, moveHomeApp, moveHomeFolder, removeEmptyHomeFolder, renameHomeFolder, setAppInstalled, storeNewsLeft } from './lib/weystore.js';
+import { storeListing } from './lib/weystoreCatalog.js';
 import { getCastEntries, searchCast } from './lib/castDirectory.js';
 import { renderContactsAppScreen, renderContactDetailScreen } from './lib/ui/apps/contacts.js';
 import { initialState as calcInitialState, reduceKeypress } from './lib/calculatorEngine.js';
@@ -49,7 +51,7 @@ import { renderCalculatorScreen, renderCalculatorSettingsScreen, updateCalculato
 import { createNote, getNotes, getNote, updateNote, deleteNote } from './lib/notesStorage.js';
 import { renderNotesScreen, renderNoteEditorScreen } from './lib/ui/apps/notes.js';
 import { createHostedRegistrar } from './lib/registrar.js';
-import { renderAppNamesScreen, renderCharacterWallpapersScreen, renderFolderWallpapersScreen, renderSettingsScreen, WALLPAPER_PRESETS } from './lib/ui/apps/settings.js';
+import { markNaraUndone, renderAppNamesScreen, renderCharacterWallpapersScreen, renderFolderWallpapersScreen, renderSettingsScreen, WALLPAPER_PRESETS } from './lib/ui/apps/settings.js';
 import { renderTextingSettingsScreen } from './lib/ui/apps/textingSettings.js';
 import { renderCommunityBooksScreen, renderCommunityPickScreen, renderCommunityDeleteScreen } from './lib/ui/apps/communityContacts.js';
 import { scanBookForCandidates, addCommunityContacts, getCommunityContacts, deleteCommunityContacts, communityLorebookNames, communityContactDirectoryEntry, communityPickableBookNames } from './lib/communityLorebook.js';
@@ -92,8 +94,9 @@ import { findRegistrarBookNames, loadRegistrarLorebooks, registrarRosterEntry, s
 import { toggleSaved, unsave, getSaved, savedIdSet } from './lib/savedPosts.js';
 import { applyMienExpression, firstOpenFace, loadMienGallery, lockBonusFaces, lockedMienExpression, moveLockedMienExpression, resolveMienCharacter, sameFaceIn, selectMienOutfit, setLockedMienExpression } from './lib/mien.js';
 import { renderMienScreen } from './lib/ui/apps/mien.js';
+import { SPRITE_ART_EVENT, announceSpriteArtChange, emptyLegacyArtState, fetchLegacyArtState, legacyArtView, legacyCredit, listenForOtherTabs, saveLegacyArtState } from './lib/legacyArt.js';
 import { NARRATIVE_HELP, renderNarrativeSettingsScreen } from './lib/ui/apps/narrativeSettings.js';
-import { cleanCustomFeedback, cleanCustomName, customShiftExample, DOSE_OPTIONS, OOC_MODE_VARIABLE, extractClothingDirective, extractHardModeDirective, extractHardModeOffDirective, extractLanguageDirective, extractNarratorPrompt, extractPovDirective, FOCUS_OPTIONS, NARRATOR_OPTIONS, POV_OPTIONS, PROMPT_OPTIONS, readCustomPreset, readNarrativeSnapshot, SHIFT_OPTIONS } from './lib/narrativeSettings.js';
+import { cleanCustomFeedback, cleanCustomName, customShiftExample, DOSE_OPTIONS, OOC_MODE_VARIABLE, SMART_INTIMACY_VARIABLE, extractClothingDirective, extractHardModeDirective, extractHardModeOffDirective, extractLanguageDirective, extractNarratorPrompt, extractPovDirective, FOCUS_OPTIONS, NARRATOR_OPTIONS, POV_OPTIONS, PROMPT_OPTIONS, readCustomPreset, readNarrativeSnapshot, SHIFT_OPTIONS } from './lib/narrativeSettings.js';
 import { renderCustomShiftScreen } from './lib/ui/apps/customShift.js';
 import { renderGeminiFilterGuide } from './lib/ui/apps/geminiFilterGuide.js';
 import { renderErrorHelpScreen, updateErrorHelpSearch } from './lib/ui/apps/errorHelp.js';
@@ -129,6 +132,9 @@ let currentExternalAppKey = null; // key supplied through window.weyPhoneExterna
 // offsets put the player back where they were when they return from an app page.
 let weystoreView = { tab: 'browse', detailKey: null, folderId: null, busyKey: null, snack: null, entering: false };
 const weystoreScroll = { browse: 0, phone: 0 };
+// Whether the NEW ribbons show during this visit to the store (STORE_NEWS in lib/weystoreCatalog.js).
+let weystoreNews = false;
+let weystoreVisit = null;
 let weystoreInstallTimer = null;
 let weystoreSnackTimer = null;
 // Must match the fill animation on .wp-ws-cta-busy in lib/ui/apps/weystore.css.
@@ -305,6 +311,10 @@ let mienError = '';
 let mienAppliedLabel = '';
 let mienLoadToken = 0;
 let mienFullscreen = false;
+let mienSettingsOpen = false;
+// Legacy art switch (lib/legacyArt.js): the server's answer, and the side being switched to while the request runs.
+let mienArt = emptyLegacyArtState();
+let mienArtPending = '';
 let tetherPromptKeys = new Set();
 const phoneAppGeneratingIds = new Set(); // tracks which app keys currently have a generation in flight
 // Per-profile drill-down generations only (the unified sync has its own 4096 budget).
@@ -832,6 +842,7 @@ async function resolveWorldInfo(context, history, additionalBookNames = [], char
         additionalBookNames,
         characterNames,
         characterContext,
+        isEntryOff: entry => globalThis.weylandLibrary?.isEntryOff?.(entry) === true,
     });
 }
 
@@ -1172,6 +1183,7 @@ async function runFlavorAppGeneration({ trackingSet, trackingKey, rerender, buil
         const flavorModel = resolveModelOverride({
             settingsModel: settings.modelOverride,
             liveModel: context.getChatCompletionModel?.(),
+            task: 'phone',
         });
         allowance = currentGenerationAllowance(context, settings);
         if (!allowance.allowed) {
@@ -1179,7 +1191,7 @@ async function runFlavorAppGeneration({ trackingSet, trackingKey, rerender, buil
             return;
         }
         const result = await sendMessageWithFallback({
-            sendRequest: (id, msgs, model) => phoneSendRequest(context, id, msgs, maxTokens, undefined, model ? { model } : undefined),
+            sendRequest: (id, msgs, model) => phoneSendRequest(context, id, msgs, maxTokens, undefined, resolveTaskOverride('phone', model)),
             profileId,
             messages,
             model: flavorModel,
@@ -1626,9 +1638,9 @@ async function generateGroupReply(conversationId, conversation, context, setting
         const history = conversation.messages.slice(0, -1).map(message => ({ role: message.role, content: wire(message) }));
         const messages = buildMessages({ systemPromptText: substituted, history, userMessage: wire(conversation.messages.at(-1)), historyMaxTokens: PHONE_THREAD_MAX_TOKENS });
         const profileId = resolvePhoneProfileId(context, settings.connectionProfileId);
-        const modelOverride = resolveModelOverride({ settingsModel: settings.textingModelOverride, liveModel: context.getChatCompletionModel?.() });
+        const modelOverride = resolveModelOverride({ settingsModel: settings.textingModelOverride, liveModel: context.getChatCompletionModel?.(), task: 'phone' });
         const result = await sendMessageWithFallback({
-            sendRequest: (id, requestMessages, model) => phoneSendRequest(context, id, requestMessages, DEFAULT_MAX_TOKENS, undefined, model ? { model } : undefined),
+            sendRequest: (id, requestMessages, model) => phoneSendRequest(context, id, requestMessages, DEFAULT_MAX_TOKENS, undefined, resolveTaskOverride('phone', model)),
             profileId,
             messages,
             model: modelOverride,
@@ -1787,16 +1799,16 @@ async function generateReply(conversationId, conversation, context, settings) {
 
         const profileId = resolvePhoneProfileId(context, settings.connectionProfileId);
         // Model precedence (see resolveModelOverride): the user's explicit Settings-app model
-        // (Gemini 3.8 Flash on a fresh install)
+        // (GLM 5 Thinking on a fresh install)
         // beats the live main-chat model, which beats the profile's stale snapshot. Kressa is
         // the exception: her dedicated assistant app runs on its OWN setting
         // (settings.kressaModel); an explicit blank follows the live main-chat model.
         const liveModel = context.getChatCompletionModel?.();
         const modelOverride = isKressa
-            ? resolveModelOverride({ settingsModel: settings.kressaModel, liveModel })
-            : resolveModelOverride({ settingsModel: settings.textingModelOverride, liveModel });
+            ? resolveModelOverride({ settingsModel: settings.kressaModel, liveModel, task: 'phone' })
+            : resolveModelOverride({ settingsModel: settings.textingModelOverride, liveModel, task: 'phone' });
         const result = await sendMessageWithFallback({
-            sendRequest: (id, msgs, model) => phoneSendRequest(context, id, msgs, DEFAULT_MAX_TOKENS, undefined, model ? { model } : undefined),
+            sendRequest: (id, msgs, model) => phoneSendRequest(context, id, msgs, DEFAULT_MAX_TOKENS, undefined, resolveTaskOverride('phone', model)),
             profileId,
             messages,
             model: modelOverride,
@@ -2248,7 +2260,7 @@ function renderWeyStoreNow({ scrollTo = null, entering = false } = {}) {
     const draft = nameBox && document.activeElement === nameBox
         ? { folderId: weystoreView.folderId, value: nameBox.value, start: nameBox.selectionStart, end: nameBox.selectionEnd }
         : null;
-    renderWeyStoreScreen(body, model, { ...weystoreView, entering });
+    renderWeyStoreScreen(body, model, { ...weystoreView, news: weystoreNews, entering });
     body.scrollTop = scrollTo ?? keep;
     if (draft && draft.folderId === weystoreView.folderId) {
         const box = body.querySelector('.wp-ws-folder-name');
@@ -2819,6 +2831,7 @@ async function runPawXaiGeneration() {
     const model = resolveModelOverride({
         settingsModel: settings.pawxai.modelOverride,
         liveModel: context.getChatCompletionModel?.() ?? '',
+        task: 'pawxai',
     });
 
     pawxaiGenerating = true;
@@ -2836,7 +2849,7 @@ async function runPawXaiGeneration() {
                     requestMessages,
                     DEFAULT_PAWXAI_MAX_TOKENS,
                     undefined,
-                    requestModel ? { model: requestModel } : {},
+                    resolveTaskOverride('pawxai', requestModel),
                 ),
                 profileId,
                 messages,
@@ -3379,6 +3392,7 @@ async function runUnderstudyRewrite({ auto = false } = {}) {
     const primaryModel = resolveModelOverride({
         settingsModel: config.modelOverride,
         liveModel: context.getChatCompletionModel?.() ?? '',
+        task: 'copycat',
     });
 
     resetUnderstudyForNewTarget(targetKey, target.index, target.body);
@@ -3399,7 +3413,7 @@ async function runUnderstudyRewrite({ auto = false } = {}) {
             // sendRequest merges this over its defaults and hands the signal to the fetch, so
             // Cancel really stops the request instead of just hiding it.
             { signal: abort.signal },
-            model ? { model } : {},
+            resolveTaskOverride('copycat', model),
         ),
         profileId,
         messages,
@@ -3600,6 +3614,7 @@ async function appendUnderstudyTakeAsSwipe(body, index, expectedKey = '') {
     extra.weyland_understudy_model = understudyDraftModel || resolveModelOverride({
         settingsModel: settings.understudy.modelOverride,
         liveModel: context.getChatCompletionModel?.() ?? '',
+        task: 'copycat',
     });
 
     message.swipes.push(rebuilt);
@@ -3835,11 +3850,74 @@ function renderMienScreenNow() {
         error: mienError,
         appliedLabel: mienAppliedLabel,
         fullscreen: mienFullscreen,
+        settingsOpen: mienSettingsOpen,
+        columns: settings.mienColumns,
         lockedLabel: lockedMienExpression(settings, currentMienGallery?.character?.name)?.label ?? '',
         wardrobe: mienWardrobe(),
         nsfwHidden: !isNsfwEnabled(),
+        art: {
+            ...legacyArtView(mienArt, currentMienGallery),
+            busy: Boolean(mienArtPending),
+            pending: mienArtPending,
+            credit: legacyCredit(mienArt, currentMienGallery?.folderName),
+        },
     });
 }
+
+/**
+ * Mien's Legacy art switch: one switch for every character's portraits. The server swaps the sprite lists
+ * (src/weyland-legacy-art.js); here we flip it, tell the portrait extensions to drop their kept lists and redraw, then
+ * re-read Mien's own gallery quietly so the faces change in place instead of flashing the loading screen.
+ */
+async function setMienArt(value) {
+    const legacy = value === 'legacy';
+    if (mienArtPending || legacy === mienArt.enabled) return;
+    mienArtPending = value;
+    if (currentView === 'mien') renderMienScreenNow();
+    let changed = false;
+    try {
+        mienArt = await saveLegacyArtState(legacy, getRequestHeaders());
+        changed = true;
+        announceSpriteArtChange();
+        wpToast('success', legacy
+            ? 'Legacy art is on for every character that has it.'
+            : 'Back to the current art for everyone.', 'Mien');
+    } catch (error) {
+        console.error('[WeyPhone] Mien: could not change the art style', error);
+        wpToast('error', 'Could not change the art style. Try again in a moment.', 'Mien');
+    } finally {
+        mienArtPending = '';
+    }
+    if (changed) await refreshMienGallery({ quiet: true });
+    else if (currentView === 'mien') renderMienScreenNow();
+}
+
+/** Reads the switch from the server (Mien opening, another tab flipping it). A failure just hides the switch. */
+async function loadMienArt() {
+    try {
+        mienArt = await fetchLegacyArtState();
+    } catch (error) {
+        console.warn('[WeyPhone] Mien: legacy art switch unavailable', error);
+        mienArt = emptyLegacyArtState();
+    }
+}
+
+// Another tab flipped the switch: its portraits are handled by the listeners in each extension (the channel re-raises
+// the event here); Mien just needs the new state and fresh faces if it's open.
+listenForOtherTabs(() => {
+    void loadMienArt().then(() => {
+        if (currentView === 'mien') void refreshMienGallery({ quiet: true });
+    });
+});
+
+// The Character Downloader installed, updated or removed the Legacy Art Pack in THIS tab (or flipped the switch after a
+// download): the switch may have to appear, vanish or change side. Mien's own flips carry no detail, so they don't loop.
+document.addEventListener(SPRITE_ART_EVENT, (event) => {
+    if (/** @type {CustomEvent} */ (event).detail?.source !== 'legacy-pack') return;
+    void loadMienArt().then(() => {
+        if (currentView === 'mien') void refreshMienGallery({ quiet: true });
+    });
+});
 
 /**
  * Mien's 18+ switch. Runs exactly what the Costumes & Backgrounds menu's "Hide/Show NSFW Images/Costumes" runs:
@@ -3997,13 +4075,18 @@ function createSelectedGroup() {
     showScreen('conversation');
 }
 
-async function refreshMienGallery() {
+// quiet: keep the gallery on screen while it re-reads (the Legacy art switch), and stay on the same mood afterwards.
+async function refreshMienGallery({ quiet = false } = {}) {
     const token = ++mienLoadToken;
     const context = SillyTavern.getContext();
-    mienLoading = true;
+    const keepLabel = quiet ? currentMienGallery?.expressions?.[currentMienIndex]?.label ?? '' : '';
+    quiet = quiet && Boolean(currentMienGallery);
+    mienLoading = !quiet;
     mienError = '';
     mienAppliedLabel = '';
-    if (currentView === 'mien') renderMienScreenNow();
+    if (currentView === 'mien' && !quiet) renderMienScreenNow();
+    // The art switch state rides along with every gallery load, so Mien never shows a stale switch.
+    const artLoad = quiet ? Promise.resolve() : loadMienArt();
     try {
         // Open on the outfit she has on (quick-reply-ext knows it); the portrait's own folder attribute can still
         // name the previous outfit for a moment after a change, which made Mien open on the wrong one.
@@ -4017,9 +4100,12 @@ async function refreshMienGallery() {
         let validLabels = null;
         try { validLabels = await (await import('../expressions/index.js')).getExpressionsList(); } catch { validLabels = null; }
         const gallery = await loadMienGallery(context, { outfitId, sets: outfits?.duo ? outfits.sets : null, validLabels });
+        await artLoad;
         if (token !== mienLoadToken) return;
         // Bonus outfits show only their neutral face without Paw Patrol Plus (lockBonusFaces in lib/mien.js).
         currentMienGallery = lockBonusFaces(gallery, isPlusOrAbove());
+        const sameMood = keepLabel ? currentMienGallery.expressions.findIndex(expression => expression.label === keepLabel) : -1;
+        if (sameMood >= 0) currentMienIndex = sameMood;
         currentMienIndex = Math.min(currentMienIndex, Math.max(0, currentMienGallery.expressions.length - 1));
         if (currentMienGallery.expressions[currentMienIndex]?.plusLocked) currentMienIndex = firstOpenFace(currentMienGallery.expressions);
     } catch (error) {
@@ -4352,6 +4438,14 @@ function handleScreenBodyClick(event) {
         });
         return;
     }
+    // PromptOS masthead's NaraNet shortcut. NaraNet is a WeyStore download (defaultOff), so a phone
+    // without it gets its store page instead of a dead button.
+    if (event.target.closest('[data-open-naranet]')) {
+        const settings = getSettings(SillyTavern.getContext().extensionSettings);
+        if (externalApp('nara-network') && isAppInstalled(settings, 'nara-network')) openHomeApp('nara-network');
+        else openWeyStorePage('nara-network');
+        return;
+    }
     // In-app header controls that replaced the shared app bar's buttons for these apps.
     if (event.target.closest('[data-kressa-open-settings]')) {
         showScreen('kressa-settings');
@@ -4432,6 +4526,21 @@ function handleScreenBodyClick(event) {
         if (currentView === 'settings-app') showScreen('settings-app');
         return;
     }
+    const naraUndoBtn = event.target.closest('[data-wp-nara-undo]');
+    if (naraUndoBtn) {
+        const task = naraUndoBtn.dataset.wpNaraUndo;
+        if (task) {
+            markNaraUndone(task);
+            if (globalThis.naraNet?.clearTaskOverride) {
+                globalThis.naraNet.clearTaskOverride(task);
+            } else {
+                globalThis.naraNet?.setTask?.(task, 'app');
+            }
+            if (currentView === 'settings-app' || currentView === 'understudy-settings') showScreen(currentView);
+            else if (currentView === 'pawxai') renderPawXaiScreenNow();
+        }
+        return;
+    }
     const useCurrentModelBtn = event.target.closest('.wp-settings-use-current-model');
     if (useCurrentModelBtn) {
         const input = document.getElementById(useCurrentModelBtn.dataset.inputId);
@@ -4490,12 +4599,24 @@ function handleScreenBodyClick(event) {
         showScreen('calculator-settings');
         return;
     }
+    const mienSettings = event.target.closest('#wp-mien-settings');
+    if (mienSettings) {
+        mienSettingsOpen = !mienSettingsOpen;
+        mienSettings.setAttribute('aria-expanded', String(mienSettingsOpen));
+        document.getElementById('wp-mien-options').hidden = !mienSettingsOpen;
+        return;
+    }
     if (event.target.closest('#wp-mien-refresh, #wp-mien-retry')) {
         refreshMienGallery();
         return;
     }
     if (event.target.closest('#wp-mien-nsfw')) {
         void toggleMienNsfw();
+        return;
+    }
+    const mienArtOption = event.target.closest('.wp-mien-art-opt');
+    if (mienArtOption) {
+        void setMienArt(mienArtOption.dataset.mienArt);
         return;
     }
     if (event.target.closest('#wp-create-group-button')) {
@@ -5832,6 +5953,13 @@ function handleScreenBodyChange(event) {
     }
     if (handleWallpaperRangeInput(event.target)) return;
     if (handleTetherContextRangeInput(event.target)) return;
+    if (event.target.id === 'wp-mien-columns') {
+        const context = SillyTavern.getContext();
+        getSettings(context.extensionSettings).mienColumns = event.target.value;
+        document.querySelector('.wp-mien-strip').dataset.columns = event.target.value;
+        queueWeyPhoneSave(context);
+        return;
+    }
     if (event.target.id === 'wp-mien-outfit') {
         currentMienGallery = selectMienOutfit(currentMienGallery, event.target.value);
         currentMienIndex = firstOpenFace(currentMienGallery.expressions);
@@ -6864,6 +6992,7 @@ function narrativeSnapshot(context = SillyTavern.getContext()) {
         characterName: context.characters?.[context.characterId]?.name ?? '',
         greetingIndex: greeting && !greeting.mes?.includes('Tavern Tails') ? (greeting.swipe_id ?? 0) : null,
         schoolYearScript: String(globalThis.quickReplyApi?.getQrByLabel?.('Weyland', 'School Year')?.message ?? ''),
+        promptOrder: context.chatCompletionSettings ? readPromptOrder(context.chatCompletionSettings) : null,
     });
 }
 
@@ -6932,7 +7061,9 @@ function renderNarrativeScreenNow() {
         renderCustomShiftScreen(document.getElementById('wp-screen-body'), {
             presets: getSettings(context.extensionSettings).customShiftPresets,
             activeId: snapshot.customPreset?.id ?? null,
-            shiftIsCustom: snapshot.shift === 'Custom Preset',
+            // For NaraNet's roll, "in use" = the preset the Custom slot holds, whatever the regular shift is.
+            shiftIsCustom: snapshot.shift === 'Custom Preset' || Boolean(narrativeCustom.forRoll),
+            forRoll: Boolean(narrativeCustom.forRoll),
             editing: narrativeCustom.editing,
             deletePendingId: narrativeCustom.deletePendingId,
             example: customShiftExample(SHIFT_BODIES),
@@ -6992,8 +7123,14 @@ async function handleCustomPresetAction(action, value, { context, global, before
     if (action !== 'custom-delete') state.deletePendingId = null;
     const usingCustom = before.shift === 'Custom Preset' || before.dose?.shift === 'Custom Preset';
 
-    if (action === 'custom-back') {
+    // Opened from NaraNet's Course Correction table (forRoll): back and Use return there, and Use only picks the
+    // preset the Custom slot holds, without also making Custom the player's regular shift.
+    const backToRoll = () => {
         narrativeCustom = null;
+        document.dispatchEvent(new CustomEvent('weyphone:open-app', { detail: { key: state.returnApp || 'nara-network' } }));
+    };
+    if (action === 'custom-back') {
+        if (state.forRoll) backToRoll(); else narrativeCustom = null;
     } else if (action === 'custom-new') {
         state.editing = { name: '', text: '' };
     } else if (action === 'custom-edit') {
@@ -7029,6 +7166,13 @@ async function handleCustomPresetAction(action, value, { context, global, before
         const preset = presets.find(item => item.id === value);
         if (!preset) return;
         global.set('RoleplayShiftCustom', JSON.stringify({ id: preset.id, name: preset.name, text: preset.text }));
+        if (state.forRoll) {
+            // One Custom slot: if the regular shift or a dose is already Custom, it now sends this preset too.
+            if (usingCustom) await rebuildNarrativePrompts('XXX');
+            wpToast('success', `Custom rolls will use "${preset.name}".`);
+            backToRoll();
+            return;
+        }
         applyRegularShift(global, before, script, 'Custom Preset');
         await rebuildNarrativePrompts('XXX');
         narrativeCustom = null;
@@ -7159,6 +7303,9 @@ async function handleNarrativeAction(button) {
         } else if (action === 'toggle-add-year') {
             // Read at send time by lib/yearNudge.js, so there is no prompt to rebuild.
             global.set('AddYearToggle', before.addYear ? 'Disabled' : 'Enabled');
+        } else if (action === 'toggle-smart-intimacy') {
+            // Read at send time by quick-reply-ext/src/smartIntimacy.js, so there is no prompt to rebuild.
+            global.set(SMART_INTIMACY_VARIABLE, before.smartIntimacy ? 'Disabled' : 'Enabled');
         } else if (action === 'set-narrator-strength') {
             if (!['Low', 'High'].includes(value) || before.builtInPrompt || value === before.narratorStrength) return;
             narratorSettingsSync.markChanged('NarratorStrength');
@@ -7307,6 +7454,7 @@ function describeNarrativeChange(action, value, variable, before) {
         case 'toggle-gemini-bypass': return `Gemini Bypass ${onOff(before.geminiBypass)}`;
         case 'toggle-gemini-skip-analysis': return `Gemini Skip Analysis ${onOff(before.geminiSkipAnalysis)}`;
         case 'toggle-add-year': return `Add Year to RP ${onOff(before.addYear)}`;
+        case 'toggle-smart-intimacy': return `Smart Intimacy ${onOff(before.smartIntimacy)}`;
         case 'set-narrator-strength': return `narrator strength set to ${value}`;
         case 'set-global-narrator': return `narrator set to ${value}`;
         case 'set-local-narrator': return `this chat's narrator set to ${value}`;
@@ -7336,7 +7484,10 @@ function showScreen(view) {
     }
     currentView = view;
     if (view === 'narrative') void refreshNarratorScreen();
-    if (view !== 'mien') mienFullscreen = false;
+    if (view !== 'mien') {
+        mienFullscreen = false;
+        mienSettingsOpen = false;
+    }
     // Navigating anywhere (including re-entering the same conversation) exits select mode —
     // stale selections/half-finished bulk deletes shouldn't survive a screen change.
     selectMode = false;
@@ -7348,7 +7499,10 @@ function showScreen(view) {
     const screenBody = document.getElementById('wp-screen-body');
     // Mark real navigation for the CSS entrance; the mark is dropped right after the animation so
     // in-place re-renders (which replace the children) stay still.
-    const screenKey = `${view}|${view === 'phone-app' ? currentPhoneApp : ''}|${view === 'conversation' ? currentConversationId : ''}|${view === 'external-app' ? currentExternalAppKey : ''}`;
+    // Copycat's Pawpad / Instincts / Settings tabs are one app with its own tab bar, so switching tabs swaps the content
+    // in place instead of sliding the whole screen in from the right (Lucky, 2026-12-17). Both views share one key.
+    const screenView = view === 'understudy-settings' ? 'understudy' : view;
+    const screenKey = `${screenView}|${view === 'phone-app' ? currentPhoneApp : ''}|${view === 'conversation' ? currentConversationId : ''}|${view === 'external-app' ? currentExternalAppKey : ''}`;
     // Only the thread you are in can stay Linked. Every Linked thread is injected into the roleplay prompt,
     // so a thread left behind kept feeding it (Kressa saw both of two threads). Real navigation only, not
     // in-place re-renders, and never when the panel is merely closed. See lib/singleLinkedThread.js.
@@ -7668,6 +7822,14 @@ function showScreen(view) {
         // entrance animation and without losing the player's place.
         const arriving = screenBody.dataset.enter === 'true';
         if (weystoreView.detailKey && arriving && markAppSeen(settings, weystoreView.detailKey)) queueWeyPhoneSave(context);
+        // One visit per arrival: a second redraw inside the same entrance (data-enter lasts 250 ms) keeps its timer id.
+        if (arriving && weystoreVisit !== screenEnterTimer) {
+            weystoreVisit = screenEnterTimer;
+            // Landing straight on an app's page doesn't use up a visit: the ribbons are on the shelf behind it.
+            const left = storeNewsLeft(settings);
+            weystoreNews = weystoreView.detailKey ? left : countStoreVisit(settings);
+            if (left && !weystoreView.detailKey) queueWeyPhoneSave(context);
+        }
         renderWeyStoreNow({ scrollTo: arriving ? 0 : null, entering: arriving });
         return;
     }
@@ -8079,6 +8241,10 @@ function initPanelDrag(panel) {
     let startTop = 0;
 
     function pointerInDragZone(event) {
+        // An app's own title can opt in as a handle even though it is a button (MuseBox's crest, Lucky 2026-12-16:
+        // "i keep trying to reposition the weyphone and drag the icon"). A tap on it still clicks, since the drag
+        // only starts past DRAG_THRESHOLD_PX and the click after a real drag is swallowed below.
+        if (event.target.closest('[data-wp-drag-handle]')) return true;
         if (event.target.closest('button, input, label, a, textarea, select, .wp-resize-handle')) return false;
         if (phoneState.locked) {
             const rect = panel.getBoundingClientRect();
@@ -9038,6 +9204,57 @@ function initPanel() {
     });
     document.body.appendChild(mienMenuButton);
 
+    // Another extension can open one of its own installed apps: NaraNet does, when the Router button in API
+    // Connections is set to open NaraNet, and when a Gemini Neon message is refused at the daily cap. An app that
+    // isn't installed (WeyStore) is never opened this way, so a missing tile can't appear out of nowhere.
+    document.addEventListener('weyphone:open-app', event => {
+        const key = String(event.detail?.key || '');
+        if (!key || !externalApp(key) || !isAppInstalled(getSettings(SillyTavern.getContext().extensionSettings), key)) return;
+        if (!panel.classList.contains('wp-open')) setPanelOpen(true);
+        setLocked(false);
+        document.getElementById('wp-onboarding').style.display = 'none';
+        openHomeApp(key);
+    });
+
+    window.addEventListener('naranet:change', () => {
+        if (currentView === 'settings-app' || currentView === 'understudy-settings') showScreen(currentView);
+        else if (currentView === 'pawxai' && currentPawXaiTab === 'settings') renderPawXaiScreenNow();
+    });
+
+    // Another extension (e.g. NaraNet's Mix tab) can jump straight to a PromptOS section,
+    // such as Course Correction on the Home (essentials) tab.
+    document.addEventListener('weyphone:open-promptos', event => {
+        const tab = String(event.detail?.tab || 'essentials');
+        const section = String(event.detail?.section || '');
+        if (!panel.classList.contains('wp-open')) setPanelOpen(true);
+        setLocked(false);
+        document.getElementById('wp-onboarding').style.display = 'none';
+        currentNarrativeTab = ['essentials', 'style', 'modes', 'perspective'].includes(tab) ? tab : 'essentials';
+        narrativeCustom = null;
+        narrativeGuide = false;
+        narrativeErrorHelp = null;
+        showScreen('narrative');
+        if (section === 'course-correction') {
+            requestAnimationFrame(() => {
+                const card = panel.querySelector('.wp-narrative-shift-card');
+                card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        }
+    });
+
+    // NaraNet's Course Correction table: its Custom key opens the Custom Preset screen in "for random rolls" mode
+    // (handleCustomPresetAction: Use picks the preset without making Custom the regular shift; back returns).
+    document.addEventListener('weyphone:open-custom-preset', event => {
+        if (!panel.classList.contains('wp-open')) setPanelOpen(true);
+        setLocked(false);
+        document.getElementById('wp-onboarding').style.display = 'none';
+        narrativeGuide = false;
+        narrativeErrorHelp = null;
+        narrativeDoseArmed = false;
+        narrativeCustom = { editing: null, deletePendingId: null, forRoll: event.detail?.for === 'naranet', returnApp: String(event.detail?.returnApp || 'nara-network') };
+        showScreen('narrative');
+    });
+
     // Error notices can take the player straight to help, even with the phone closed or locked.
     document.addEventListener(ERROR_HELP_EVENT, event => {
         const articleId = getErrorHelpCard(event.detail?.articleId)?.id ?? 'interrupted';
@@ -9088,6 +9305,32 @@ function initPanel() {
         event.stopImmediatePropagation();
         setPanelOpen(!panel.classList.contains('wp-open'));
     }, true);
+
+    // Homescreen WeyPhone launcher: sits next to the welcome panel's close (x) button so
+    // Streamlined UI and Full UI users can open WeyPhone without opening a chat first.
+    const mountWelcomeLauncher = () => {
+        const header = document.querySelector('.welcomePanel .welcomeHeaderTitle');
+        if (!header || header.querySelector('.wp-welcome-launcher')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'menu_button menu_button_icon wp-welcome-launcher';
+        btn.title = 'Open WeyPhone';
+        btn.setAttribute('aria-label', 'Open WeyPhone');
+        btn.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i><span>WeyPhone</span>';
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setPanelOpen(!panel.classList.contains('wp-open'));
+        });
+        const anchor = header.querySelector('.showRecentChats') || header.querySelector('.hideRecentChats');
+        if (anchor) header.insertBefore(btn, anchor);
+        else header.appendChild(btn);
+    };
+    mountWelcomeLauncher();
+    const chatHost = document.getElementById('chat');
+    if (chatHost) {
+        new MutationObserver(mountWelcomeLauncher).observe(chatHost, { childList: true, subtree: true });
+    }
     // The old Storytelling Settings toolbar button (the NarrativeSettings Quick Reply) is superseded by
     // PromptOS, so send it there instead of the /buttons popup chain. Same capture-phase trick as the
     // launcher above. The Quick Reply itself must stay: PromptOS reads its script for the canonical
@@ -9448,7 +9691,11 @@ function initPanel() {
         if (homeHold) clearTimeout(homeHold.timer);
         homeHold = null;
     };
-    const holdTileKey = target => (currentView === 'home' ? target.closest?.('.wp-home .wp-app-tile[data-app]')?.dataset.app : null);
+    const holdTileKey = target => {
+        const key = currentView === 'home' ? target.closest?.('.wp-home .wp-app-tile[data-app]')?.dataset.app : null;
+        // Messages and Contacts have no store page to jump to.
+        return key && !storeListing(key).unlisted ? key : null;
+    };
     screenBody.addEventListener('pointerdown', event => {
         swallowNextScreenClick = false; // a stale flag must never eat an unrelated tap
         cancelHomeHold();
@@ -9480,7 +9727,7 @@ function initPanel() {
     });
     // WeyStore's "My phone": drag to arrange. Pointer-based on purpose: the mini tiles hold
     // <img> icons, and a native HTML5 ghost-drag of one lands in SillyTavern's file-drop
-    // handler ("Unsupported file type: weyphone_discord.webp"), so native dragging is refused
+    // handler ("Unsupported file type: weyphone_discord.avif"), so native dragging is refused
     // on the store screen and the arrange gesture belongs to this code alone.
     //
     // Mouse: press and move. Touch: HOLD a tile for a moment, then move. A finger that moves
@@ -9745,6 +9992,26 @@ jQuery(async () => {
         log(`Pruned ${prunedBuckets} stale per-chat cache bucket${prunedBuckets === 1 ? '' : 's'}`);
         queueWeyPhoneSave(context);
     }
+    // The cache-friendly prompt order is the only order (Lucky, 2026-12-17: no longer a player choice). The saved order is
+    // put back on it at startup and whenever a chat-completion preset is loaded (a preset brings its own prompt_order).
+    // Prompt choice, narrator and mode switches only rebuild Weyland's variables and never touch the order.
+    const keepOrder = () => {
+        try {
+            const ctx = SillyTavern.getContext();
+            if (keepBetaOrder(ctx)) log('Prompt order put back on the cache-friendly layout');
+        } catch (error) {
+            console.error('[WeyPhone] Could not update the prompt order:', error);
+        }
+    };
+    keepOrder();
+    context.eventSource?.on?.(context.eventTypes?.OAI_PRESET_CHANGED_AFTER, keepOrder);
+    // Read by ST's PromptManager.getPromptCollection on every prompt build, so even an order that slipped past the above
+    // goes out cache-friendly. Kinsbane Manor and Muse go out in Classic (their lorebooks must sit right under the system
+    // prompt). Solo chats only (a group has no characterId, and neither card runs in a group).
+    globalThis.weylandPromptOrderForRequest = order => {
+        const live = SillyTavern.getContext();
+        return promptOrderForCard(order, live.characters?.[live.characterId]?.name);
+    };
     initPanel();
     // Eagerly reconcile imported contacts on every startup. This also removes locations
     // auto-added by older builds without requiring Contacts to be opened or refreshed.

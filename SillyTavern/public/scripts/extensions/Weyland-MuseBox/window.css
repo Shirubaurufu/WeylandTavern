@@ -1,0 +1,30 @@
+.wp-external-app-frame[title='MuseBox']:popover-open::backdrop {
+    background: rgba(20, 6, 22, 0.72);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+}
+
+/* Character studio open: WeyPhone's status and nav bars step aside so the creator gets the whole screen
+   (Lucky, 2026-12-15). Set by bridge.setImmersive; the studio has its own Done button, and back still works. */
+#wp-panel[data-app="musebox"][data-mb-immersive] #wp-status-bar,
+#wp-panel[data-app="musebox"][data-mb-immersive] #wp-nav-bar,
+/* The crest too: the accessory painter un-hides it when it closes, even with the studio still open
+   (Lucky saw the MuseBox logo sitting over Presets and Done). Immersive always wins. */
+#wp-panel[data-app="musebox"][data-mb-immersive] #mb-status-crest {
+    display: none !important;
+}
+#wp-panel[data-app="musebox"][data-mb-immersive] #wp-screen-body {
+    padding: 0 !important;
+}
+
+/* Let the stitched patch sit directly on the WeyPhone wallpaper, like NaraNet. */
+.wp-home .wp-app-tile[data-app="musebox"] .wp-app-icon:has(> img[src*="/art/themes/stitch-icon.avif"]) {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.wp-home .wp-app-tile[data-app="musebox"] .wp-app-icon > img[src*="/art/themes/stitch-icon.avif"] {
+    object-fit: contain;
+    border-radius: 0;
+}

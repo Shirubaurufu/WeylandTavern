@@ -90,7 +90,7 @@ export function narratorPickerHtml({ options, selected, from, busy = false, blur
             <button type="button" class="wp-np-slat" data-narrative-action="set-global-narrator" data-value="${esc(option.id)}" aria-pressed="${option.id === shown}" aria-label="${esc(option.label)}" style="${vars(l)}">
                 <span class="wp-np-slat-bg"></span>
                 ${l.art
-                    ? `<img class="wp-np-slat-art" src="${ART}/${l.art}-portrait.webp" alt="" draggable="false">`
+                    ? `<img class="wp-np-slat-art" src="${ART}/${l.art}-portrait.avif" alt="" draggable="false">`
                     : '<span class="wp-np-slat-void"><i><b>No<br>persona</b><small>just the story</small></i></span>'}
                 <span class="wp-np-slat-idx">0${index + 1}</span>
                 <span class="wp-np-slat-name">${esc(option.label)}</span>
@@ -99,7 +99,7 @@ export function narratorPickerHtml({ options, selected, from, busy = false, blur
             }).join('')}
         </div>
         <div class="wp-np-plate${animating ? ' wp-np-swap' : ''}" data-id="${esc(current.id)}" data-busy="${busy}" style="${vars(look)}">
-            <div class="wp-np-plate-art">${look.art ? `<img src="${ART}/${look.art}-landscape.webp" alt="" draggable="false" style="object-position:${look.lfocus}">` : ''}</div>
+            <div class="wp-np-plate-art">${look.art ? `<img src="${ART}/${look.art}-landscape.avif" alt="" draggable="false" style="object-position:${look.lfocus}">` : ''}</div>
             <div class="wp-np-plate-stripe"></div>
             <div class="wp-np-plate-body">
                 <span class="wp-np-sub">Narrator</span>

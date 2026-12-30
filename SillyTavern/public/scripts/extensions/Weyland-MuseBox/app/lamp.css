@@ -1,0 +1,60 @@
+/* The top edge slopes across the puppets. Keep the same framing on the poster
+   and both video layers, with soft edges in the wide consultation window. */
+.stage-banner.bleed.ask-stage {
+    --offset: 39px;
+    container-type: size;
+    isolation: isolate;
+    min-height: 0;
+    height: clamp(180px, min(60vw, 34dvh), 268px);
+    padding: 0;
+    background: #21131e url('./art/ask-stage.avif') center 38% / cover no-repeat;
+}
+.stage-banner.bleed.ask-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    -webkit-backdrop-filter: blur(15px) brightness(0.6);
+    backdrop-filter: blur(15px) brightness(0.6);
+}
+.stage-banner.bleed.ask-stage.compact {
+    --offset: 35px;
+    height: 132px;
+}
+.stage-banner.bleed.ask-stage .stage-img {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: var(--offset) auto 0;
+    width: min(100%, calc((100cqh - var(--offset)) * 2.48));
+    height: calc(100% - var(--offset));
+    object-position: center top;
+    animation: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black 11px);
+    mask-image: linear-gradient(to bottom, transparent, black 11px);
+}
+.ask-stage + .stage-trim {
+    width: 100%;
+    margin-inline: 0;
+    transform: skewY(atan2(-19px, 100vw));
+}
+@container (aspect-ratio > 1.93) {
+    .stage-banner.bleed.ask-stage .stage-img {
+        -webkit-mask-image:
+            linear-gradient(to right, transparent, black 12%, black 88%, transparent),
+            linear-gradient(to bottom, transparent, black 9px);
+        -webkit-mask-composite: source-in;
+        mask-image:
+            linear-gradient(to right, transparent, black 12%, black 88%, transparent),
+            linear-gradient(to bottom, transparent, black 9px);
+        mask-composite: intersect;
+    }
+}
+@media (max-height: 490px) {
+    .stage-banner.bleed.ask-stage {
+        height: 128px;
+    }
+    .stage-banner.bleed.ask-stage.compact {
+        height: 94px;
+    }
+}

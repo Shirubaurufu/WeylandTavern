@@ -7,6 +7,7 @@ import sanitize from 'sanitize-filename';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 
 import { getImageBuffers } from '../util.js';
+import { applyLegacyArt, legacyArtState, setLegacyArt } from '../weyland-legacy-art.js';
 
 /**
  * Gets the path to the sprites folder for the provided character name
@@ -166,9 +167,33 @@ router.get('/get', function (request, response) {
         }
     }
     catch (err) {
-        
+
+    }
+    // Weyland: Mien's Legacy art switch swaps in the pre-July 2026 set here (see weyland-legacy-art.js).
+    try {
+        sprites = applyLegacyArt(request.user.directories, name, sprites);
+    } catch (err) {
+        console.warn('[Weyland] Legacy art lookup failed, sending the current sprites', err);
     }
     return response.send(sprites);
+});
+
+// Weyland: the Legacy art switch. GET says whether it's on and which characters have old art installed; POST flips it.
+router.get('/legacy-art', function (request, response) {
+    return response.send(legacyArtState(request.user.directories));
+});
+
+router.post('/legacy-art', function (request, response) {
+    if (typeof request.body?.enabled !== 'boolean') {
+        return response.status(400).send({ error: 'enabled must be true or false' });
+    }
+    try {
+        setLegacyArt(request.user.directories, request.body.enabled);
+        return response.send(legacyArtState(request.user.directories));
+    } catch (err) {
+        console.error('[Weyland] Could not save the Legacy art switch', err);
+        return response.sendStatus(500);
+    }
 });
 
 router.post('/delete', async (request, response) => {

@@ -1,6 +1,6 @@
 import { getRoleplayMode, isValidRoleplayMode, ROLEPLAY_MODES } from './roleplayMode.js';
 import { protectRepliedCaptures } from './roleplayCapture.js';
-import { WEYLAND_MODEL_DEFAULTS as MODELS } from '../../../weyland-model-defaults.js';
+import { WEYLAND_MODEL_DEFAULTS as MODELS, SIDE_MODEL_MIGRATION_MARKER, migrateSideModelPair } from '../../../weyland-model-defaults.js';
 
 /**
  * @typedef {Object} Conversation
@@ -14,11 +14,25 @@ import { WEYLAND_MODEL_DEFAULTS as MODELS } from '../../../weyland-model-default
 export const DEFAULT_MEMORY_PRIMARY_MODEL = MODELS.ltm.primary;
 export const DEFAULT_MEMORY_BACKUP_MODEL = MODELS.ltm.backup;
 
-// Saved model choices are left exactly as they are. (Until 2026-11-14 this rewrote a saved
-// "gemini-3.8-flash" to the newer defaults; Google restored 3.8 Flash, so that was dropped.)
-// Kept as a function because the settings loader still calls it; it is the place for the next
-// rename if a model id is ever retired for good.
-export function migrateStaleModelNames(settings) { // eslint-disable-line no-unused-vars
+// 2026-12-17 (Lucky): every saved Gemini, Gemma or GLM 4.7 pick in the phone moves to the new defaults once.
+// Each setting goes to the default of the app it belongs to (Kressa follows texting). The marker makes it one-time,
+// so a player who picks Gemma again afterwards keeps it. Blank values (follow the live chat / no fallback) and
+// OpenRouter-style ids with a "/" are never touched (isRetiredSideModel).
+export function migrateStaleModelNames(settings) {
+    if (!settings || typeof settings !== 'object') return false;
+    settings.migrations ??= {};
+    if (settings.migrations[SIDE_MODEL_MIGRATION_MARKER]) return false;
+    let changed = false;
+    changed = migrateSideModelPair(settings, 'modelOverride', 'fallbackModelOverride', MODELS.sync) || changed;
+    changed = migrateSideModelPair(settings, 'textingModelOverride', 'textingFallbackModel', MODELS.texting) || changed;
+    changed = migrateSideModelPair(settings, 'kressaModel', 'kressaFallbackModel', MODELS.texting) || changed;
+    changed = migrateSideModelPair(settings.understudy, 'modelOverride', 'fallbackModel', MODELS.copycat) || changed;
+    changed = migrateSideModelPair(settings.pawxai, 'modelOverride', 'fallbackModel', MODELS.pawxai) || changed;
+    for (const conversation of Object.values(settings.conversations || {})) {
+        changed = migrateSideModelPair(conversation, 'memoryPrimaryModel', 'memoryBackupModel', MODELS.ltm) || changed;
+    }
+    settings.migrations[SIDE_MODEL_MIGRATION_MARKER] = true;
+    return changed;
 }
 
 let lastTimestamp = 0;

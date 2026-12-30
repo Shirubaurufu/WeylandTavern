@@ -31,14 +31,14 @@ test('resolveAppLabel prefers the settings override, falls back to registry, the
 test('getApp returns full definitions with icon and accent', () => {
     const chat = getApp('chat');
     assert.equal(chat.label, 'Discorgi');
-    assert.match(chat.icon, /weyphone_discord\.webp$/);
+    assert.match(chat.icon, /weyphone_discord\.avif$/);
     assert.match(chat.accent, /^#[0-9A-Fa-f]{6}$/);
 });
 
 test('the rewrite app is presented as Copycat with its cat icon', () => {
     const copycat = getApp('understudy');
     assert.equal(copycat.label, 'Copycat');
-    assert.match(copycat.icon, /weyphone_copycat\.webp$/);
+    assert.match(copycat.icon, /weyphone_copycat\.avif$/);
     assert.doesNotMatch(JSON.stringify(copycat), /encore/i);
 });
 
@@ -46,7 +46,7 @@ test('the storytelling settings app is presented as PromptOS', () => {
     const promptOs = getApp('narrative');
     assert.equal(promptOs.label, 'PromptOS');
     assert.equal(promptOs.screenView, 'narrative');
-    assert.match(promptOs.icon, /weyphone_promptos_control-core\.webp$/);
+    assert.match(promptOs.icon, /weyphone_promptos_control-core\.avif$/);
 });
 
 test('emptyStateCopy gives each sync app distinct diegetic copy with a fallback', async () => {

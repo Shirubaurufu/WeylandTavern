@@ -21,7 +21,7 @@
 // USER_GUIDE.md for the plain-language version to hand to end users.
 // =====================================================================
 
-import { WEYLAND_MODEL_DEFAULTS as MODELS } from '../../weyland-model-defaults.js';
+import { WEYLAND_MODEL_DEFAULTS as MODELS, SIDE_MODEL_MIGRATION_MARKER, migrateSideModelPair } from '../../weyland-model-defaults.js';
 import {
     loadWorldInfo,
     saveWorldInfo,
@@ -94,7 +94,7 @@ const defaultSettings = {
     allowOversizedSpans: false,
     activeLTMCount: 3,
     maxVersionsPerEntry: 10,
-    maxResponseTokens: 2000,
+    maxResponseTokens: 4000,
     streamDrafts: true,
     suggestLTMs: true,
     autoLtmMode: 'off',
@@ -112,7 +112,21 @@ function loadSettings() {
     for (const [k, v] of Object.entries(defaultSettings)) {
         if (settings[k] === undefined) settings[k] = structuredClone(v);
     }
-    // A saved model is left as it is (the 2026-11-13 rewrite of gemini-3.8-flash was dropped when Google restored it).
+    // 2026-12-17 (Lucky): a saved Gemini, Gemma or GLM 4.7 model/fallback moves to the new LTM defaults once. The marker
+    // keeps it one-time, so a later hand-picked Gemma stays. Blank and OpenRouter-style ids are never touched.
+    if (!settings[SIDE_MODEL_MIGRATION_MARKER]) {
+        migrateSideModelPair(settings, 'modelOverride', 'fallbackModel', MODELS.ltm);
+        settings[SIDE_MODEL_MIGRATION_MARKER] = true;
+        persistSettings();
+    }
+    // 2026-12-13 (Lucky): the reply budget went from 2000 to 4000 tokens. Every existing install has the old default
+    // SAVED, so the new default alone would never reach them: move a saved 2000 up once. Any other number was set by
+    // hand and is kept. The marker stops this from undoing a player who later sets 2000 on purpose.
+    if (!settings.__maxTokens4k) {
+        if (Number(settings.maxResponseTokens) === 2000) settings.maxResponseTokens = 4000;
+        settings.__maxTokens4k = true;
+        persistSettings();
+    }
 }
 
 function persistSettings() {
@@ -178,6 +192,10 @@ function getCurrentModelId() {
 }
 
 function resolveGenerationModel() {
+    // NaraNet's "Control Other Apps" / Message Hacker can pick the model (including free OpenRouter models) for memories.
+    const naraRoute = globalThis.naraNet?.routeFor?.('ltm');
+    const naraNet = String(naraRoute?.model ?? globalThis.naraNet?.modelFor?.('ltm') ?? '').trim();
+    if (naraNet) return naraNet;
     return (settings.modelOverride || '').trim() || getCurrentModelId();
 }
 
@@ -240,7 +258,7 @@ function buildModelOptions(selectedId) {
     const current = String(selectedId || '');
     const options = [`<option value=""${current === '' ? ' selected' : ''}>Use current chat model${getCurrentModelId() ? ` (${escapeHtml(getCurrentModelId())})` : ''}</option>`];
     for (const id of collectAvailableModelIds()) {
-        const label = id === RECOMMENDED_LTM_MODEL ? `${id} — recommended` : id;
+        const label = id === RECOMMENDED_LTM_MODEL ? `${id} (recommended)` : id;
         options.push(`<option value="${escapeHtml(id)}"${id === current ? ' selected' : ''}>${escapeHtml(label)}</option>`);
     }
     return options.join('');
@@ -1123,14 +1141,15 @@ function displayName(text) {
  * @param {{role:string, content:string}[]} messages
  * @param {boolean} stream
  */
-function buildRequestPayload(messages, stream, modelOverride = undefined) {
-    const source = getCurrentSource();
+function buildRequestPayload(messages, stream, modelOverride = undefined, sourceOverride = undefined, customUrlOverride = undefined) {
+    const liveSource = getCurrentSource();
+    const source = sourceOverride || liveSource;
     const payload = {
         stream,
         messages,
         model: modelOverride !== undefined ? modelOverride : resolveGenerationModel(),
         chat_completion_source: source,
-        max_tokens: Number(settings.maxResponseTokens) || 2000,
+        max_tokens: Number(settings.maxResponseTokens) || 4000,
         // Ask the API to keep extended thinking minimal where the source
         // supports it (OpenAI-family, OpenRouter, xAI, etc.) — cuts down on
         // the "thinks for a while then stops without ever writing the entry"
@@ -1144,8 +1163,11 @@ function buildRequestPayload(messages, stream, modelOverride = undefined) {
     // than sending an empty string.
     if (!payload.model) delete payload.model;
     // Pass through connection details the backend needs for certain sources.
-    if (source === 'custom' && oai_settings?.custom_url) payload.custom_url = oai_settings.custom_url;
-    if (oai_settings?.reverse_proxy) {
+    if (source === 'custom') {
+        const url = customUrlOverride || oai_settings?.custom_url;
+        if (url) payload.custom_url = url;
+    }
+    if (!sourceOverride && oai_settings?.reverse_proxy) {
         payload.reverse_proxy = oai_settings.reverse_proxy;
         payload.proxy_password = oai_settings.proxy_password || '';
     }
@@ -1159,6 +1181,17 @@ function buildRequestPayload(messages, stream, modelOverride = undefined) {
  * @returns {Promise<any>} extracted data, or an async generator factory when streaming
  */
 async function requestLTMCompletion(messages, model, stream, signal) {
+    // NaraNet's Control Other Apps / Message Hacker can route LTM straight to OpenRouter (or another provider)
+    // without touching the user's live HelixMind roleplay connection or pinned LTM profile.
+    const naraRoute = globalThis.naraNet?.routeFor?.('ltm') || null;
+    if (naraRoute && naraRoute.model === model && naraRoute.source) {
+        const service = SillyTavern.getContext().ChatCompletionService;
+        if (!service) throw new Error('ChatCompletionService not available in this SillyTavern version');
+        const payload = buildRequestPayload(messages, stream, model, naraRoute.source, naraRoute.customUrl || undefined);
+        ltmLog('generating via NaraNet cross-provider route', { source: naraRoute.source, model, stream });
+        return service.processRequest(payload, {}, true, signal);
+    }
+
     const profileId = resolveLTMProfileId();
 
     // The unpinned default posts straight to ChatCompletionService using
@@ -1184,7 +1217,7 @@ async function requestLTMCompletion(messages, model, stream, signal) {
         return service.sendRequest(
             profileId,
             messages,
-            Number(settings.maxResponseTokens) || 2000,
+            Number(settings.maxResponseTokens) || 4000,
             { stream, signal, extractData: true },
             model ? { model } : {},
         );
@@ -1798,8 +1831,9 @@ function buildModalHtml() {
              This is a real <select> at all times rather than a button that swaps
              itself for one — the swap version looked clickable but never opened,
              because focus()ing a select does not open its native dropdown. -->
-        <span class="wlm-model-chip-label">Model:</span>
+        <span class="wlm-model-chip-label" id="wlm-model-chip-label">Model:</span>
         <select id="wlm-model-chip-select" class="wlm-model-chip-select" title="Which model writes your memories. This only affects LTM generation — your roleplay chat model is untouched."></select>
+        <span id="wlm-nara-chip" class="wlm-nara-chip" style="display:none"></span>
         <button id="wlm-settings-btn" title="Open LTM settings — model, cadence, point of view, and more">Settings</button>
         <button id="wlm-close-btn" title="Close" aria-label="Close Long-Term Memory">✕</button>
       </div>
@@ -1862,6 +1896,9 @@ function buildModalHtml() {
           <input id="wlm-set-enabled" type="checkbox" />
           <span>Enable LTM notifications <small>(drafts ready/failed, and suggestions below)</small></span>
         </label>
+        <div id="wlm-nara-model-zone">
+        <div id="wlm-nara-settings-box" class="wlm-nara-box" style="display:none"></div>
+        <div id="wlm-nara-model-fields">
         <label class="wlm-field" title="Model used only for LTM calls — never affects your actual chat connection. Pick from the models your connection offers, or choose Custom to type an id by hand.">
           <span>Model for LTM generation</span>
           <div class="wlm-inline">
@@ -1879,7 +1916,7 @@ function buildModalHtml() {
             <button class="wlm-btn-sm wlm-model-quickfill" data-model="${RECOMMENDED_LTM_MODEL}" title="Switch to ${RECOMMENDED_LTM_MODEL}">${RECOMMENDED_LTM_MODEL}</button>
             ${ALTERNATE_LTM_MODELS.map(m => `<button class="wlm-btn-sm wlm-model-quickfill" data-model="${m}" title="Switch to ${m}">${m}</button>`).join('')}
           </div>
-          <small class="wlm-recommend-disclaimer">Recommended: Gemini 3.8 Flash for memories, with GLM 4.7 Thinking as backup.</small>
+          <small class="wlm-recommend-disclaimer">Recommended: GLM 5 Thinking for memories, with DeepSeek V4.1 Flash as backup.</small>
         </label>
         <label class="wlm-field" title="If the model above fails or is unavailable, LTM retries once with this one instead of giving up. Leave it on ${FALLBACK_LTM_MODEL} unless you have a reason to change it.">
           <span>Fallback model <small>(used only if the model above fails)</small></span>
@@ -1895,6 +1932,8 @@ function buildModalHtml() {
           <span>Connection for LTM <small>(almost everyone should leave this alone)</small></span>
           <select id="wlm-set-profile" title="Leave as-is unless you run several providers"></select>
         </label>
+        </div>
+        </div>
         <label class="wlm-field" title="How many new messages should pass before the reminder banner suggests a new LTM. On Auto below, this also sets how many messages go into each memory.">
           <span>Suggest an LTM every N messages</span>
           <input id="wlm-set-cadence" type="number" min="10" step="10" />
@@ -2047,7 +2086,7 @@ function injectModal() {
     bindSetting('wlm-set-profile', 'connectionProfileId', v => String(v || '').trim());
     bindSetting('wlm-set-oversized', 'allowOversizedSpans', null, true);
     bindSetting('wlm-set-active', 'activeLTMCount', v => Math.max(0, Number(v) || 3));
-    bindSetting('wlm-set-maxtokens', 'maxResponseTokens', v => Math.max(500, Number(v) || 2000));
+    bindSetting('wlm-set-maxtokens', 'maxResponseTokens', v => Math.max(500, Number(v) || 4000));
     bindSetting('wlm-set-stream', 'streamDrafts', null, true);
     bindSetting('wlm-set-suggest', 'suggestLTMs', null, true);
     bindSetting('wlm-set-debug', 'debug', null, true);
@@ -2063,6 +2102,20 @@ function injectModal() {
     document.getElementById('wlm-set-automode').addEventListener('change', () => updateChip());
 
     setupDragging();
+
+    window.addEventListener('naranet:change', () => syncModelPickers());
+    document.getElementById(MODAL_ID)?.addEventListener('click', (ev) => {
+        const undoBtn = /** @type {HTMLElement | null} */ (ev.target instanceof Element ? ev.target.closest('[data-wlm-nara-undo]') : null);
+        if (!undoBtn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (globalThis.naraNet?.clearTaskOverride) {
+            globalThis.naraNet.clearTaskOverride('ltm');
+        } else {
+            globalThis.naraNet?.setTask?.('ltm', 'app');
+        }
+        flashNaraUnhackLTM();
+    });
 
     // Escape closes — but not while typing in the chat beside it. Now that the chat stays usable
     // with the panel open, Escape in SillyTavern's own fields (cancel an edit, etc.) must not also
@@ -2213,6 +2266,64 @@ function applyModelChoice(modelId) {
     syncModelPickers();
 }
 
+let naraUnhackTimer = 0;
+function flashNaraUnhackLTM() {
+    syncModelPickers();
+    const box = document.getElementById('wlm-nara-settings-box');
+    const chip = document.getElementById('wlm-nara-chip');
+    clearTimeout(naraUnhackTimer);
+    if (box) {
+        box.innerHTML = '<div class="wlm-nara-unhack"><span class="wlm-nara-unhack-pop">✨ Nara let go! Back to your own LTM setting ~</span></div>';
+        box.style.display = '';
+    }
+    if (chip) {
+        chip.innerHTML = '<span class="wlm-nara-unhack-mini">✨ Un-hacked!</span>';
+        chip.style.display = '';
+    }
+    naraUnhackTimer = window.setTimeout(() => {
+        if (!globalThis.naraNet?.routeFor?.('ltm')) {
+            if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+            if (chip) { chip.style.display = 'none'; chip.innerHTML = ''; }
+        }
+    }, 1500);
+}
+
+function syncNaraOverrideUI() {
+    const route = globalThis.naraNet?.routeFor?.('ltm') || null;
+    const chipLabel = document.getElementById('wlm-model-chip-label');
+    const chipSelect = document.getElementById('wlm-model-chip-select');
+    const naraChip = document.getElementById('wlm-nara-chip');
+    const settingsBox = document.getElementById('wlm-nara-settings-box');
+    const fieldsWrap = document.getElementById('wlm-nara-model-fields');
+    if (route) {
+        clearTimeout(naraUnhackTimer);
+        const nice = escapeHtml(route.label || route.model);
+        const tag = route.free ? 'FREE · ' + escapeHtml(route.srcLabel || 'OpenRouter') : escapeHtml(route.srcLabel || route.source);
+        if (chipLabel) chipLabel.style.display = 'none';
+        if (chipSelect) chipSelect.style.display = 'none';
+        if (naraChip) {
+            naraChip.innerHTML = `<span class="wlm-nara-badge" title="NaraNet is routing LTM through ${escapeHtml(route.model)} (${tag})">NARA OVERRIDE <b>${nice}</b></span><button type="button" class="wlm-nara-undo-btn" data-wlm-nara-undo="1">(undo)?</button>`;
+            naraChip.style.display = '';
+        }
+        if (fieldsWrap) fieldsWrap.style.display = 'none';
+        if (settingsBox) {
+            settingsBox.innerHTML = `<div class="wlm-nara-card">`
+                + `<div class="wlm-nara-title">NARA OVERRIDE!</div>`
+                + `<div class="wlm-nara-sig">- xoxo</div>`
+                + `<div class="wlm-nara-model">${nice} <span class="wlm-nara-pill">${tag}</span></div>`
+                + `<button type="button" class="wlm-nara-undo-lg" data-wlm-nara-undo="1">(undo)?</button>`
+                + `</div>`;
+            settingsBox.style.display = '';
+        }
+    } else {
+        if (chipLabel) chipLabel.style.display = '';
+        if (chipSelect) chipSelect.style.display = '';
+        if (fieldsWrap) fieldsWrap.style.display = '';
+        if (naraChip && !naraChip.querySelector('.wlm-nara-unhack-mini')) { naraChip.style.display = 'none'; naraChip.innerHTML = ''; }
+        if (settingsBox && !settingsBox.querySelector('.wlm-nara-unhack')) { settingsBox.style.display = 'none'; settingsBox.innerHTML = ''; }
+    }
+}
+
 function syncModelPickers() {
     const current = settings.modelOverride || '';
 
@@ -2238,7 +2349,7 @@ function syncModelPickers() {
         const fallback = String(settings.fallbackModel ?? '');
         const options = [`<option value=""${fallback === '' ? ' selected' : ''}>No fallback — fail instead of retrying</option>`];
         for (const id of collectAvailableModelIds()) {
-            const label = id === FALLBACK_LTM_MODEL ? `${id} — recommended fallback` : id;
+            const label = id === FALLBACK_LTM_MODEL ? `${id} (recommended fallback)` : id;
             options.push(`<option value="${escapeHtml(id)}"${id === fallback ? ' selected' : ''}>${escapeHtml(label)}</option>`);
         }
         fallbackSelect.innerHTML = options.join('');
@@ -2246,6 +2357,7 @@ function syncModelPickers() {
 
     const profileSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('wlm-set-profile'));
     if (profileSelect) profileSelect.innerHTML = buildProfileOptions(settings.connectionProfileId || '');
+    syncNaraOverrideUI();
 }
 
 function beginSpanEdit() {

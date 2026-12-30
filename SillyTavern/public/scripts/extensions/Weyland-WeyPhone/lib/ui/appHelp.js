@@ -101,7 +101,7 @@ const APP_HELP = {
     },
     mien: {
         intro: 'A pocket expression gallery for the character in your active chat.',
-        bullets: ['Choose among every installed outfit available for the character.', 'Browse sprites, or tap the big preview to open the full-screen viewer, without changing the chat portrait.', 'Tap Wear to put the outfit on in this chat. It stays until the story changes outfits; Keep on holds it for good.', 'Bonus outfits need Paw Patrol Plus to wear; without it only their neutral face opens.', 'Tap Set in chat to show one expression until the next character message.', 'If local sprites are missing, Mien checks each Registrar outfit gallery.'],
+        bullets: ['Choose among every installed outfit available for the character.', 'Browsing leaves your chat unchanged. Tap the portrait for a full-screen preview.', 'Tap Wear to tell the model which outfit to use in this chat. Tap Keep on to keep it even when the story changes outfits.', 'Bonus outfits need Paw Patrol Plus to wear; without it only their neutral face opens.', 'Tap Set in chat to show one expression until the next character message.', 'If local sprites are missing, Mien checks each Registrar outfit gallery.'],
     },
     clock: {
         intro: 'A simple clock with timers and alarms.',
@@ -121,7 +121,7 @@ const APP_HELP = {
     },
     weystore: {
         intro: 'Choose which apps live on your WeyPhone.',
-        bullets: ['Get adds an app to your home screen. Remove takes it off.', 'Removing an app never deletes anything. Threads, notes, saved posts and settings are kept, and the app comes back exactly as you left it.', 'My phone shows your whole home screen at once: drag apps and folders to arrange them, tap + or - to add or remove one, or pick a loadout.', 'Hold any app on the home screen (or right-click it) to jump straight to its page.', 'Messages, Contacts, Settings, PromptOS and the WeyStore are built in and always stay. Messages and Contacts keep their place in the dock.', 'Nothing here calls a model or spends a message.'],
+        bullets: ['Get adds an app to your home screen. Remove takes it off.', 'Removing an app never deletes anything. Threads, notes, saved posts and settings are kept, and the app comes back exactly as you left it.', 'My phone shows your whole home screen at once: drag apps and folders to arrange them, tap + or - to add or remove one, or pick a loadout.', 'Hold an app on the home screen (or right-click it) to jump straight to its page.', 'Messages, Contacts, Settings, PromptOS and the WeyStore are built in and always stay. Messages and Contacts keep their place in the dock.', 'Nothing here calls a model or spends a message.'],
     },
     settings: {
         intro: 'Controls for this WeyPhone.',

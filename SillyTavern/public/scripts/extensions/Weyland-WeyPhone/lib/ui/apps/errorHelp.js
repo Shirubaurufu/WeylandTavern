@@ -34,7 +34,7 @@ function itemizeChart() {
 
 // Pictures a card's copy can place between paragraphs with `{ visual: name }`.
 const VISUALS = {
-    'itemize-button': () => `<figure class="wp-eh-figure"><img src="${new URL('../../../assets/help/prompt-itemization-button.png', import.meta.url).href}" alt="The Prompt button, a small list icon in the row of buttons above a message" loading="lazy"><figcaption>The Prompt button, in the row above a recent message.</figcaption></figure>`,
+    'itemize-button': () => `<figure class="wp-eh-figure"><img src="${new URL('../../../assets/help/prompt-itemization-button.avif', import.meta.url).href}" alt="The Prompt button, a small list icon in the row of buttons above a message" loading="lazy"><figcaption>The Prompt button, in the row above a recent message.</figcaption></figure>`,
     'itemize-chart': itemizeChart,
 };
 

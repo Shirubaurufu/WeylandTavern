@@ -100,9 +100,9 @@ test('buildPortraitMap does not throw on an undefined charName and falls back to
 test('placeholderPortraitUrl uses only the three selected demi-human portraits and remains stable', () => {
     assert.equal(DEFAULT_PLACEHOLDER_PORTRAITS.length, 3);
     assert.deepEqual(DEFAULT_PLACEHOLDER_PORTRAITS.map(url => url.split('/').pop()), [
-        'generic-wolfgirl.webp',
-        'generic-bunnygirl.webp',
-        'generic-foxgirl.webp',
+        'generic-wolfgirl.avif',
+        'generic-bunnygirl.avif',
+        'generic-foxgirl.avif',
     ]);
     assert.equal(placeholderPortraitUrl('Zora Adeyemi'), placeholderPortraitUrl('Zora Adeyemi'));
     assert.ok(DEFAULT_PLACEHOLDER_PORTRAITS.includes(placeholderPortraitUrl('Chaska')));
@@ -114,8 +114,8 @@ test('buildPsaPortraitMap resolves a bundled local asset keyed by portraitKey, n
         { name: 'Weyland Research Center', portraitKey: 'research' },
     ];
     const map = buildPsaPortraitMap(accounts);
-    assert.equal(map['Weyland Alert'].primaryUrl, '/scripts/extensions/Weyland-WeyPhone/assets/profiles/profile_alert.webp');
-    assert.equal(map['Weyland Research Center'].primaryUrl, '/scripts/extensions/Weyland-WeyPhone/assets/profiles/profile_research.webp');
+    assert.equal(map['Weyland Alert'].primaryUrl, '/scripts/extensions/Weyland-WeyPhone/assets/profiles/profile_alert.avif');
+    assert.equal(map['Weyland Research Center'].primaryUrl, '/scripts/extensions/Weyland-WeyPhone/assets/profiles/profile_research.avif');
 });
 
 test('buildPsaPortraitMap never sets a fallbackUrl (local assets don\'t need a CDN-failure fallback) and derives initial from the account name', () => {

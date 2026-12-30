@@ -83,16 +83,20 @@ function editor(editing, example) {
  *   shiftIsCustom?: boolean, editing?: {id?: string, name?: string, text?: string}|null,
  *   deletePendingId?: string|null, example?: string }} state  example = the new-preset placeholder
  */
-export function renderCustomShiftScreen(container, { presets = [], activeId = null, shiftIsCustom = false, editing = null, deletePendingId = null, example = '' }) {
+// forRoll = opened from NaraNet's Course Correction table: back returns to NaraNet, and "Use" only picks which preset
+// the one Custom slot holds for the random roll (index.js handleCustomPresetAction), not the regular shift.
+export function renderCustomShiftScreen(container, { presets = [], activeId = null, shiftIsCustom = false, editing = null, deletePendingId = null, example = '', forRoll = false }) {
     ensureStylesheet();
     container.innerHTML = `
 <div class="wp-narrative wp-custom-shift">
     <div class="wp-narrative-content">
-        <button type="button" class="wp-custom-back" data-narrative-action="custom-back"><i class="fa-solid fa-chevron-left"></i> Roleplay Shift</button>
+        <button type="button" class="wp-custom-back" data-narrative-action="custom-back"><i class="fa-solid fa-chevron-left"></i> ${forRoll ? 'NaraNet' : 'Roleplay Shift'}</button>
         ${editing ? editor(editing, example) : `
         <section class="wp-narrative-card">
-            <div class="wp-narrative-card-heading"><div><span>Roleplay Shift</span><h3>Custom Preset</h3></div><i class="fa-solid fa-pen-nib"></i></div>
-            <p>Your own feedback for the narrator, in your own words. Pick one to use it as your shift. It goes in exactly where a built-in shift's feedback goes, and it can be dosed too.</p>
+            <div class="wp-narrative-card-heading"><div><span>${forRoll ? 'NaraNet · Random rolls' : 'Roleplay Shift'}</span><h3>Custom Preset</h3></div><i class="fa-solid fa-pen-nib"></i></div>
+            <p>${forRoll
+                ? 'Pick the preset NaraNet\'s Custom roll sends. There\'s only one Custom slot, so this is also the preset PromptOS uses. Picking it here doesn\'t turn on Custom as your regular shift.'
+                : 'Your own feedback for the narrator, in your own words. Pick one to use it as your shift. It goes in exactly where a built-in shift\'s feedback goes, and it can be dosed too.'}</p>
             ${presets.length ? `<div class="wp-custom-list">${presets.map(preset => presetRow(preset, shiftIsCustom ? activeId : null, deletePendingId)).join('')}</div>` : '<p class="wp-custom-empty">No presets yet. Make your first one below.</p>'}
             <button type="button" class="wp-narrative-primary" data-narrative-action="custom-new"><i class="fa-solid fa-plus"></i> New preset</button>
         </section>`}

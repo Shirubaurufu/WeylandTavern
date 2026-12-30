@@ -1,0 +1,15 @@
+{
+    "display_name": "MuseBox",
+    "loading_order": 103,
+    "requires": [],
+    "optional": [],
+    "dependencies": [
+        "Weyland-WeyPhone"
+    ],
+    "js": "index.js",
+    "css": "window.css",
+    "author": "Weyland",
+    "version": "0.2.1",
+    "homePage": "",
+    "auto_update": false
+}

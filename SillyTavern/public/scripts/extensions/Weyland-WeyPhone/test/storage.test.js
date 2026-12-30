@@ -371,43 +371,36 @@ test('migrateMemoryFields backfills missing memory fields on a pre-milestone-5 c
 });
 
 // 2026-11-14: Google restored Gemini 3.8 Flash, so it is no longer rewritten anywhere.
-test('migrateStaleModelNames keeps a saved gemini-3.8-flash everywhere it can be stored', () => {
+test('migrateStaleModelNames moves saved Gemini, Gemma and GLM 4.7 picks to each app default, memories included', () => {
     const settings = {
-        modelOverride: 'gemini-3.8-flash',
-        textingModelOverride: 'gemini-3.8-flash',
-        kressaModel: 'gemini-3.8-flash',
-        pawxai: { modelOverride: 'gemini-3.8-flash' },
-        conversations: {
-            conv_1: { id: 'conv_1', charName: 'Rosa', memoryPrimaryModel: 'gemini-3.8-flash', memoryBackupModel: 'gemini-3.8-flash' },
-        },
+        modelOverride: 'gemini-3.8-flash', fallbackModelOverride: 'gemma-4-31b-it',
+        textingModelOverride: 'deepseek-v4.1-flash', textingFallbackModel: 'glm-4.7-thinking',
+        kressaModel: 'gemini-4-neon', kressaFallbackModel: 'glm-4.7',
+        pawxai: { modelOverride: 'glm-4.7-thinking', fallbackModel: 'claude-sonnet-4-6' },
+        understudy: { modelOverride: 'gemini-3.8-flash', fallbackModel: '' },
+        conversations: { conv_1: { id: 'conv_1', charName: 'Rosa', memoryPrimaryModel: 'glm-4.7-thinking', memoryBackupModel: 'gemini-3.8-flash' } },
     };
-    const before = JSON.stringify(settings);
-    migrateStaleModelNames(settings);
-    assert.equal(JSON.stringify(settings), before);
+    assert.equal(migrateStaleModelNames(settings), true);
+    assert.deepEqual([settings.modelOverride, settings.fallbackModelOverride], ['glm-5-thinking', 'deepseek-v4.1-flash']);
+    // Texting kept its DeepSeek pick, so its backup becomes the other default instead of DeepSeek twice.
+    assert.deepEqual([settings.textingModelOverride, settings.textingFallbackModel], ['deepseek-v4.1-flash', 'glm-5-thinking']);
+    assert.deepEqual([settings.kressaModel, settings.kressaFallbackModel], ['glm-5-thinking', 'deepseek-v4.1-flash']);
+    assert.deepEqual([settings.pawxai.modelOverride, settings.pawxai.fallbackModel], ['glm-5-thinking', 'claude-sonnet-4-6']);
+    assert.deepEqual([settings.understudy.modelOverride, settings.understudy.fallbackModel], ['deepseek-v4.1-flash', '']);
+    assert.deepEqual([settings.conversations.conv_1.memoryPrimaryModel, settings.conversations.conv_1.memoryBackupModel], ['glm-5-thinking', 'deepseek-v4.1-flash']);
 });
 
-test('migrateStaleModelNames leaves unrelated model ids untouched and is idempotent', () => {
+test('migrateStaleModelNames leaves unrelated model ids untouched and runs only once', () => {
     const settings = {
         modelOverride: 'mimo-v2',
-        conversations: { conv_1: { id: 'conv_1', memoryPrimaryModel: 'mimo-v2', memoryBackupModel: 'gemini-3.8-flash' } },
+        conversations: { conv_1: { id: 'conv_1', memoryPrimaryModel: 'mimo-v2', memoryBackupModel: 'google/gemini-2.5-flash' } },
     };
-    migrateStaleModelNames(settings);
     migrateStaleModelNames(settings);
     assert.equal(settings.modelOverride, 'mimo-v2');
-    assert.equal(settings.conversations.conv_1.memoryPrimaryModel, 'mimo-v2');
-    assert.equal(settings.conversations.conv_1.memoryBackupModel, 'gemini-3.8-flash');
-});
-
-test('migrateStaleModelNames preserves both available GLM 4.7 ids across repeated loads', () => {
-    const settings = {
-        modelOverride: 'glm-4.7', textingModelOverride: 'glm-4.7-thinking', kressaModel: 'glm-4.7',
-        pawxai: { modelOverride: 'glm-4.7-thinking' },
-        conversations: { c: { memoryPrimaryModel: 'glm-4.7-thinking', memoryBackupModel: 'glm-4.7' } },
-    };
-    const before = structuredClone(settings);
-    migrateStaleModelNames(settings);
-    migrateStaleModelNames(settings);
-    assert.deepEqual(settings, before);
+    assert.equal(settings.conversations.conv_1.memoryBackupModel, 'google/gemini-2.5-flash');
+    settings.modelOverride = 'gemma-4-31b-it';
+    assert.equal(migrateStaleModelNames(settings), false);
+    assert.equal(settings.modelOverride, 'gemma-4-31b-it');
 });
 
 test('migrateMemoryFields does not overwrite existing memory data', () => {

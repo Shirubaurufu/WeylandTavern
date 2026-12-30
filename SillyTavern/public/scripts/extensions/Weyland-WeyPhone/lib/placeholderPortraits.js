@@ -1,9 +1,9 @@
 import { ASSET_BASE_URL } from './assetPaths.js';
 
 export const DEFAULT_PLACEHOLDER_PORTRAITS = Object.freeze([
-    `${ASSET_BASE_URL}/contact-placeholders/generic-wolfgirl.webp`,
-    `${ASSET_BASE_URL}/contact-placeholders/generic-bunnygirl.webp`,
-    `${ASSET_BASE_URL}/contact-placeholders/generic-foxgirl.webp`,
+    `${ASSET_BASE_URL}/contact-placeholders/generic-wolfgirl.avif`,
+    `${ASSET_BASE_URL}/contact-placeholders/generic-bunnygirl.avif`,
+    `${ASSET_BASE_URL}/contact-placeholders/generic-foxgirl.avif`,
 ]);
 
 /**

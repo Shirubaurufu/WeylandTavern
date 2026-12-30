@@ -1580,7 +1580,10 @@ class PromptManager {
     getPromptCollection(generationType) {
         generationType = String(generationType || 'normal').toLowerCase().trim();
         const promptCollection = new PromptCollection();
-        const promptOrder = this.getPromptOrderForCharacter(this.activeCharacter);
+        // WEYLAND: a per-request order, without touching the saved one. WeyPhone's lib/promptOrder.js sends Kinsbane Manor
+        // and Muse in the Classic order whatever the player picked, because their lorebooks must sit where they always have.
+        const storedOrder = this.getPromptOrderForCharacter(this.activeCharacter);
+        const promptOrder = globalThis.weylandPromptOrderForRequest?.(storedOrder) ?? storedOrder;
 
         promptOrder.forEach(entry => {
             const prompt = this.getPromptById(entry.identifier);

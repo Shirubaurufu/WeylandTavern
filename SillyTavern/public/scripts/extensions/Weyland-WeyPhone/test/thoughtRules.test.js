@@ -41,9 +41,9 @@ test('adding them twice changes nothing, and empty input stays empty', () => {
 
 test('XXX adds them only where thoughts are switched on', async () => {
     const source = await readFile(new URL('../../quick-reply-ext/index.js', import.meta.url), 'utf8');
-    // The three thoughts-on paths (always-on characters, Vera, Fawne) build the block first; the Character Thoughts
+    // The four thoughts-on paths (always-on characters, Vera, Willow, Fawne) build the block first; the Character Thoughts
     // switch decides afterwards whether it goes into ThoughtSet.
-    assert.equal((source.match(/thoughts = withThoughtRules\(rav\.thinkYes\);/g) ?? []).length, 3);
+    assert.equal((source.match(/thoughts = withThoughtRules\(rav\.thinkYes\);/g) ?? []).length, 4);
     assert.doesNotMatch(source, /setLocalVariable\("ThoughtSet", rav\.thinkYes\)/, 'no thoughts-on path left without them');
     assert.doesNotMatch(source, /withThoughtRules\(rav\.thinkSpec\)/, 'the thoughts-off text is not touched');
 });
@@ -87,8 +87,8 @@ test('every thought-enabled intro can turn its thoughts off for one chat, and re
 
 test('chats without thoughts get no switch; Bap keeps her own Baphomet switch instead', async () => {
     // Cerberus's custom start (greeting 4, sister "3rd") has no switch (Lucky, 2026-11-19).
-    // Willow: thoughts off and no switch on every intro (Lucky, 2026-11-19).
-    for (const [card, swipe, vars] of [['Rosa', 0, {}], ['Willow', 0, {}], ['Willow', 1, {}], ['Willow', 2, {}], ['Jenn', 0, {}], ['Cerberus Sisters', 0, { CerberusSister: 'Fern' }],
+    // Willow has a switch again since 2026-12-06 (off by default), see the Willow test below.
+    for (const [card, swipe, vars] of [['Rosa', 0, {}], ['Jenn', 0, {}], ['Cerberus Sisters', 0, { CerberusSister: 'Fern' }],
         ['Cerberus Sisters', 3, { CerberusSister: '3rd' }], ['Cerberus Sisters', 3, { CerberusSister: '3rd', SpecialThoughts: 'true' }], ['Bap', 0, {}]]) {
         const { locals } = await assemble(card, {}, { ...vars }, null, swipe);
         assert.equal(locals.get(CHARACTER_THOUGHTS_AVAILABLE), NO_THOUGHTS, `${card} greeting ${swipe + 1} has no Character Thoughts switch`);
@@ -119,6 +119,21 @@ test('Vera has the switch on all three intros; it defaults on only where thought
         (on ? assert.doesNotMatch : assert.match)(locals.get('ThoughtSet'), disabledLine, `Vera greeting ${swipe + 1} default`);
         const flipped = (await assemble('Vera', {}, { ...vars, [CHARACTER_THOUGHTS_VARIABLE]: on ? 'Disabled' : 'Enabled' }, null, swipe)).locals;
         (on ? assert.match : assert.doesNotMatch)(flipped.get('ThoughtSet'), disabledLine, `Vera greeting ${swipe + 1} flipped`);
+    }
+});
+
+// Lucky, 2026-12-06: Willow gets the switch on every intro, OFF unless the player turns it on.
+test('Willow has the switch on every intro, off by default', async () => {
+    for (const choice of ['Current Prompt', 'Old Prompt 2026', 'Old Prompt 2025', 'Mini Prompt']) {
+        for (const swipe of [0, 1, 2]) {
+            const { locals } = await assemble('Willow', { PromptChoice: choice }, {}, null, swipe);
+            assert.equal(locals.get(CHARACTER_THOUGHTS_AVAILABLE), 'Willow', `${choice}: Willow greeting ${swipe + 1} has the switch`);
+            assert.equal(locals.get(CHARACTER_THOUGHTS_DEFAULT), 'off');
+            assert.match(locals.get('ThoughtSet'), disabledLine, `${choice}: Willow greeting ${swipe + 1} is off by default`);
+            const on = (await assemble('Willow', { PromptChoice: choice }, { [CHARACTER_THOUGHTS_VARIABLE]: 'Enabled' }, null, swipe)).locals;
+            assert.doesNotMatch(on.get('ThoughtSet'), disabledLine, `${choice}: Willow greeting ${swipe + 1} turned on`);
+            for (const line of THOUGHT_RULES) assert.ok(on.get('ThoughtSet').includes(line), `${choice}: Willow gets the rules`);
+        }
     }
 });
 

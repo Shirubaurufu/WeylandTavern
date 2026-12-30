@@ -6,7 +6,7 @@
 // Storytelling Settings before can still make an informed choice. Each data-narrative-* hook below
 // maps to a branch of handleNarrativeAction in index.js (Roleplay Shift added "set-shift") — this
 // file only owns presentation, exactly like lib/narrativeSettings.js only owns data shape.
-import { DOSE_OPTIONS, EXPERIMENTAL_MODE_VARIABLES, FOCUS_OPTIONS, INTRO_CONSTANT_MODE_OPTIONS, INTRO_MODE_OPTIONS, MENTAL_TOGGLES, MODE_TOGGLES, NARRATIVE_TABS, NARRATOR_OPTIONS, POV_OPTIONS, PROMPT_OPTIONS, SHIFT_OPTIONS } from '../../narrativeSettings.js';
+import { DOSE_OPTIONS, EXPERIMENTAL_MODE_VARIABLES, FOCUS_OPTIONS, INTRO_CONSTANT_MODE_OPTIONS, INTRO_MODE_OPTIONS, MENTAL_TOGGLES, MODE_TOGGLES, NARRATIVE_TABS, NARRATOR_OPTIONS, POV_OPTIONS, PROMPT_OPTIONS, SHIFT_COLORS, SHIFT_OPTIONS } from '../../narrativeSettings.js';
 import { ASSET_BASE_URL } from '../../assetPaths.js';
 import { narratorPickerHtml, playNarratorMotion } from './narratorPicker.js';
 import { narratorStrengthHtml } from './narratorStrength.js';
@@ -81,9 +81,12 @@ function narrativeMasthead(snapshot) {
         <div class="wp-narrative-masthead-actions">
             ${snapshot.hardMode ? '<span class="wp-narrative-hard-indicator" title="Hard Mode enabled" aria-label="Hard Mode enabled"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>' : ''}
             <span class="wp-narrative-readout" title="Active system prompt"><small>Prompt</small><strong>${escapeHtml(promptLabel)}</strong></span>
-            <button type="button" class="wp-inline-help" data-app-key="narrative" title="What is this?" aria-label="What is this?"><i class="fa-solid fa-circle-question"></i></button>
+            <span class="wp-narrative-masthead-stack">
+                <button type="button" class="wp-narrative-naranet" data-open-naranet title="Open NaraNet" aria-label="Open NaraNet"><img src="${ASSET_BASE_URL}/weyphone_promptos_naranet.avif" alt="" /></button>
+                <button type="button" class="wp-inline-help" data-app-key="narrative" title="What is this?" aria-label="What is this?"><i class="fa-solid fa-circle-question"></i></button>
+            </span>
         </div>
-        <img class="wp-narrative-mark" src="${ASSET_BASE_URL}/weyphone_promptos_control-core.webp" alt="" />
+        <img class="wp-narrative-mark" src="${ASSET_BASE_URL}/weyphone_promptos_control-core.avif" alt="" />
     </div>`;
 }
 
@@ -163,23 +166,8 @@ export const NARRATIVE_HELP = {
     },
 };
 
-// Each shift's own colour on the Course correction screen (presentation only; the ids are the
-// RoleplayShift values). Picked to read clearly on the dark dot-matrix screen and to stay apart from
-// each other: Toxicity purple, Intimacy pink, Initiative green, and so on.
-const SHIFT_COLORS = {
-    None: '#bba79c',
-    'General-Use': '#f3dfc6',
-    'Hard Mode': '#ff4d4d',
-    'Self-Destruction': '#ff8040',
-    'Slow Burn': '#ffb45c',
-    Initiative: '#6fe08a',
-    Horror: '#a9c8ff',
-    Toxicity: '#c27dff',
-    Intimacy: '#ff7ac6',
-    'Flawed Communication': '#ffe066',
-    Intoxication: '#5fd6e8',
-    'Custom Preset': '#e3b3ff',
-};
+// Each shift's own colour (SHIFT_COLORS) now lives in lib/narrativeSettings.js, next to SHIFT_OPTIONS, so
+// NaraNet's Course Correction table colours its rows the same way.
 
 /** One shift key: the original choice button, compact. Armed, it doses instead of setting, and the
  * choices that can't be dosed (None) are disabled. The full description is the button's tooltip. */
@@ -486,11 +474,35 @@ function characterThoughtsCard(snapshot) {
     </section>`;
 }
 
+function smartIntimacyCard(snapshot) {
+    const on = snapshot.smartIntimacy !== false;
+    return `
+    <section class="wp-narrative-card wp-narrative-smart-intimacy${on ? ' is-on' : ''}">
+        <div class="wp-narrative-card-heading">
+            <div class="wp-narrative-smart-title">
+                <span class="wp-narrative-smart-badge"><i class="fa-solid fa-star" aria-hidden="true"></i> RECOMMENDED!</span>
+                <h3>Smart Intimacy</h3>
+            </div>
+            <span class="wp-narrative-smart-icon" aria-hidden="true"><i class="fa-solid fa-heart"></i></span>
+        </div>
+        <ul class="wp-narrative-bullets wp-narrative-smart-bullets">
+            <li>Removes character sexual instructions until <span class="wp-narrative-mode-pair"><span class="wp-narrative-mode-chip is-onyx">ONYX</span> or <span class="wp-narrative-mode-chip is-ruby">RUBY</span></span> is entered.</li>
+            <li>This frees up chat memory and prevents sexuality from influencing character behavior in SFW scenes.</li>
+            <li>When <span class="wp-narrative-mode-pair"><span class="wp-narrative-mode-chip is-onyx">ONYX</span> or <span class="wp-narrative-mode-chip is-ruby">RUBY</span></span> is triggered, character sexuality is then injected.</li>
+        </ul>
+        <button type="button" class="wp-narrative-gemini-toggle wp-narrative-smart-toggle" data-narrative-action="toggle-smart-intimacy" aria-pressed="${on}">
+            <span><strong>Smart Intimacy: ${on ? 'Enabled' : 'Disabled'}</strong><small>${on ? 'Injects on ONYX / RUBY + 10 replies after' : 'Sexual instructions stay loaded in every scene'}</small></span>
+            <span class="wp-narrative-switch${on ? ' is-on' : ''}" aria-hidden="true"><i></i></span>
+        </button>
+    </section>`;
+}
+
 function modes(snapshot) {
     const mainModes = MODE_TOGGLES.filter(item => !EXPERIMENTAL_MODE_VARIABLES.includes(item.variable));
     const experimentalModes = MODE_TOGGLES.filter(item => EXPERIMENTAL_MODE_VARIABLES.includes(item.variable));
     return `
     ${characterThoughtsCard(snapshot)}
+    ${smartIntimacyCard(snapshot)}
     <section class="wp-narrative-card">
         <div class="wp-narrative-card-heading"><div><h3>Message Modes</h3></div><i class="fa-solid fa-sliders"></i></div>
         <p>These tell the model how to handle intimacy and trauma when a scene calls for it — tap <i class="fa-solid fa-circle-info"></i> on any of them for the full explanation. Sapphire remains automatic and has no instruction payload to disable.</p>

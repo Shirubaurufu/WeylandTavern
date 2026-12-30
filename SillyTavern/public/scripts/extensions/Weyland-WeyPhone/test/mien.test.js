@@ -232,14 +232,14 @@ test('Mien renderer separates browsing from its explicit Set in chat action', ()
         selectedIndex: 1,
     });
     assert.match(container.innerHTML, /wp-mien-header/);
-    assert.match(container.innerHTML, /weyphone_mien_2\.webp/);
+    assert.match(container.innerHTML, /weyphone_mien_2\.avif/);
     assert.match(container.innerHTML, /Summer/);
     assert.match(container.innerHTML, /id="wp-mien-apply"/);
     assert.match(container.innerHTML, /id="wp-mien-outfit"/);
     assert.match(container.innerHTML, /id="wp-mien-fullscreen"/);
     assert.match(container.innerHTML, /Festival/);
     assert.match(container.innerHTML, /Set in chat/);
-    assert.match(container.innerHTML, /Browsing here will not change the chat/);
+    assert.doesNotMatch(container.innerHTML, /wp-mien-hint|Browsing here/);
     assert.equal((container.innerHTML.match(/class="wp-mien-thumb/g) ?? []).length, 2);
     assert.match(container.innerHTML, /wp-mien-thumb wp-selected/);
 });
@@ -343,7 +343,9 @@ test('a specific sprite file missing from the kept list makes expressions re-rea
     const source = await readFile(new URL('../../expressions/index.js', import.meta.url), 'utf8');
     const start = source.indexOf('async function setExpressionNow');
     const body = source.slice(start, source.indexOf('chooseSpriteForExpression(spriteFolderName, expression', start));
-    assert.match(body, /if \(overrideSpriteFile && !spriteCache\[spriteFolderName\]\?\.some\(x => x\.files\.some\(file => file\.fileName === overrideSpriteFile\)\)\) \{\s*delete spriteCache\[spriteFolderName\];\s*await validateImages\(spriteFolderName\);/);
+    // 2026-12-03: a Legacy art list is exempt (the old set never had the new -2/-3 variants; re-reading can't add them).
+    assert.match(body, /const keptList = spriteCache\[spriteFolderName\];/);
+    assert.match(body, /if \(overrideSpriteFile && !legacyList && !keptList\?\.some\(x => x\.files\.some\(file => file\.fileName === overrideSpriteFile\)\)\) \{\s*delete spriteCache\[spriteFolderName\];\s*await validateImages\(spriteFolderName\);/);
 });
 
 // 2026-11-19: Bianca kept a leftover misnamed "Embarrassed.avif" beside the real "embarrassment.avif". The server lists

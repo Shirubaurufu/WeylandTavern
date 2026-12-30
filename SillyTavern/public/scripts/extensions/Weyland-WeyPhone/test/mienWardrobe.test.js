@@ -84,6 +84,22 @@ test('Mien offers Wear for the selected outfit and marks what she has on', async
     assert.match(html, /id="wp-mien-stick"[^>]*aria-pressed="false"/);
 });
 
+test('Mien groups settings above the outfit and keeps the wear controls next to the picker', async () => {
+    const gallery = await summerGallery('local:Summer/Cheerleader');
+    const container = { innerHTML: '' };
+    const options = { gallery, wardrobe: { supported: true, member: true }, art: { visible: true }, columns: '3' };
+    renderMienScreen(container, options);
+    assert.match(container.innerHTML, /aria-controls="wp-mien-options" aria-expanded="false"/);
+    assert.match(container.innerHTML, /id="wp-mien-options"[^>]* hidden>[\s\S]*data-mien-art="legacy"[\s\S]*wp-mien-columns[\s\S]*wp-mien-refresh[\s\S]*<\/section>/);
+    assert.match(container.innerHTML, /class="wp-mien-strip" data-columns="3"/);
+    const closet = container.innerHTML.split('class="wp-mien-closet"')[1].split('class="wp-mien-case"')[0];
+    assert.match(closet, /wp-mien-outfit[\s\S]*wp-mien-wear[\s\S]*wp-mien-stick/);
+    assert.doesNotMatch(closet, /wp-mien-art|wp-mien-credit|wp-mien-count/);
+    renderMienScreen(container, { ...options, settingsOpen: true });
+    assert.match(container.innerHTML, /aria-controls="wp-mien-options" aria-expanded="true"/);
+    assert.doesNotMatch(container.innerHTML, /id="wp-mien-options"[^>]* hidden/);
+});
+
 test('a picked outfit can be taken off, and Keep on says what it does', async () => {
     const gallery = await summerGallery('local:Summer/Cheerleader');
     const picked = screen(gallery, { supported: true, wearing: 'Summer/Cheerleader', pick: 'Summer/Cheerleader', stick: false, member: true, autoCostumes: true });
@@ -110,7 +126,8 @@ test('no wardrobe (other cards, or quick-reply-ext missing) leaves Mien the plai
     for (const wardrobe of [null, { supported: false, reason: 'duo-card' }]) {
         const html = screen(gallery, wardrobe);
         assert.doesNotMatch(html, /wp-mien-wardrobe|wp-mien-wear/);
-        assert.match(html, /Only “Set in chat” applies an expression/);
+        assert.match(html, /id="wp-mien-apply"/);
+        assert.doesNotMatch(html, /wp-mien-hint|Browsing here/);
     }
 });
 

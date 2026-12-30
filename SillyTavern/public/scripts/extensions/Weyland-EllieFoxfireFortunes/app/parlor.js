@@ -1011,6 +1011,7 @@
         // "What Ellie reads": undefined (an older api) counts as on, the same default the api uses.
         $('swMemory').setAttribute('aria-pressed', String(prefs.memory !== false));
         $('swMoreChat').setAttribute('aria-pressed', String(prefs.moreChat !== false));
+        $('swHideWarn').setAttribute('aria-pressed', String(!!prefs.hideWarnings));
         $('blockChips').replaceChildren(...api.blockOptions().map(o => {
             const b = el('button', { class: 'chip', 'aria-pressed': String(on.has(o.id)), text: o.label });
             b.addEventListener('click', () => {
@@ -1048,7 +1049,7 @@
         const reset = await confirmModal('Restore sound and writing defaults, clear your story filters and blow out the candles so you can light them again?', 'Reset settings', 'Cancel');
         if (!reset) return;
         blowOutCandles();
-        api.setPrefs({ blocks: [], customBlocks: [], memory: true, moreChat: true });
+        api.setPrefs({ blocks: [], customBlocks: [], memory: true, moreChat: true, hideWarnings: false });
         state.sheet = true;
         state.acts = false;
         try {
@@ -1081,6 +1082,8 @@
         const flipPref = key => () => { touch(); snd.fx('tap'); api.setPrefs({ [key]: api.getPrefs()[key] === false }); renderSettings(); };
         $('swMemory').addEventListener('click', flipPref('memory'));
         $('swMoreChat').addEventListener('click', flipPref('moreChat'));
+        // Off unless switched on, so not flipPref (that one treats a missing value as on).
+        $('swHideWarn').addEventListener('click', () => { touch(); snd.fx('tap'); api.setPrefs({ hideWarnings: !api.getPrefs().hideWarnings }); renderSettings(); });
         $('blockInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBlock(); } });
     }
 
@@ -1094,6 +1097,31 @@
         const main = m.model || (m.live ? `the chat's model (${m.live})` : "the chat's model");
         return `Fortunes are written by ${main}.${m.fallback ? ` If it fails, ${m.fallback} tries once.` : ' No backup.'}`;
     }
+    let naraUnhackUntil = 0;
+    function buildNaraOverrideEl(route, compact) {
+        const nice = route.label || route.model;
+        const tag = route.free ? `FREE · ${route.srcLabel || 'OpenRouter'}` : (route.srcLabel || route.source || '');
+        const undo = el('button', { type: 'button', class: 'nara-ov-undo', text: '(undo)?' });
+        undo.addEventListener('click', () => {
+            snd.fx('tap');
+            naraUnhackUntil = Date.now() + 1600;
+            api.clearNaraOverride?.();
+            renderModels();
+            setTimeout(renderModels, 1650);
+        });
+        if (compact) {
+            return el('div', { class: 'nara-ov-box nara-ov-compact' },
+                el('span', { class: 'nara-ov-line' }, 'NARA OVERRIDE · ', el('b', { text: nice })),
+                undo
+            );
+        }
+        return el('div', { class: 'nara-ov-box' },
+            el('div', { class: 'nara-ov-title', text: 'NARA OVERRIDE!' }),
+            el('div', { class: 'nara-ov-sig', text: '- xoxo' }),
+            el('div', { class: 'nara-ov-model' }, nice, tag ? el('span', { class: 'nara-ov-pill', text: tag }) : ''),
+            undo
+        );
+    }
     function renderModels() {
         if (!hasModels()) return;
         const m = api.getModels();
@@ -1106,6 +1134,27 @@
         fill($('modelBackup'), m.fallback, 'No backup');
         $('modelNote').textContent = `${modelSummary(m)} A change counts from the next reading.`;
         $('setModelNow').textContent = modelSummary(m);
+
+        const ov = m.naraOverride;
+        const showUnhack = !ov && naraUnhackUntil > Date.now();
+        const setNara = $('setModelNara'), setNorm = $('setModelNormal');
+        const modNara = $('modelModalNara'), modNorm = $('modelModalNormal');
+        if (ov) {
+            if (setNorm) setNorm.hidden = true;
+            if (setNara) { setNara.hidden = false; setNara.replaceChildren(buildNaraOverrideEl(ov, true)); }
+            if (modNorm) modNorm.hidden = true;
+            if (modNara) { modNara.hidden = false; modNara.replaceChildren(buildNaraOverrideEl(ov, false)); }
+        } else {
+            if (setNorm) setNorm.hidden = false;
+            if (modNorm) modNorm.hidden = false;
+            if (showUnhack) {
+                if (setNara) { setNara.hidden = false; setNara.replaceChildren(el('div', { class: 'nara-ov-unhack', text: '✨ Nara let go! Back to Ellie\'s setting ~' })); }
+                if (modNara) { modNara.hidden = false; modNara.replaceChildren(el('div', { class: 'nara-ov-unhack', text: '✨ Nara let go! Back to Ellie\'s setting ~' })); }
+            } else {
+                if (setNara) { setNara.hidden = true; setNara.replaceChildren(); }
+                if (modNara) { modNara.hidden = true; modNara.replaceChildren(); }
+            }
+        }
     }
     function openModels() {
         if (!hasModels()) return;
@@ -1124,6 +1173,7 @@
         $('modelModal').addEventListener('click', e => { if (e.target === $('modelModal')) closeModels(); });
         $('modelMain').addEventListener('change', () => { api.setModels({ model: $('modelMain').value }); snd.fx('place'); renderModels(); });
         $('modelBackup').addEventListener('change', () => { api.setModels({ fallback: $('modelBackup').value }); snd.fx('place'); renderModels(); });
+        try { window.parent.addEventListener('naranet:change', renderModels); } catch { /* sandbox */ }
         renderModels();
     }
 
@@ -1271,11 +1321,14 @@
     const label = (story, n, route) => { const f = forkAt(story); return f && n > f ? `${ROMAN[n - 1]}${route || 'A'}` : ROMAN[n - 1]; };
 
     // ---------- the fortune (an omikuji slip) ----------
-    function openReading(story, mode, fromBranch = null) {
+    function openReading(story, mode, fromBranch = null, { quiet = false } = {}) {
         state.draft = structuredClone(story); state.mode = mode; state.fromBranch = fromBranch;
         const s = api.status(), editable = mode === 'draft';
         const ce = editable ? { contenteditable: 'true', spellcheck: 'false' } : {};
         const f = forkAt(story);
+        // A folded fortune draws no chapters at all, so nothing can be read through the page. readPaper() starts from
+        // state.draft, so what isn't drawn is kept as it was.
+        const folded = !!story.folded;
         let order = 0;
         const chapter = (c, idx, num, route) => {
             const card = ARCANA[c.card.id];
@@ -1305,30 +1358,72 @@
                 el('div', { class: `luck l-${story.luck ?? 1}` }, el('b', { text: luck[0] }), el('span', { text: luck[1] })),
                 el('span', { class: 'tate right', text: `第${['一', '二', '三', '四', '五', '六', '七'][totalFor(story, 'A') - 1]}番` })),
             el('h2', { 'data-f': 'title', ...ce, text: story.title }),
-            el('p', { class: 'premise', 'data-f': 'premise', ...ce, text: story.premise }),
+            folded ? '' : el('p', { class: 'premise', 'data-f': 'premise', ...ce, text: story.premise }),
             story.ellie ? el('div', { class: 'note' }, el('span', { text: story.ellie }), el('i', { text: 'Ellie' })) : '',
-            ...story.chapters.map((c, i) => chapter(c, i, i + 1, null)),
-            ...forkParts,
-            story.finale && !f ? el('p', { class: 'finale' }, el('b', { text: 'How it settles ' }), el('span', { 'data-f': 'finale', ...ce, text: story.finale })) : '',
-            editable ? el('p', { class: 'edit-hint', text: 'Tap any line to change it before you seal it.' }) : '');
+            ...(folded ? [foldNode(story, revealReading)] : [
+                story.warnings ? el('div', { class: 'fold-open' }, warningsNode(story)) : '',
+                ...story.chapters.map((c, i) => chapter(c, i, i + 1, null)),
+                ...forkParts,
+                story.finale && !f ? el('p', { class: 'finale' }, el('b', { text: 'How it settles ' }), el('span', { 'data-f': 'finale', ...ce, text: story.finale })) : '',
+                editable ? el('p', { class: 'edit-hint', text: 'Tap any line to change it before you seal it.' }) : '',
+            ]));
         $('slSeal').hidden = !editable; $('slTie').hidden = !editable || fromBranch != null; $('slAgain').hidden = !editable || fromBranch != null;
         $('slSeal').querySelector('span').textContent = s.story ? 'Swap it in' : 'Seal it in';
         $('slBurnText').textContent = !editable ? 'Close' : fromBranch != null ? 'Untie & burn' : 'Burn it';
-        $('reading').className = ''; $('reading').hidden = false;
+        $('reading').className = folded ? 'folded' : ''; $('reading').hidden = false;
         // A fortune always opens at its top. Reset only once it is visible (a hidden scroller ignores it,
         // which is why a reading sometimes opened at the end), and again next frame, after the chapters'
         // entrance animation has given the paper its full height.
         $('paper').scrollTop = 0;
         requestAnimationFrame(() => { $('paper').scrollTop = 0; });
-        snd.fx('unroll');
+        $('paper').classList.toggle('still', quiet);   // revealing a slip that is already out: no second unrolling
+        if (!quiet) snd.fx('unroll');
         // A fresh fortune is saved the moment it is on the table, so closing the phone now loses nothing.
         if (editable && fromBranch == null) { state.readingChat = benchChat(); saveDraftReading(); }
+    }
+    // ---------- the fold: what a new fortune shows until the player reveals it (Lucky, 2026-12-28) ----------
+    // A fortune comes with `folded` set (index.js generate). The preview is the stamp, the title and Ellie's note; the
+    // premise and everything after it is behind the fold, in the reading and on the unfold screen.
+    function warningsNode(story) {
+        const names = new Map(api.blockOptions().map(o => [o.id, o.label]));
+        const list = Array.isArray(story.warnings) ? story.warnings.filter(id => names.has(id)).map(id => names.get(id)) : null;
+        return el('div', { class: 'warn' }, el('b', { text: 'Trigger warnings' }),
+            // No list is not the same as nothing to warn about, so it says so.
+            list ? el('div', { class: 'warn-list' }, ...(list.length ? list : ['None']).map(t => el('span', { class: list.length ? '' : 'none', text: t })))
+                : el('p', { text: 'The model didn’t list any for this one.' }));
+    }
+    function foldNode(story, onReveal) {
+        const band = el('button', { class: 'fold-band' }, el('span', { text: 'Reveal complete fortune?' }));
+        const node = el('div', { class: 'fold' }, api.getPrefs().hideWarnings ? null : warningsNode(story),
+            el('div', { class: 'fold-slip' }, el('i'), el('i'), el('i'), band));
+        band.addEventListener('click', async () => {
+            if (node.classList.contains('open')) return;   // a second tap while it opens
+            touch(); node.classList.add('open'); snd.fx('unroll');
+            await wait(430);
+            if (node.isConnected) onReveal();
+        });
+        return node;
+    }
+    // Reveals the paper that is out. A title typed on the folded slip is kept.
+    function revealReading() {
+        const story = readPaper(), { mode, fromBranch } = state, chat = state.readingChat, was = state.draft.title;
+        const scroll = $('scroll'), box = () => { const r = scroll.getBoundingClientRect(); return { top: r.top, h: r.height, end: r.bottom }; }, from = box();
+        delete story.folded;
+        api.reveal(was);
+        // Renamed on the paper and tied up since: the copy on the branch has the new title.
+        if (story.title !== was) api.reveal(story.title);
+        openReading(story, mode, fromBranch, { quiet: true });
+        // openReading saves a fresh draft under the chat that is open now; this one may belong to another.
+        if (isFreshDraft() && chat !== state.readingChat) { dropDraftReading(); state.readingChat = chat; saveDraftReading(); }
+        // The short folded slip grows to its full length from where it lay, instead of jumping there.
+        const to = box(), frame = b => ({ flex: `0 0 ${b.h}px`, marginTop: `${b.top - to.top}px`, marginBottom: `${to.end - b.end}px` });
+        scroll.animate?.([frame(from), frame(to)], { duration: reducedMotion ? 1 : 520, easing: 'cubic-bezier(.3, .8, .3, 1)' });
     }
     function readPaper() {
         const p = $('paper'), st = structuredClone(state.draft);
         const txt = node => (node?.textContent || '').replace(/\s+/g, ' ').trim();
         st.title = txt(p.querySelector('[data-f="title"]')) || st.title;
-        st.premise = txt(p.querySelector('[data-f="premise"]'));
+        const pre = p.querySelector('[data-f="premise"]'); if (pre) st.premise = txt(pre);   // not drawn while folded
         const fin = p.querySelector('[data-f="finale"]'); if (fin) st.finale = txt(fin);
         p.querySelectorAll('.ch').forEach(sec => {
             const r = sec.dataset.route, c = (r ? st.fork.routes[r].chapters : st.chapters)[Number(sec.dataset.i)];
@@ -1345,6 +1440,24 @@
             });
         }
         return st;
+    }
+    // Burns a slip: a wisp of foxfire flies from the button to its bottom edge, it burns away (burn.js), `after` swaps
+    // the screen while nothing of it is left, and the fire goes home to the ball. `around` fades out meanwhile.
+    async function burnSlip(slip, around, button, after) {
+        state.burning = true;
+        clearTimeout(chapterEditTimer); chapterEditTimer = null;
+        const FLIGHT = 340;
+        around.style.setProperty('--burns', `${FLIGHT + window.EFFBurn.lasts(slip) - 250}ms`);   // when the fire reaches the top
+        around.classList.add('burning');
+        const b = centre(button), r = slip.getBoundingClientRect(), x = Math.min(r.right - 24, Math.max(r.left + 24, b.x));
+        // Not on the wisp alone: a page in the background plays no animations, and the app would hang in here.
+        await Promise.race([wisp(b, { x, y: Math.min(r.bottom, innerHeight) - 8 }, FLIGHT), wait(FLIGHT + 200)]);
+        snd.fx('burn'); sayFrom(LINES.burned);
+        const mend = await window.EFFBurn.burn(slip, { host: app, from: x });
+        const top = centre(slip);
+        after(); mend(); around.classList.remove('burning'); state.burning = false;
+        for (let i = 0; i < 3; i++) setTimeout(() => wisp({ x: top.x + rand(-70, 70), y: top.y - r.height * 0.25 + rand(-20, 20) }, ballPoint(), 620), i * 110);
+        setTimeout(() => fire.burst(50), 560);
     }
     function closeReading(silent) { $('reading').hidden = true; if (!silent) state.fromBranch = null; }
 
@@ -1375,13 +1488,11 @@
         });
         $('slBurn').addEventListener('click', async () => {
             if (state.mode !== 'draft') { closeReading(); snd.fx('tap'); return; }
+            if (state.burning) return;
             dropDraftReading();
             if (state.fromBranch != null) api.unshelve(state.fromBranch);
-            snd.fx('burn'); $('reading').classList.add('burning');
-            sayFrom(LINES.burned);
-            await wait(1500);
             const back = state.fromBranch != null;
-            closeReading();
+            await burnSlip($('paper'), $('reading'), $('slBurn'), closeReading);
             if (back) show('branch'); else if (app.dataset.screen !== 'draw') home();
         });
     }
@@ -1390,6 +1501,7 @@
     function renderUnfold() {
         const s = api.status();
         if (!s.story) { show('ask'); return; }
+        const folded = !!s.story.folded;   // sealed in without being revealed: no names, chapters or road labels
         const story = s.story, f = forkAt(story), route = f && s.chapter > f ? (s.route || 'A') : null, total = totalFor(story, route);
         $('ufTitle').textContent = story.title;
         // OOC Mode swaps out the whole roleplay prompt, so the parent holds the fortune back while it is on.
@@ -1398,21 +1510,29 @@
         $('ufTag').classList.toggle('off', !s.active || s.done || !!s.ooc || !!s.ownStory);
         const mini = (c, n, r) => {
             const cls = s.done || n < s.chapter ? 'past' : n === s.chapter ? 'now' : 'future';
-            const b = el('button', { class: `uf-card ${cls}`, title: c.name }, cardNode(c.card, cls === 'future' ? 'flat' : 'flat flipped'), el('span', { text: label(story, n, r) }));
+            const b = el('button', { class: `uf-card ${cls}`, title: folded ? null : c.name }, cardNode(c.card, cls === 'future' ? 'flat' : 'flat flipped'), el('span', { text: label(story, n, r) }));
             b.addEventListener('click', () => { touch(); jumpTo(n, r); });
             return b;
         };
         const cards = story.chapters.map((c, i) => mini(c, i + 1, null));
         if (f) {
-            cards.push(el('div', { class: `uf-cross${route ? ' past' : ''}`, title: story.fork.choice }, el('i'), el('span', { text: route ? `Road ${route}` : 'A or B?' })));
+            cards.push(el('div', { class: `uf-cross${route ? ' past' : ''}`, title: folded ? null : story.fork.choice }, el('i'), el('span', { text: route ? `Road ${route}` : 'A or B?' })));
             if (route) cards.push(...story.fork.routes[route].chapters.map((c, j) => mini(c, f + j + 1, route)));
         }
         $('ufCards').replaceChildren(...cards);
-        $('ufCards').querySelector('.now')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+        // Center the current card by scrolling ONLY the card row. scrollIntoView also scrolls every scrollable
+        // ancestor, and inside WeyPhone that includes the parent page: on phones the whole phone screen slid
+        // left/right each time a card was tapped (reported 2026-11-22).
+        const row = $('ufCards'), now = row.querySelector('.now');
+        if (now) {
+            const r = row.getBoundingClientRect(), n = now.getBoundingClientRect();
+            row.scrollLeft += (n.left + n.width / 2) - (r.left + r.width / 2);
+        }
         $('ufRoads').hidden = !f;
+        $('ufRoads').classList.toggle('folded', folded);
         if (f) {
             $('ufRoads').replaceChildren(el('span', { text: 'ROAD' }), ...['A', 'B'].map(r => {
-                const b = el('button', { class: route === r ? 'on' : '', 'aria-pressed': String(route === r) }, el('b', { text: r }), el('span', { text: story.fork.routes[r].label }));
+                const b = el('button', { class: route === r ? 'on' : '', 'aria-pressed': String(route === r) }, el('b', { text: r }), folded ? null : el('span', { text: story.fork.routes[r].label }));
                 b.addEventListener('click', () => { touch(); chooseRoad(r); });
                 return b;
             }));
@@ -1421,14 +1541,22 @@
         // The chapter being played can be retyped here, the way the fortune could before it was sealed (Lucky,
         // 2026-11-18). Not once it is fulfilled: nothing follows it any more. The span remembers which chapter it
         // shows, so a save that lands after the player tapped another card still goes to the right one.
-        const editable = !s.done, ce = editable ? { contenteditable: 'true', spellcheck: 'false' } : {};
+        const editable = !s.done && !folded, ce = editable ? { contenteditable: 'true', spellcheck: 'false' } : {};
         // "Ends when" reads as one sentence, so the shown text starts lower-case; the saved text keeps its own case
         // unless the player actually changed it (saveChapterEdit compares against what was shown).
         const endsShown = `${c.ends.charAt(0).toLowerCase()}${c.ends.slice(1)}`;
-        $('ufChapter').classList.toggle('done', s.done);
+        $('ufChapter').classList.toggle('done', s.done && !folded);
         $('ufChapter').dataset.n = String(s.chapter); $('ufChapter').dataset.route = route || '';
-        $('ufChapter').replaceChildren(
-            el('span', { class: 'ch-meta', text: `Card ${label(story, s.chapter, route)} of ${total} · ${card.name}${c.card.rev ? ', reversed' : ''}` }),
+        if (folded) $('ufChapter').dataset.n = '';   // nothing on show to edit, so nothing for saveChapterEdit to save
+        const meta = `Card ${label(story, s.chapter, route)} of ${total} · ${card.name}${c.card.rev ? ', reversed' : ''}`;
+        if (folded) {
+            // This screen is redrawn on every change of the chat. A band that is sliding off is left alone, or the
+            // tap would be lost.
+            if (!$('ufChapter').querySelector('.fold.open')) {
+                $('ufChapter').replaceChildren(el('span', { class: 'ch-meta', text: meta }), foldNode(story, () => { api.reveal(story.title); renderUnfold(); }));
+            }
+        } else $('ufChapter').replaceChildren(
+            el('span', { class: 'ch-meta', text: meta }),
             el('h3', { 'data-f': 'name', ...ce, text: c.name }), el('p', { 'data-f': 'scene', ...ce, text: c.scene }),
             el('p', { class: 'ch-ends' }, el('b', { text: 'Ends when ' }), el('span', { 'data-f': 'ends', 'data-shown': endsShown, ...ce, text: endsShown })),
             f && s.chapter === f && !s.done ? el('p', { class: 'uf-fork', text: `Then the crossing: ${story.fork.choice}` }) : '',
@@ -1438,6 +1566,7 @@
         // Plain words (Lucky, 2026-11-16): "Veil the cards" did not say that it stops the chat following the fortune.
         $('ufToggle').textContent = s.active ? 'Pause' : 'Unpause';
         $('ufToggle').hidden = s.done;
+        $('ufRead').hidden = folded;   // the reveal button is on the chapter's slip
         syncKeepLater();
     }
     // "Keep for later" ties the fortune this chat follows to the wishing branch (QA, 2026-11-18: once a story was
@@ -1507,7 +1636,14 @@
         $('ufBurn').addEventListener('click', async () => {
             const kept = api.status().shelf.some(k => k.title === api.status().story?.title);
             if (!await confirmModal(kept ? 'Burn this fortune? The chat stops following it. The copy on the wishing branch stays.' : 'Burn this fortune? The chat stops following it. (Tap Keep for later first if you want it again.)', 'Burn it', 'Keep it')) return;
-            api.eject(); snd.fx('burn'); fire.burst(50); show('ask'); sayFrom(LINES.burned);
+            if (state.burning) return;
+            // A chapter scrolled half out of the panel comes into view first (only the panel scrolls: scrollIntoView
+            // would move the phone around it too).
+            const over = $('ufChapter').getBoundingClientRect().top - $('table').getBoundingClientRect().top - 16;
+            if (over < 0) $('table').scrollBy({ top: over, behavior: 'smooth' });
+            // The fortune is gone before the fire starts, so closing the phone halfway can't bring it back.
+            state.burning = true; api.eject();
+            await burnSlip($('ufChapter'), document.querySelector('[data-panel="unfold"]'), $('ufBurn'), () => show('ask'));
         });
     }
 
@@ -1546,6 +1682,7 @@
     // Order: whatever is on top closes first (a question, a held card, the paper), then the screens step back
     // the way the on-screen buttons would.
     function stepBack() {
+        if (state.burning) return true;   // over in two seconds; leaving now would land on a half-burned page
         if (!$('modal').hidden) { $('modalBtns').firstElementChild?.click(); return true; } // first button is always the "no"/cancel
         if (!$('helpModal').hidden) { closeHelp(); return true; }
         if (!$('keptModal').hidden) { closeKept(); return true; }
@@ -1623,7 +1760,9 @@
         const revs = cards.filter(c => c.rev).length, has = id => cards.some(c => c.id === id);
         const keys = cards.map(s => (s.rev ? ARCANA[s.id].rev : ARCANA[s.id].up).key);
         const luck = luckOf(cards, darkness), ellie = noteOf(cards, spice);
+        const warnings = [darkness > 1 && 'violence', darkness > 2 && 'death', spice > 2 && 'sex', cards.some(c => c.id === 15) && 'drugs'].filter(Boolean);
         const story = {
+            folded: true, warnings,
             title: `${first.name}, Then ${last.name.replace(/^The /, 'the ')}`,
             premise: question ? `You asked the cards: "${question}" They answered with ${n} turns for ${names.charName}: ${keys.join('; ')}.` : `No question, only the cards. ${n} turns for ${names.charName}: ${keys.join('; ')}.`,
             ellie, luck, chapters: all,
@@ -1664,10 +1803,10 @@
             renamePrompt(i, name) { const p = data.prompts[i]; if (!p) return; const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (n) p.name = n; else delete p.name; save(); },
             blockOptions: () => BLOCKS.map(([id, label]) => ({ id, label })),
             blockLimits: () => ({ max: 12, chars: 80 }),
-            getPrefs: () => ({ blocks: (data.prefs?.blocks || []).slice(), customBlocks: (data.prefs?.customBlocks || []).slice(), memory: data.prefs?.memory !== false, moreChat: data.prefs?.moreChat !== false }),
+            getPrefs: () => ({ blocks: (data.prefs?.blocks || []).slice(), customBlocks: (data.prefs?.customBlocks || []).slice(), memory: data.prefs?.memory !== false, moreChat: data.prefs?.moreChat !== false, hideWarnings: !!data.prefs?.hideWarnings }),
             setPrefs(next) {
                 const p = { blocks: [], customBlocks: [], ...data.prefs, ...next };
-                data.prefs = { blocks: p.blocks, customBlocks: p.customBlocks.map(s => String(s).trim().slice(0, 80)).filter(Boolean).slice(0, 12), memory: p.memory !== false, moreChat: p.moreChat !== false };
+                data.prefs = { blocks: p.blocks, customBlocks: p.customBlocks.map(s => String(s).trim().slice(0, 80)).filter(Boolean).slice(0, 12), memory: p.memory !== false, moreChat: p.moreChat !== false, hideWarnings: !!p.hideWarnings };
                 save(); return this.getPrefs();
             },
             rename(c, u) { data.charName = c.trim() || 'Belle'; data.userName = u.trim() || 'you'; save(); },
@@ -1696,6 +1835,7 @@
                 for (const k of ['name', 'scene', 'ends']) if (fields[k]) ch[k] = fields[k];
                 ping(); return true;
             },
+            reveal(title) { for (const s of [data.st?.story, ...data.shelf]) if (s?.title === title) delete s.folded; ping(); },
             eject() { data.st = null; ping(); },
             shelve(story) { data.shelf.unshift(story); data.shelf = data.shelf.slice(0, 12); ping(); },
             unshelve(i) { data.shelf.splice(i, 1); ping(); },
@@ -1757,6 +1897,7 @@
         // different fortune (or none), so the ask/unfold screens swap to match; a half-built spread is left alone.
         api.subscribe(() => {
             showNames();
+            if (state.burning) return;   // the screen is redrawn when the fire is out
             const scr = app.dataset.screen, has = !!api.status().story;
             // Not while the player is typing into the chapter: a redraw would throw away the caret (and our own
             // save is one of the things that calls this). The next redraw after they leave the field catches up.

@@ -149,7 +149,7 @@ test('Yip Yap and Chitter render their static in-app headers even before generat
     });
     assert.match(board.innerHTML, /wp-yipyap-header/);
     assert.match(board.innerHTML, /Weyland Campus/);
-    assert.match(board.innerHTML, /weyphone_yikyak\.webp/);
+    assert.match(board.innerHTML, /weyphone_yikyak\.avif/);
     assert.equal((board.innerHTML.match(/Coming soon!/g) ?? []).length, 2);
     assert.match(board.innerHTML, /wp-yipyap-header-actions[^]*wp-generation-rate-counter[^>]*[^]*>2\/2</);
     assert.doesNotMatch(board.innerHTML, /2\/2 ready|wp-generation-rate-strip/);
@@ -340,7 +340,7 @@ test('PawXai renders generation, saved-library, and settings surfaces', () => {
     assert.match(target.innerHTML, /wp-pawxai-delete-result/);
     assert.match(target.innerHTML, /Latest from Kressa/);
     assert.match(target.innerHTML, /data-pawxai-tab="saved"/);
-    assert.match(target.innerHTML, /weyphone_pawxai\.webp/);
+    assert.match(target.innerHTML, /weyphone_pawxai\.avif/);
 
     renderPawXaiScreen(target, { settings, activeTab: 'saved', formatRelativeTime: () => 'now' });
     assert.match(target.innerHTML, /wp-pawxai-character-row/);

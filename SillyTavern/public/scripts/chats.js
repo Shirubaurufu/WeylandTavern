@@ -304,7 +304,7 @@ export async function getFileAttachment(url) {
         const text = await result.text();
         return text;
     } catch (error) {
-        toastr.error(error, t`Could not download file`);
+        toastr.error(String(error?.message ?? error), t`Could not download file`);
         console.error('Could not download file', error);
     }
 }
@@ -559,7 +559,9 @@ export function decodeStyleTags(text, { prefix } = { prefix: '.mes_text ' }) {
             if (sheet) {
                 sanitizeRuleSet(ast.stylesheet);
             }
-            return `<style>${css.stringify(ast)}</style>`;
+            // The CSS is placed into HTML as text, so it must not be able to end the style element
+            const styleText = css.stringify(ast).replace(/<\//g, '<\\/');
+            return `<style>${styleText}</style>`;
         } catch (error) {
             return `CSS ERROR: ${error}`;
         }
@@ -1994,7 +1996,9 @@ export function initChatUtilities() {
         if (!power_user.click_to_edit) return;
         if (window.getSelection().toString()) return;
         if ($('.edit_textarea').length) return;
-        $(this).closest('.mes').find('.mes_edit').trigger('click');
+        const messageBlock = $(this).closest('.mes');
+        if (messageBlock.hasClass('last_mes') && (document.body.dataset.generating === 'true' || document.body.dataset.swiping === 'true')) return;
+        messageBlock.find('.mes_edit').trigger('click');
     });
 
     $(document).on('click', '.open_media_overrides', openExternalMediaOverridesDialog);

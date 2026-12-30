@@ -1,0 +1,147 @@
+/* The consultation is a dark direct-message channel in every skin. */
+.ask-shell {
+    --ink: #f2f3f5;
+    --ink-soft: #c6c9ce;
+    --ink-faint: #b4b7c0;
+    --accent: #aab2ff;
+    --border: #42454c;
+    --border-strong: #555963;
+    --surface: #282a2f;
+    --surface-2: #363940;
+    --bg: #313338;
+    --font-display: 'Segoe UI', system-ui, sans-serif;
+    --font-body: var(--font-display);
+    font: 14px/1.4 var(--font-body);
+    background: var(--bg);
+    color: var(--ink);
+    min-width: 0;
+}
+.ask-shell button, .ask-shell textarea {font-family:inherit;letter-spacing:normal}
+.ask-shell .stage-banner.bleed.ask-stage {
+    --offset:0px;
+    clip-path:none;
+    height:clamp(136px,min(60vw,34dvh),310px);
+    max-height:none;
+}
+.ask-shell .ask-header {max-height:45%;position:relative}
+.ask-shell .ask-header .ask-stage {flex-shrink:1;min-height:0}
+.ask-shell .stage-banner.bleed.ask-stage.compact {height:clamp(108px,22dvh,188px)}
+.ask-shell .stage-banner.bleed.ask-stage::after {background:linear-gradient(transparent 83%,#20212677)}
+.ask-shell .ask-header-bar {
+    flex:none;gap:6px;padding:5px 10px;background:#292b30;
+    box-shadow:0 1px 3px #090b1066;z-index:2;
+}
+.ask-shell .ask-target-pill {margin-right:auto;padding:0;gap:7px;background:none;border:0;font-size:15px}
+.ask-target-pill b {color:#aaadb6;font:500 22px system-ui}
+.ask-shell .ask-header-bar .btn,.ask-back,.ask-shell .model-pill,.ask-shell .chip {
+    min-width:0;min-height:30px;height:auto;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    background:#3a3d44;color:#e4e6eb;border:0;border-radius:7px;
+    padding:5px 9px;font-size:12px;line-height:1.4;font-weight:600;box-shadow:none;
+}
+.ask-shell .ask-back {background:none;padding:4px;width:34px;min-height:34px;flex-shrink:0}
+.ask-shell .ask-thread {
+    padding:15px 12px 9px;gap:17px;scrollbar-width:thin;
+    scrollbar-color:#1a1b1e transparent;overflow-anchor:none;
+}
+.ask-shell .msg-row {
+    flex:0 0 auto;align-items:flex-start;justify-content:flex-start;
+    gap:10px;animation:none;min-width:0;
+}
+.ask-shell .msg-avatar,.ask-shell .avatar-tile.sm {
+    width:38px;height:38px;flex:none;box-shadow:none;border:0;border-radius:50%;background:#f9aecc;
+}
+.ask-shell .avatar-tile.sm {background:#b0baf9}
+.ask-shell .avatar-tile canvas {transform:scale(1.55) translateY(11%)}
+.ask-shell .msg-col {flex:1;min-width:0;max-width:none;gap:3px}
+.ask-author {display:flex;align-items:center;gap:6px;line-height:20px}
+.ask-author strong {font-size:15px;font-weight:650;color:#b6c5ff}
+.muse .ask-author strong {color:#ffa3cc}
+.ask-app {font:bold 10px/15px system-ui;letter-spacing:.3px;color:white;border-radius:4px;padding:0 4px;background:#5865f2}
+.ask-author time {font-size:11px;color:#b4b7c0;font-weight:400;margin-left:2px}
+#app .ask-shell .msg-row .msg-bubble {
+    background:none;border:0;border-image:none;box-shadow:none;padding:0;overflow-wrap:anywhere;
+    font:400 15px/1.42 var(--font-body);color:#e0e1e6;user-select:text;
+}
+.ask-shell .msg-meta {color:#b9bcc5;gap:7px;flex-wrap:wrap;font:500 12px var(--font-body)}
+.ask-shell .msg-meta .section-link,.ask-shell .ask-retry {
+    font:600 12px var(--font-body) !important;min-height:28px;
+    display:inline-flex;align-items:center;gap:5px;color:#c0c4d1;
+    padding:3px 2px !important;text-decoration:none;
+}
+.ask-shell .ask-retry {align-self:flex-start;color:#b7beff}
+.ask-shell .msg-meta .msg-delete {color:#faa3a5;margin-left:auto;width:32px;min-height:32px;justify-content:center}
+.ask-shell .thinking-dots i {background:#bbbec8}
+.ask-shell .ask-composer {background:var(--bg);padding:7px 10px calc(11px + env(safe-area-inset-bottom, 0px));gap:8px;border:0}
+.ask-shell .model-pill {flex:1 1 auto;max-width:none;justify-content:flex-start}
+.ask-shell .composer-controls {gap:5px;justify-content:flex-start;flex-wrap:nowrap}
+.ask-shell .model-pill svg {flex-shrink:0}
+.ask-shell .model-pill.modes-btn,.ask-shell .chip {flex:none;white-space:nowrap}
+.ask-shell .modes-btn::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin:0 2px}
+.ask-shell .modes-btn.picked,.ask-shell .chip.active {background:#535fc7;color:white}
+.ask-shell .composer-row {background:#41434a;border-radius:11px;gap:6px;padding:4px;align-items:center}
+.ask-shell .composer-row:focus-within {box-shadow:0 0 0 1px #9ba4ff}
+.ask-shell .composer-input {border:none;box-shadow:none;width:0;min-width:0;background:none;color:#f0f2fa;font-size:16px;line-height:1.4}
+.ask-shell .composer-input::placeholder {color:#bbbfc9}
+.ask-shell .composer-row .btn {flex:none;background:#5865f2;color:white;border:0;border-radius:9px;box-shadow:none;min-width:36px;width:36px;height:36px;padding:0}
+.ask-shell .composer-row .btn-danger {background:#bd3e4f}
+.ask-shell .diff-card {margin-top:6px;border:1px solid #454851;border-left:4px solid #909bff;border-radius:6px;box-shadow:none}
+.ask-shell .diff-actions {flex-wrap:wrap}
+.ask-shell .diff-actions .btn {box-shadow:none;min-height:32px;padding:4px 8px;font:600 12px var(--font-body);border:0}
+.ask-shell .diff-actions .btn:not(.btn-primary):not(.btn-gold) {background:#454751;color:white}
+.ask-shell .diff-actions .btn-primary {background:#525fdd;color:white}
+.ask-shell .diff-pane {font:400 14px/1.45 var(--font-body);overflow-wrap:anywhere}
+.ask-shell .diff-pane.old {color:#f7cbcc;background:#492f39}
+.ask-shell .diff-pane.new {color:#b9f3d5;background:#23453d}
+.ask-mode-list {display:grid;gap:7px}
+/* Response length on top of the Modes sheet: same box, radius and border as the mode cards below it. */
+.ask-length-row {display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);border:1.5px solid var(--border);border-radius:13px;padding:8px 10px 8px 13px;margin-bottom:3px}
+.ask-length-row span {font-size:15px;font-weight:700;color:var(--ink)}
+.ask-length-select {width:auto;min-width:112px;height:34px;padding:0 26px 0 10px;font-weight:600;cursor:pointer}
+.ask-mode-option {display:grid;grid-template-columns:1fr auto;gap:3px 8px;text-align:left;background:var(--surface-2);color:var(--ink);border:1.5px solid var(--border);border-radius:13px;padding:10px 13px}
+.ask-mode-option strong {font-size:15px}
+.ask-mode-option span {font-size:13px;color:var(--ink-soft);grid-column:1}
+.ask-mode-option svg {grid-column:2;grid-row:1/3;align-self:center;color:var(--accent)}
+.ask-mode-option.selected {border-color:var(--accent)}
+.ask-confirm {display:flex;flex-wrap:wrap;gap:8px}
+.ask-confirm p {margin:0 0 7px;width:100%}
+/* *Actions* in Ask Muse wear the speaker's colour, a shade softer than the name above them (Lucky, 2026-12-17). */
+#app .ask-shell .msg-bubble .ask-action {font-style:italic;color:#f4b3d0}
+#app .ask-shell .msg-row.user .msg-bubble .ask-action {color:#b3bfff}
+/* Header: bookmark toggle, Bookmarks list, New. The toggle is a square the height of its neighbours; on = filled. */
+.ask-header-actions {display:flex;gap:6px;flex:none}
+.ask-shell .ask-header-bar .ask-bookmark-btn {width:30px;padding:0}
+.ask-shell .ask-header-bar .ask-bookmark-btn.on {background:#5865f2;color:white}
+.ask-bookmark-btn.on svg {fill:currentColor}
+/* Bookmarks sheet: one card per saved chat, same box as the Modes sheet's cards. */
+.ask-bookmarks {display:grid;gap:7px}
+.ask-bookmarks-empty {color:var(--ink-soft);font-size:14px;padding:14px 0;text-align:center}
+.ask-bookmark-row {display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1.5px solid var(--border);border-radius:13px;padding:8px 8px 8px 13px}
+.ask-bookmark-row.open {border-color:var(--accent)}
+.ask-bookmark-open {flex:1;min-width:0;display:grid;gap:2px;text-align:left;background:none;border:0;padding:2px 0;color:var(--ink);cursor:pointer}
+.ask-bookmark-open strong {font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ask-bookmark-open span {font-size:12.5px;color:var(--ink-soft)}
+.ask-bookmark-name {flex:1;min-width:0;height:38px;font-size:14px;font-weight:700}
+/* Rename sits beside Delete and matches its flat square, in neutral colours so only Delete reads as red. */
+.ask-bookmark-row .btn.ask-bookmark-edit {background:var(--surface);color:var(--ink-soft);border-color:transparent;box-shadow:none}
+@media(hover:hover){
+    .ask-shell button:enabled:hover {filter:brightness(1.18)}
+    .ask-shell .msg-meta button:hover {text-decoration:underline}
+}
+@media(max-height:520px){
+    .ask-shell .stage-banner.bleed.ask-stage,.ask-shell .stage-banner.bleed.ask-stage.compact {height:16dvh}
+}
+@media(min-width:740px){
+    .ask-shell:not(.embedded) .ask-thread {padding-inline:clamp(14px,5vw,80px)}
+    .ask-shell:not(.embedded) .diff-body {flex-direction:row}
+    .ask-shell:not(.embedded) .diff-pane {min-width:0;flex:1}
+}
+
+
+body.typing .ask-shell .stage-banner.bleed.ask-stage {height:clamp(48px,10dvh,90px)}
+body.typing .ask-shell .ask-header {max-height:32%}
+.ask-shell .ask-thread .msg-bubble.ask-stream:not(:has(.thinking-dots))::after {content:'▍';color:#ffb2d4}
+@media (pointer: coarse) {
+    .ask-bookmark-name {font-size:16px}
+}
+

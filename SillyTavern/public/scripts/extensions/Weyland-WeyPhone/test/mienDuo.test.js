@@ -82,7 +82,8 @@ test("the duo screen shows a who's-showing switch and lists only the browsed set
     assert.match(html, /class="wp-mien-cast"/);
     assert.match(html, /wp-mien-cast-pill is-on" data-mien-set="Lyris"/);
     assert.match(html, /data-mien-set="LyrisVesper"[^>]*title="On screen now"><span class="wp-mien-cast-dot"/);
-    const options = [...html.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+    const picker = html.match(/<select id="wp-mien-outfit"[^>]*>([\s\S]*?)<\/select>/)[1];
+    const options = [...picker.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(options.sort(), ['local:Lyris/Casual', 'local:Lyris/Regular Outfit']);
     assert.match(html, /Wear Casual/);
 

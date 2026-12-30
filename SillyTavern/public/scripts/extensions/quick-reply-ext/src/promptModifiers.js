@@ -55,7 +55,9 @@ export function stripGeminiBypassFromMessages(messages) {
 // required graphic paragraph. So with Gemini Bypass on, that span is cut out of the outgoing
 // request (applyGeminiBypassForModel, at send time) instead of keeping a second copy of the Beta
 // prompt. Box 6's header and its three-paths + footer half stay, because the model still needs
-// those. Claude is exempt: it handles the warm-up fine, so it keeps box 6 whole (Lucky, 2026-10-03).
+// those. Only Gemini models lose it (isGeminiModel). Claude handles the warm-up fine (Lucky, 2026-10-03), and
+// until 2026-11-27 every other model (GLM, DeepSeek...) lost it too, so a GLM roll in a mixed router pool had no
+// warm-up. Lucky narrowed the cut to Gemini, the model that actually refuses it.
 //
 // DON'T TRIP OVER THIS LATER: the cut is keyed on two literal markers in rav.js's Beta `body`:
 // "Long One [6/6]" (start) and "- Still on 6 here -" (end). If an edit to Beta's body (ours or a
@@ -184,7 +186,8 @@ export function stripGeminiExplicitBox(body) {
  * The bypass text being in the payload is the signal the toggle is on (XXX only adds it then, and it
  * rebuilds whenever the toggle flips).
  * - Claude: the bypass text comes out (its classifier blocks it), box 6 stays whole.
- * - Anything else, toggle on: the bypass text stays and box 6's explicit warm-up is cut.
+ * - Gemini (isGeminiModel), toggle on: the bypass text stays and box 6's explicit warm-up is cut.
+ * - Anything else (GLM, DeepSeek, Gemma...), toggle on: the bypass text stays, box 6 stays whole.
  * Prompts without a scene sheet (2026/2025 with Analysis on, Analysis off, OOC Mode) have no box 6
  * to cut, so nothing happens there. Mutates `messages` in place.
  * @returns {{ bypassRemoved: number, box6Cut: number }}
@@ -196,6 +199,9 @@ export function applyGeminiBypassForModel(messages, model) {
         result.bypassRemoved = stripGeminiBypassFromMessages(messages);
         return result;
     }
+    // Box 6's cut is for Gemini only (Lucky, 2026-11-27). Same name check as the Analysis skip and the braille spaces,
+    // so a proxy alias whose id doesn't say "gemini" keeps the warm-up.
+    if (!isGeminiModel(model)) return result;
     const texts = [];
     for (const message of messages) {
         if (!message) continue;

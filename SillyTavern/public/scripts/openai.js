@@ -915,7 +915,6 @@ async function populateChatHistory(messages, prompts, chatCompletion, type = nul
 
     // Insert chat messages as long as there is budget available
     const chatPool = [...messages].reverse();
-    const firstNonInjected = chatPool.find(x => !x.injected);
     for (let index = 0; index < chatPool.length; index++) {
         const chatPrompt = chatPool[index];
 
@@ -956,22 +955,6 @@ async function populateChatHistory(messages, prompts, chatCompletion, type = nul
         }
 
         if (chatCompletion.canAfford(chatMessage)) {
-            if (type === 'continue' && oai_settings.continue_prefill && chatPrompt === firstNonInjected) {
-                // in case we are using continue_prefill and the latest message is an assistant message, we want to prepend the users assistant prefill on the message
-                if (chatPrompt.role === 'assistant') {
-                    const supportsAssistantPrefill = oai_settings.chat_completion_source === chat_completion_sources.CLAUDE;
-                    const assistantPrefill = supportsAssistantPrefill ? substituteParams(oai_settings.assistant_prefill) : '';
-                    const messageContent = [assistantPrefill, chatMessage.content].filter(x => x).join('\n\n');
-                    const continueMessage = await Message.createAsync(chatMessage.role, messageContent, chatMessage.identifier);
-                    const collection = new MessageCollection('continuePrefill', continueMessage);
-                    chatCompletion.add(collection, -1);
-                    continue;
-                }
-                const collection = new MessageCollection('continuePrefill', chatMessage);
-                chatCompletion.add(collection, -1);
-                continue;
-            }
-
             chatCompletion.insertAtStart(chatMessage, 'chatHistory');
         } else {
             break;
@@ -1229,6 +1212,21 @@ async function populateChatCompletion(prompts, chatCompletion, { bias, quietProm
         const toolMessage = [{ role: 'user', content: JSON.stringify(toolData) }];
         const toolTokens = await tokenHandler.countAsync(toolMessage);
         chatCompletion.reserveBudget(toolTokens);
+    }
+
+    // Displace the message to be continued from its original position before performing in-chat injections
+    // In case if it is an assistant message, we want to prepend the users assistant prefill on the message
+    if (type === 'continue' && oai_settings.continue_prefill && messages.length) {
+        const chatMessage = messages.shift();
+        const isAssistantRole = chatMessage.role === 'assistant';
+        const supportsAssistantPrefill = oai_settings.chat_completion_source === chat_completion_sources.CLAUDE;
+        const namesInCompletion = oai_settings.names_behavior === character_names_behavior.COMPLETION;
+        const assistantPrefill = isAssistantRole && supportsAssistantPrefill ? substituteParams(oai_settings.assistant_prefill) : '';
+        const messageContent = [assistantPrefill, chatMessage.content].filter(x => x).join('\n\n');
+        const continueMessage = await Message.createAsync(chatMessage.role, messageContent, 'continuePrefill');
+        chatMessage.name && namesInCompletion && await continueMessage.setName(promptManager.sanitizeName(chatMessage.name));
+        controlPrompts.add(continueMessage);
+        chatCompletion.reserveBudget(continueMessage);
     }
 
     // Add in-chat injections
@@ -1516,6 +1514,7 @@ export async function prepareOpenAIMessages({
     }
 
     const chat = chatCompletion.getChat();
+    weylandRememberStableEnd(chatCompletion, chat);
 
     const eventData = { chat, dryRun };
     await eventSource.emit(event_types.CHAT_COMPLETION_PROMPT_READY, eventData);
@@ -1535,6 +1534,20 @@ export async function prepareOpenAIMessages({
 // The model of the most recent chat completion request, read only by the error notices.
 let lastRequestModel = null;
 
+/**
+ * Extracts a human-readable message from a Chat Completion error response.
+ * statusText is only used for non-2xx responses, since for an HTTP 200 carrying
+ * an error payload it is just "OK".
+ * @param {object} data Parsed response body
+ * @param {Response} response Fetch response
+ * @returns {string} Error message to display and throw
+ */
+function getChatCompletionErrorMessage(data, response) {
+    const error = data?.error ?? data?.detail?.error;
+    const message = typeof error === 'string' ? error : (error?.message || error?.code || error?.type);
+    return String(message || (!response.ok && response.statusText) || t`Unknown error`);
+}
+
 export function tryParseStreamingError(response, decoded, { quiet = false } = {}) {
     try {
         const data = JSON.parse(decoded);
@@ -1550,12 +1563,17 @@ export function tryParseStreamingError(response, decoded, { quiet = false } = {}
         // if trying to fix "[object Object]" displayed to users, start here
 
         if (data.error) {
-            !quiet && showChatCompletionError(data.error.message || response.statusText, undefined, { model: lastRequestModel });
+            !quiet && showChatCompletionError(getChatCompletionErrorMessage(data, response), undefined, { model: lastRequestModel });
             throw new Error(data);
         }
 
         if (data.message) {
             !quiet && showChatCompletionError(data.message, undefined, { model: lastRequestModel });
+            throw new Error(data);
+        }
+
+        if (data.detail) {
+            !quiet && showChatCompletionError(getChatCompletionErrorMessage(data, response), undefined, { model: lastRequestModel });
             throw new Error(data);
         }
     }
@@ -2128,6 +2146,8 @@ async function sendOpenAIRequest(type, messages, signal, { jsonSchema = null } =
         throw new Error('messages must be an array');
     }
 
+    // WEYLAND: looked up before the filter below makes a new array (the stable-top record is keyed by the original one).
+    const weylandStableEnd = weylandStableEndFor(messages);
     messages = messages.filter(msg => msg && typeof msg === 'object');
 
     let logit_bias = {};
@@ -2400,6 +2420,9 @@ async function sendOpenAIRequest(type, messages, signal, { jsonSchema = null } =
     }
 
     await eventSource.emit(event_types.CHAT_COMPLETION_SETTINGS_READY, generate_data);
+    // WEYLAND: tell the server where the prompt's stable top ends, for its Claude cache breakpoint (src/weyland-claude-cache.js).
+    // Looked up AFTER the routing hooks, by object, so a hook that edits text or inserts messages lower down can't shift it.
+    weylandSetCacheBreakpoint(generate_data, weylandStableEnd);
     // Remember the model this attempt really went out with (Weyland-Router may have rolled it), so an error toast can tailor its advice to it.
     lastRequestModel = generate_data.model;
 
@@ -2458,7 +2481,7 @@ async function sendOpenAIRequest(type, messages, signal, { jsonSchema = null } =
         checkRefusal(data, null);
 
         if (data.error) {
-            const message = data.error.message || response.statusText || t`Unknown error`;
+            const message = getChatCompletionErrorMessage(data, response);
             showChatCompletionError(message, t`API returned an error`, { model: lastRequestModel });
             throw new Error(message);
         }
@@ -3079,6 +3102,55 @@ class MessageCollection {
             return acc;
         }, []);
     }
+}
+
+// WEYLAND: the prompt's stable top, for a Claude cache breakpoint (server side: src/weyland-claude-cache.js, 2026-12-01).
+// These prompt-manager blocks don't change during a chat: the system prompt (ravteg), the card's description and full
+// bot, the scenario, the persona. The run of them at the very top of the request is what Anthropic can reuse; the first
+// block that is anything else (World Info, examples, the chat) ends it. With the Beta prompt order (WeyPhone
+// lib/promptOrder.js) that run is the system prompt plus the whole character; with Classic it is the system prompt alone.
+const WEYLAND_STABLE_PROMPTS = new Set(['main', 'charDescription', 'charPersonality', 'scenario', 'personaDescription', 'nsfw', 'enhanceDefinitions']);
+/** chat array from getChat() -> its last stable message object */
+const weylandStableEnds = new WeakMap();
+
+/**
+ * Records the last message of the stable top. Each prompt-manager block is a MessageCollection named after its
+ * identifier, holding the Message(s) it sends. Mirrors ChatCompletion.getChat(): a Message with no content isn't sent
+ * (so an empty block, like World Info with nothing active, doesn't end the run), and the first sent message that isn't
+ * plain system text from a stable block does.
+ * @param {ChatCompletion} chatCompletion
+ * @param {object[]} chat what getChat() returned
+ */
+function weylandRememberStableEnd(chatCompletion, chat) {
+    let count = 0;
+    outer: for (const block of chatCompletion.messages.collection) {
+        const parts = block instanceof MessageCollection ? block.collection : [block];
+        for (const part of parts) {
+            if (!(part instanceof Message)) break outer;   // nested collections: not a plain block
+            if (!(part.content || part.tool_calls)) continue;
+            if (part.role !== 'system' || !WEYLAND_STABLE_PROMPTS.has(block.identifier) || typeof part.content !== 'string') break outer;
+            count++;
+        }
+    }
+    if (count > 0 && chat[count - 1]) weylandStableEnds.set(chat, chat[count - 1]);
+}
+
+/** The stable-top message recorded for this prompt array, or null (quiet prompts, phone requests: never recorded). */
+function weylandStableEndFor(messages) {
+    return Array.isArray(messages) ? weylandStableEnds.get(messages) ?? null : null;
+}
+
+/**
+ * Only direct Claude and OpenRouter Claude use it; nothing is added for any other route. The index is found by object
+ * in the final message list, so it is simply left out if a hook rebuilt the messages.
+ */
+function weylandSetCacheBreakpoint(generateData, stableEnd) {
+    const source = generateData.chat_completion_source;
+    const claude = source === chat_completion_sources.CLAUDE
+        || (source === chat_completion_sources.OPENROUTER && /claude/i.test(String(generateData.model ?? '')));
+    if (!claude || !stableEnd || !Array.isArray(generateData.messages)) return;
+    const index = generateData.messages.indexOf(stableEnd);
+    if (index >= 0) generateData.weyland_cache_breakpoint = index;
 }
 
 /**
@@ -4345,6 +4417,22 @@ async function onLogitBiasPresetDeleteClick() {
     saveSettingsDebounced();
 }
 
+/**
+ * Promise that resolves when the most recently started preset application has fully completed.
+ * Allows programmatic preset switches (e.g. /preset, connection profiles) to wait before
+ * applying follow-up source/model changes.
+ * @type {Promise<void>}
+ */
+let presetApplicationPromise = Promise.resolve();
+
+/**
+ * Gets a promise that resolves when the currently pending preset application completes.
+ * @returns {Promise<void>}
+ */
+export function getPresetApplicationPromise() {
+    return presetApplicationPromise;
+}
+
 // Load OpenAI preset settings
 function onSettingsPresetChange() {
     const presetNameBefore = oai_settings.preset_settings_openai;
@@ -4368,7 +4456,7 @@ function onSettingsPresetChange() {
     const updateCheckbox = (selector, value) => $(selector).prop('checked', value).trigger('input', { source: 'preset' });
 
     // Allow subscribers to alter the preset before applying deltas
-    eventSource.emit(event_types.OAI_PRESET_CHANGED_BEFORE, {
+    presetApplicationPromise = eventSource.emit(event_types.OAI_PRESET_CHANGED_BEFORE, {
         preset: preset,
         presetName: presetName,
         settingsToUpdate: settingsToUpdate,

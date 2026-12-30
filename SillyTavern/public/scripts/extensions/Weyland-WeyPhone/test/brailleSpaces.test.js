@@ -60,11 +60,12 @@ test('reply cleanup', () => {
     assert.equal(cleanReplyBraille('plain'), 'plain');
 });
 
-test('index.js: tied to Gemini Bypass + a Gemini model, runs last, cleanup runs first on MESSAGE_RECEIVED', () => {
+test('index.js: tied to Gemini Bypass + a Gemini model, runs after the command check, cleanup runs first on MESSAGE_RECEIVED', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const src = fs.readFileSync(path.join(here, '../../quick-reply-ext/index.js'), 'utf8');
     const hook = src.slice(src.indexOf('function OnRequestReady('), src.indexOf('let brailleRequested'));
-    const block = hook.slice(hook.lastIndexOf('try {'));
+    const at = hook.indexOf('braillePlayerMessage');
+    const block = hook.slice(hook.lastIndexOf('try {', at), hook.indexOf('} catch', at));
     assert.ok(block.includes('braillePlayerMessage') && block.includes('isGeminiModel(data.model)') && block.includes('"GeminiBypassToggle"'));
     assert.ok(hook.lastIndexOf('braillePlayerMessage') > hook.lastIndexOf('applyKinsbaneCommand'), 'braille runs after the command check');
     assert.match(src, /eventSource\.makeFirst\(event_types\.MESSAGE_RECEIVED, OnReplyBraille\)/);

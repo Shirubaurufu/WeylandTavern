@@ -10,6 +10,8 @@
 //   My phone  a miniature of the home screen where a tap adds or removes an app, plus loadouts
 //   App page  banner art, the honest facts (cost, needs, what it holds on this phone), and the button
 
+import { STORE_NEWS } from '../../weystoreCatalog.js';
+
 function escapeHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -34,7 +36,7 @@ function iconMarkup(app, className = 'wp-ws-icon') {
     const inner = app.icon
         ? `<img src="${escapeHtml(app.icon)}" alt="" loading="lazy" />`
         : `<i class="${escapeHtml(app.iconFa ?? 'fa-solid fa-mobile-screen')}" aria-hidden="true"></i>`;
-    return `<span class="${className}" style="--ws-accent:${escapeHtml(app.accent)}">${inner}</span>`;
+    return `<span class="${className}" data-ws-app="${escapeHtml(app.key)}" style="--ws-accent:${escapeHtml(app.accent)}">${inner}</span>`;
 }
 
 // Last Smoke draws this same block-letter ember logo in its own lobby. Repeating the tiny renderer
@@ -86,12 +88,30 @@ function lastSmokeLogoMarkup() {
 }
 
 function foxfireLogoMarkup() {
-    return '<img class="wp-ws-eff-logo" src="/scripts/extensions/Weyland-EllieFoxfireFortunes/app/assets/logo.webp" alt="Foxfire Fortunes" width="900" height="260">';
+    return '<img class="wp-ws-eff-logo" src="/scripts/extensions/Weyland-EllieFoxfireFortunes/app/assets/logo.avif" alt="Foxfire Fortunes" width="900" height="260">';
+}
+
+function libraryLogoMarkup() {
+    return '<img class="wp-ws-library-logo" src="/scripts/extensions/Weyland-Library/app/assets/logo.avif" alt="Weyland Library" width="900" height="260">';
+}
+
+function naraNetLogoMarkup() {
+    return '<img class="wp-ws-naranet-logo" src="/scripts/extensions/Weyland-NaraNet/app/assets/naranet-title-720.avif" alt="NaraNet" width="720" height="241">';
+}
+
+function designStudioLogoMarkup() {
+    return '<img class="wp-ws-studio-logo" src="/scripts/extensions/Weyland-DesignStudio/art/logo.webp" alt="Mika&#39;s Design Studio" width="798" height="178">';
 }
 
 function posterWordmarkMarkup(app) {
+    if (app.key === 'musebox' && app.listing.shotThemes) {
+        return `<img class="wp-ws-muse-logo" src="${escapeHtml(app.listing.shotThemes[0].logo)}" alt="MuseBox">`;
+    }
     if (app.key === 'last-smoke-demo') return lastSmokeLogoMarkup();
     if (app.key === 'ellie-foxfire-fortunes') return foxfireLogoMarkup();
+    if (app.key === 'weyland-library') return libraryLogoMarkup();
+    if (app.key === 'nara-network') return naraNetLogoMarkup();
+    if (app.key === 'design-studio') return designStudioLogoMarkup();
     return `<span class="wp-ws-wordmark">${escapeHtml(app.label)}</span>`;
 }
 
@@ -163,14 +183,16 @@ function heroMarkup(app, extra = '') {
 function spotlightMarkup(model, view) {
     const app = model.spotlight ? model.byKey.get(model.spotlight.key) : null;
     if (!app) return '';
-    return `<section class="wp-ws-spot ${posterClass(app.key)}" aria-label="${escapeHtml(model.spotlight.kicker)}">
-        <button type="button" class="wp-ws-spot-open" data-ws-action="detail" data-key="${escapeHtml(app.key)}" aria-label="${escapeHtml(app.label)}: ${escapeHtml(app.listing.tagline)}">
+    const news = view.news ? STORE_NEWS.banner[app.key] : '';
+    return `<section class="wp-ws-spot ${posterClass(app.key)}${news ? ' has-news' : ''}" aria-label="${escapeHtml(model.spotlight.kicker)}">
+        <button type="button" class="wp-ws-spot-open" data-ws-action="detail" data-key="${escapeHtml(app.key)}" aria-label="${escapeHtml(app.label)}: ${escapeHtml(app.listing.tagline)}${news ? ` ${escapeHtml(news)}` : ''}">
             ${heroMarkup(app)}
             <span class="wp-ws-spot-copy">
                 <span class="wp-ws-kicker">${escapeHtml(model.spotlight.kicker)}</span>
                 <span class="wp-ws-spot-name">${posterWordmarkMarkup(app)}</span>
                 <span class="wp-ws-spot-tagline">${escapeHtml(app.listing.tagline)}</span>
             </span>
+            ${news ? `<span class="wp-ws-news"><i class="fa-solid fa-fire" aria-hidden="true"></i><span>${escapeHtml(news)}</span><i class="fa-solid fa-fire" aria-hidden="true"></i></span>` : ''}
         </button>
     </section>`;
 }
@@ -191,8 +213,12 @@ const posterClass = key => `wp-ws-p-${String(key).toLowerCase().replace(/[^a-z0-
  */
 function posterMarkup(app, view) {
     const { listing } = app;
+    // The ribbon says "new" for the apps that get one, so they never carry the small New tag as well.
+    const ribboned = STORE_NEWS.ribbons.includes(app.key);
+    const ribbon = ribboned && view.news;
     const state = app.system ? '<span class="wp-ws-tag wp-ws-tag-builtin">Built in</span>'
-        : app.fresh ? '<span class="wp-ws-tag wp-ws-tag-new">New</span>'
+        : ribbon ? '<span class="wp-ws-sr">New</span>'
+        : app.fresh && !ribboned ? '<span class="wp-ws-tag wp-ws-tag-new">New</span>'
         : '';
     // No banner (an extension that supplied none): the poster draws the app's icon large on the
     // right instead, over a wash of its accent colour.
@@ -209,6 +235,7 @@ function posterMarkup(app, view) {
             <span class="wp-ws-poster-tagline">${escapeHtml(listing.tagline)}</span>
             <span class="wp-ws-chips">${chipsMarkup(app)}</span>
         </button>
+        ${ribbon ? '<span class="wp-ws-ribbon" aria-hidden="true"><span class="wp-ws-ribbon-band">New</span></span>' : ''}
     </li>`;
 }
 
@@ -216,7 +243,6 @@ function shelfMarkup(shelf, model, view) {
     return `<section class="wp-ws-shelf" data-shelf="${escapeHtml(shelf.id)}">
         <header class="wp-ws-shelf-head">
             <h3>${escapeHtml(shelf.title)}</h3>
-            <p>${escapeHtml(shelf.blurb)}</p>
         </header>
         <ul class="wp-ws-posters">${shelf.keys.map(key => posterMarkup(model.byKey.get(key), view)).join('')}</ul>
     </section>`;
@@ -340,9 +366,9 @@ function detailMarkup(app, model, view) {
     const cost = listing.cost ?? { kind: 'unknown', label: '' };
     const needs = app.needsMembership ? (app.membership || 'Paw Patrol Plus or Platinum')
         : app.needsRoleplay ? 'A roleplay chat open'
-        : 'Nothing. Opens any time';
+        : 'Nothing';
     const holding = app.footprint || 'Nothing saved yet';
-    const pairs = (listing.pairs ?? []).map(key => model.byKey.get(key)).filter(Boolean);
+    const pairs = (listing.pairs ?? []).map(key => model.byKey.get(key)).filter(pair => pair && !pair.listing.unlisted);
     const removal = app.system
         ? 'This one is part of the phone itself, so it stays put.'
         : 'Removing it takes the tile off your home screen and nothing else. Everything you saved in it is kept, and it comes back exactly as you left it.';
@@ -357,11 +383,9 @@ function detailMarkup(app, model, view) {
         <header class="wp-ws-id">
             ${iconMarkup(app, 'wp-ws-icon wp-ws-icon-lg')}
             <div class="wp-ws-id-text">
-                ${app.key === 'last-smoke-demo'
-                    ? `<h2 class="wp-ws-detail-logo">${lastSmokeLogoMarkup()}</h2>`
-                    : app.key === 'ellie-foxfire-fortunes'
-                        ? `<h2 class="wp-ws-detail-logo">${foxfireLogoMarkup()}</h2>`
-                        : `<h2 class="wp-ws-wordmark">${escapeHtml(app.label)}</h2>`}
+                ${['last-smoke-demo', 'ellie-foxfire-fortunes', 'weyland-library', 'nara-network', 'musebox', 'design-studio'].includes(app.key)
+                    ? `<h2 class="wp-ws-detail-logo">${posterWordmarkMarkup(app)}</h2>`
+                    : `<h2 class="wp-ws-wordmark">${escapeHtml(app.label)}</h2>`}
                 <p>${escapeHtml(listing.tagline)}</p>
             </div>
         </header>
@@ -401,7 +425,11 @@ function shotsMarkup(listing) {
     const shots = Array.isArray(listing.shots) ? listing.shots.filter(shot => shot?.src) : [];
     if (!shots.length) return '';
     return `<section class="wp-ws-shots" aria-label="Screenshots">
-        <span class="wp-ws-kicker">A look inside</span>
+        ${listing.shotThemes ? `<div class="wp-ws-sampler" role="group" aria-label="Preview a MuseBox theme">
+            ${listing.shotThemes.map((theme, i) => `<button type="button" data-ws-theme="${i}" aria-pressed="${i === 0}">
+                <img src="${escapeHtml(theme.icon)}" alt="">${escapeHtml(theme.name)}
+            </button>`).join('')}
+        </div>` : '<span class="wp-ws-kicker">A look inside</span>'}
         <div class="wp-ws-shot-row">${shots.map((shot, i) => `<button type="button" class="wp-ws-shot" data-ws-shot="${i}" aria-label="Open screenshot: ${escapeHtml(shot.alt ?? '')}">
             <img src="${escapeHtml(shot.src)}" alt="${escapeHtml(shot.alt ?? '')}" loading="lazy" draggable="false" />
         </button>`).join('')}</div>
@@ -515,6 +543,20 @@ export function renderWeyStoreScreen(container, model, view = {}) {
             if (!thumb || !container.wsShots?.length) return;
             openShotViewer(container.wsShots, Number(thumb.dataset.wsShot) || 0);
         });
+    }
+    const themes = detailApp?.listing?.shotThemes;
+    if (themes) {
+        const page = container.querySelector('.wp-ws-detail');
+        const buttons = page.querySelectorAll('[data-ws-theme]');
+        buttons.forEach((button, i) => button.addEventListener('click', () => {
+            const theme = themes[i];
+            buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            page.dataset.museSkin = theme.skin;
+            page.querySelector('.wp-ws-muse-logo').src = theme.logo;
+            page.querySelector('.wp-ws-id img').src = theme.icon;
+            page.querySelectorAll('.wp-ws-shot img').forEach((img, j) => { img.src = theme.shots[j].src; });
+            container.wsShots = theme.shots;
+        }));
     }
     container.wsShots = Array.isArray(detailApp?.listing?.shots) ? detailApp.listing.shots.filter(shot => shot?.src) : [];
 }

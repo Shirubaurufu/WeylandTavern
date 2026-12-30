@@ -24,13 +24,14 @@ const assembler = between('async function XXX(charName) {', '\n/**\n * @param {i
 const shiftBuilder = between('function buildRoleplayShiftItem(', '\n/** GENERATION_AFTER_COMMANDS');
 const custom = between('function customShiftPreset()', '\n// Every shift can be dosed');
 
-export async function assemble(charName = 'Rosa', globalExtras = {}, localExtras = {}, dose = null, greetingSwipe = 0) {
+// `rolled` = the course correction NaraNet's table rolled for this reply (quick-reply-ext's rolledShift), or null.
+export async function assemble(charName = 'Rosa', globalExtras = {}, localExtras = {}, dose = null, greetingSwipe = 0, rolled = null) {
     // Compatibility fixtures exercise the original High placement. Default tests override it with undefined.
     const globals = new Map(Object.entries({ PromptChoice: 'Mini Prompt', Narrator: 'NARRATOR', NarratorStrength: 'High', MentalDirectivesReset20261005: '1', RPPOV: 'POV', AnalysisToggle: 'Enabled', ...globalExtras }));
     const locals = new Map(Object.entries(localExtras));
     const context = {
         resetMentalDirectivesOnce, performance, ravs, assemblePromptLayers, preparePromptBase, resolvePromptChoice, resolvePromptPost, safePreparePromptBase, usesSceneSheet,
-        SHIFT_BODIES, SHIFT_FRAME, SHIFT_SCOPES, assembleRoleplayShiftItem, activeDoseShift: () => dose, buildSpecialSheetShift, specialSheetBoxes,
+        SHIFT_BODIES, SHIFT_FRAME, SHIFT_SCOPES, assembleRoleplayShiftItem, activeDoseShift: () => dose, rolledShift: rolled, buildSpecialSheetShift, specialSheetBoxes,
         getGlobalVariable: key => globals.get(key) ?? '',
         setGlobalVariable: (key, value) => globals.set(key, value),
         getLocalVariable: key => locals.get(key) ?? '',
