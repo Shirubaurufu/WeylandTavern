@@ -8,6 +8,16 @@ fi
 
 cd "$(dirname "$0")" > /dev/null 2>&1
 
+# ── In-app restart support ──
+# When a player presses Restart inside Weyland Tavern, the server exits with
+# RESTART_CODE and this script runs itself again from the top. On that run nobody
+# is watching the terminal, so AUTO_RESTART=1 answers every question by itself.
+RESTART_CODE=75
+SCRIPT_PATH="$PWD/$(basename "$0")"
+AUTO_RESTART="${WT_AUTO_RESTART:-0}"
+unset WT_AUTO_RESTART
+UPDATE_RESULT=""
+
 # ── Weyland palette (256-color: works on macOS Terminal, Linux and Termux) ──
 if [ -t 1 ]; then
     R=$'\033[0m'
@@ -78,7 +88,12 @@ echo "${DIM}·${R}  ${GRY}Detected platform:${R} ${PINK}${PLATFORM}${R}"
 echo ""
 
 # ── Git update check ──
-if ! command -v git &> /dev/null; then
+if [ "$WT_SKIP_UPDATE" = "1" ]; then
+    # Development copies only: never pull over local work.
+    echo "  ${DIM}·${R}  ${GRY}Update check skipped (WT_SKIP_UPDATE).${R}"
+elif [ "$AUTO_RESTART" = "1" ] && ! command -v git &> /dev/null; then
+    echo "  ${AMB}!${R}  ${GRY}Git is not installed - cannot check for updates.${R}"
+elif ! command -v git &> /dev/null; then
     echo "  ${AMB}!${R}  ${GRY}Git is not installed - cannot check for updates.${R}"
     echo "     ${DIM}Please install git manually to receive the latest updates.${R}"
     read -p "  ${PINK}»${R} Continue without update checking? (Y/N) [Default: Y] " continue_nogit
@@ -97,13 +112,35 @@ else
     echo ""
 
     # Fetch latest from remote
-    git fetch > /dev/null 2>&1
+    if [ "$AUTO_RESTART" = "1" ]; then
+        # Never stop to ask for a login while nobody is watching
+        GIT_TERMINAL_PROMPT=0 git fetch > /dev/null 2>&1 < /dev/null
+    else
+        git fetch > /dev/null 2>&1
+    fi
 
     # Get new version
     NEW_VERSION=$(git rev-parse --short origin/$CURRENT_BRANCH 2>/dev/null || echo "unknown")
 
     # Simply compare if they're different
-    if [ "$CURRENT_VERSION" != "$NEW_VERSION" ]; then
+    if [ "$AUTO_RESTART" = "1" ] && [ "$CURRENT_VERSION" != "$NEW_VERSION" ]; then
+        # Fast-forward only: this either updates cleanly or changes nothing at all.
+        # Conflicts are left for the next normal launch, where the player can choose.
+        echo "  ${DIM}·${R}  ${GRY}Applying update...${R}"
+        # npm rewrites this file's line endings, which would block updates that change it.
+        # Put it back, but only when line endings are the only difference.
+        if git diff --quiet --ignore-cr-at-eol -- SillyTavern/package-lock.json 2>/dev/null; then
+            git checkout -- SillyTavern/package-lock.json > /dev/null 2>&1
+        fi
+        if GIT_TERMINAL_PROMPT=0 git pull --ff-only > SillyTavern/WTUpdate.log 2>&1 < /dev/null; then
+            UPDATE_RESULT="updated"
+            echo "  ${GRN}√${R}  ${GRN}Update applied successfully.${R}"
+        else
+            UPDATE_RESULT="failed"
+            echo "  ${AMB}!${R}  ${GRY}Could not update - starting the current version instead.${R}"
+            echo "     ${DIM}Log saved to: SillyTavern/WTUpdate.log${R}"
+        fi
+    elif [ "$CURRENT_VERSION" != "$NEW_VERSION" ]; then
         echo "  ${PINK}*${R}  ${BLD}${GRY}Update found.${R}"
         echo "     ${DIM}Current version:${R} ${GRY}${CURRENT_VERSION}${R}"
         echo "     ${DIM}New version:    ${R} ${PINK}${NEW_VERSION}${R}"
@@ -201,8 +238,18 @@ cd SillyTavern && npm i --no-audit --no-fund --loglevel=error --no-progress --om
 echo ""
 echo "${DIM}·${R}  ${GRY}Starting the Weyland Tavern server...${R}"
 
+# After an in-app restart the player's page refreshes itself, so don't open a second tab
+EXTRA_ARGS=()
+if [ "$AUTO_RESTART" = "1" ]; then
+    EXTRA_ARGS=(--browserLaunchEnabled false)
+fi
+
+# Tells the server that this launcher can restart it, and how the update went
+export WT_CAN_RESTART=1
+export WT_UPDATE_RESULT="$UPDATE_RESULT"
+
 # Start the SillyTavern server in background
-node --max-old-space-size=3072 server.js --listen true --listen-host 0.0.0.0 --listen-port 8000 "$@" > /dev/null 2>&1 &
+node --max-old-space-size=3072 server.js --listen true --listen-host 0.0.0.0 --listen-port 8000 "$@" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} > /dev/null 2>&1 &
 SERVER_PID=$!
 echo $SERVER_PID > .wt.pid
 
@@ -212,7 +259,19 @@ cleanup() {
     wait $SERVER_PID 2>/dev/null
     rm -f .wt.pid > /dev/null 2>&1
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+
+# Call once the server process is gone. If it asked for a restart, run this script
+# again from the top (from disk, so a freshly updated launcher is used). Otherwise return.
+restart_if_requested() {
+    wait $SERVER_PID 2>/dev/null
+    [ $? -eq $RESTART_CODE ] || return 0
+    trap - EXIT INT TERM
+    rm -f .wt.pid > /dev/null 2>&1
+    export WT_AUTO_RESTART=1
+    exec "$BASH" "$SCRIPT_PATH" "$@"
+}
 
 # Wait until the server is actually listening before declaring it active.
 # On the very first launch, SillyTavern downloads extra components
@@ -270,6 +329,7 @@ while [ $wait_ticks -lt 300 ]; do
 done
 
 if ! kill -0 $SERVER_PID 2>/dev/null; then
+    restart_if_requested "$@"
     echo "  ${WINE}x${R}  ${WINE}The server stopped unexpectedly while starting.${R}"
     echo "     ${DIM}Run this launcher again - if it keeps happening, contact support.${R}"
     read -n 1 -s
@@ -296,7 +356,30 @@ else
 fi
 
 echo "${DIM}Press any key to shut down and close Weyland Tavern...${R}"
-read -n 1 -s
+
+# Wait for a key, checking every second whether the server has exited
+while true; do
+    read -n 1 -s -t 1
+    key_status=$?
+    if [ $key_status -eq 0 ]; then
+        break # a key was pressed
+    fi
+    # Input closed (not just a timeout): shut down, as before. macOS ships bash 3.2,
+    # which reports both the same way, so there we check for a terminal instead.
+    if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
+        [ $key_status -gt 128 ] || break
+    else
+        [ -t 0 ] || break
+    fi
+    if ! kill -0 $SERVER_PID 2>/dev/null; then
+        restart_if_requested "$@"
+        echo ""
+        echo "  ${WINE}x${R}  ${WINE}The server stopped unexpectedly.${R}"
+        echo "     ${DIM}Press any key to close, then run this launcher again.${R}"
+        read -n 1 -s
+        exit 1
+    fi
+done
 
 echo ""
 echo "${DIM}·${R}  ${GRY}Shutting down the Weyland Tavern server... see you soon~${R}"
