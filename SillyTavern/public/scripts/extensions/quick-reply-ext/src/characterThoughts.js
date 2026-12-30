@@ -5,6 +5,7 @@
 // thought enabled intros") it covers every chat where XXX switches thoughts on:
 //   - the always-on characters below (ALWAYS_THOUGHTS_CHARACTERS, which is also the list XXX uses),
 //   - Vera, on all three intros (default on for her original greeting or a start scenario, off for the others),
+//   - Willow, on every intro, default off (2026-12-06),
 //   - Cerberus Sisters when Fawne is the sister,
 //   - greetings that bring their own thoughts block (scenarios.js SpecialThoughts + ThoughtSet: Blake's second greeting,
 //     Jenn's drunk night, Fawne's Cerberus greeting).
@@ -22,7 +23,7 @@ export const NO_THOUGHTS = 'none';
 
 /** Characters whose thoughts are on in every chat, whatever the greeting. */
 // Willow was taken off on 2026-11-19 (Lucky: she was never meant to have thoughts in the traditional sense; he will
-// rework that later). Her chats get no thoughts and no switch.
+// rework that later). Since 2026-12-06 she has the switch again on every intro, OFF by default (XXX's Willow branch).
 export const ALWAYS_THOUGHTS_CHARACTERS = Object.freeze(['Summer', 'Loona', 'Belle', 'Hannah', 'Seth', 'Lentyl', 'Briar', 'Dash']);
 /** Kept for older imports; it is the same list now. */
 export const CHARACTER_THOUGHTS_CHARACTERS = ALWAYS_THOUGHTS_CHARACTERS;

@@ -1,5 +1,5 @@
 import { Fuse } from "../../../../lib.js";
-import { characters, main_api, printCharacters, saveSettings, saveSettingsDebounced, this_chid } from "../../../../script.js";
+import { characters, chat, main_api, printCharacters, saveSettings, saveSettingsDebounced, this_chid } from "../../../../script.js";
 import { background_settings } from "../../../backgrounds.js";
 import { extension_settings } from "../../../extensions.js";
 import { DEFAULT_FILTER_STATE } from "../../../filters.js";
@@ -11,6 +11,10 @@ import { textgen_types, textgenerationwebui_settings } from "../../../textgen-se
 import { equalsIgnoreCaseAndAccents, getCharaFilename, onlyUnique, uuidv4 } from "../../../utils.js";
 import { getGlobalVariable, getLocalVariable } from "../../../variables.js";
 import { sendExpressionCall } from "../../expressions/index.js";
+import { costumeTagOf } from "./portraitSignature.js";
+import { expressionSlotFor } from "./expressionCharacters.js";
+import { greetingFace } from "./greetingStages.js";
+import { scenarios } from "./scenarios.js";
 
 /**
  * @param {number} min
@@ -112,13 +116,24 @@ export function getCharacterCostumeFromText(charText, charName="", allowExtra) {
     let costume = "Regular Outfit";
     try {
         if (!charText) return "Regular Outfit";
-        const textLength = charText.length;
-        if (textLength > 50) {
-            charText = charText.slice(Math.floor(textLength*0.65));
-        }
-        const costumeTag = [...charText.matchAll(/\] ?\[(\w+?)\]/g).map(m => m[1])].reverse()[0];
+        // The last real clothing code among the footer's final [tags] (src/portraitSignature.js).
+        const costumeTag = costumeTagOf(charText);
         const extraTag = /O\d/.test(costumeTag);
         const NSFW = getGlobalVariable("NSFW") === "false";
+        // Chaska's Demihuman/Anthro form-split codes (DRG/DSW/DUN/DNK and ARG/ASW/AUN/ANK).
+        const chaskaFormMap = {
+            DRG: "Demihuman Regular Outfit",
+            DSW: "Demihuman Swimsuit",
+            DUN: NSFW ? "Demihuman Underwear" : "Demihuman Regular Outfit",
+            DNK: NSFW ? "Demihuman Naked" : "Demihuman Regular Outfit",
+            ARG: "Anthro Regular Outfit",
+            ASW: "Anthro Swimsuit",
+            AUN: NSFW ? "Anthro Underwear" : "Anthro Regular Outfit",
+            ANK: NSFW ? "Anthro Naked" : "Anthro Regular Outfit",
+        };
+        if (chaskaFormMap[costumeTag]) {
+            return chaskaFormMap[costumeTag];
+        }
         // Extra outfits are a Paw Patrol Plus perk (Plus or Platinum) since 2026-11-18; they were Platinum-only before.
         allowExtra = (allowExtra ?? (getGlobalVariable("PP1") === "true" || getGlobalVariable("PPP1") === "true")) 
         || [ // List of characters that will always load extra costumes
@@ -126,6 +141,7 @@ export function getCharacterCostumeFromText(charText, charName="", allowExtra) {
         ].includes(charName);
         if (allowExtra && extraTag) {
             costume = getLocalVariable(costumeTag) || "Regular Outfit";
+            if (costume === "Underwear" && !NSFW) costume = "Regular Outfit";
         } 
         else if (NSFW) {
             switch (costumeTag) {
@@ -261,8 +277,11 @@ export function tagExists(tagName, charName=null) {
     const key = searchCharByName(charName);
     console.log(`[WQR] searchCharByName ${charName}: ${key}`);
     if (!key) return false;
-    const tag = paraGetTag(tagName);
-    console.log(`[WQR] paraGetTag ${tagName}:`, tag);
+    // Silent lookup on purpose: "does the tag exist" is a question, not an error. paraGetTag toasts
+    // "Tag X not found", which players saw on a card's first chat (SetupCostumesAndTags checks, then
+    // tagAdd creates the tag right after), e.g. "Tag Mirror Weyland not found" (2026-12-01).
+    const tag = tagName ? getTag(tagName) : null;
+    console.log(`[WQR] getTag ${tagName}:`, tag);
     if (!tag) return false;
     return tag_map[key] && tag_map[key].includes(tag.id);
 }
@@ -580,13 +599,43 @@ export function getSpriteFolderName(characterName, costume) {
 }
 
 /**
+ * The exact sprite file a greeting asks for (GreetingFace in scenarios.js, see greetingStages.js), or null for the usual
+ * random take. The folder is asked for the file's real name: a sprite the player doesn't have would otherwise bring up
+ * SillyTavern's "Couldn't find sprite file" warning, and this way the file type doesn't matter either.
+ * @param {string} folder
+ * @param {string} expression
+ * @returns {Promise<string | null>}
+ */
+async function pickedGreetingSprite(folder, expression) {
+    const take = greetingFace(scenarios.get(getCurrentCharacterName())?.greetings, chat, folder, expression);
+    if (!take) return null;
+    try {
+        const response = await fetch(`/api/sprites/get?name=${encodeURIComponent(folder)}`);
+        const sprites = response.ok ? await response.json() : [];
+        const files = sprites.map(sprite => decodeURIComponent(String(sprite.path).split('/').pop().split('?')[0]));
+        return files.find(file => file.replace(/\.[^/.]+$/, '').toLowerCase() === take.toLowerCase()) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * @param {string} expression;
  * @param {string} [characterName]
  * @returns 
  */
 export async function setExpression(expression, characterName) {
+    // With no character named, open-world and duo cards redraw through the open card's own slot (see expressionSlotFor).
+    const slot = characterName ? null : expressionSlotFor({
+        cardName: getCurrentCharacterName(),
+        costmSave: getLocalVariable("CostmSave"),
+        isOpenWorld: isOpenWorldCard(getCurrentCharacterName()),
+    });
+    const folder = slot?.ownSlot
+        ? (getCurrentCardSpriteOverride() || getLocalVariable("CostmSave"))
+        : getSpriteFolderName(characterName || slot?.characterName);
     // @ts-ignore
-    await sendExpressionCall(getSpriteFolderName(characterName || getLocalVariable("CostmSave")?.split("/")?.[0]), expression.toLowerCase());
+    await sendExpressionCall(folder, expression.toLowerCase(), { overrideSpriteFile: await pickedGreetingSprite(folder, expression) });
 }
 
 /**
@@ -600,7 +649,8 @@ export async function setCostumeAndExpression(characterName, costume, expression
     if (!expression) return;
     await setCostume(`${characterName}/${costume}`, { onCurrentCard });
     // @ts-ignore
-    await sendExpressionCall(`${characterName}/${costume}`, expression.toLowerCase());
+    const folder = `${characterName}/${costume}`;
+    await sendExpressionCall(folder, expression.toLowerCase(), { overrideSpriteFile: await pickedGreetingSprite(folder, expression) });
 }
 
 /**

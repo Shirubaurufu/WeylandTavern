@@ -10,8 +10,8 @@ import { selected_world_info, onWorldInfoChange } from "../../world-info.js";
 import { isMobile } from "../../RossAscends-mods.js";
 import { setPersonaLockState } from "../../personas.js";
 import { isSideCharacterShown, updateSideCharacter } from "../Side-Character-Loader/index.js";
-import { isReplyPlaceholder, portraitSignature, saysNothingAboutCostume } from "./src/portraitSignature.js";
-import { OUTFIT_PICK_VAR, OUTFIT_STICK_VAR, activeOutfitPick, cardSpriteSets, decideCostume, isCommunityOutfit, isExtraOutfit, isNsfwOutfit, outfitToShow, splitOutfitFolder } from "./src/outfitPick.js";
+import { costumeTagOf, isReplyPlaceholder, portraitSignature, saysNothingAboutCostume } from "./src/portraitSignature.js";
+import { OUTFIT_PICK_VAR, OUTFIT_STICK_VAR, activeOutfitPick, cardSpriteSets, decideCostume, isCommunityOutfit, isExtraOutfit, isNsfwOutfit, outfitToShow, splitOutfitFolder, staleCostumeVars } from "./src/outfitPick.js";
 import { SlashCommandParser } from "../../slash-commands/SlashCommandParser.js";
 import { SlashCommand } from "../../slash-commands/SlashCommand.js";
 import { ARGUMENT_TYPE, SlashCommandArgument } from "../../slash-commands/SlashCommandArgument.js";
@@ -23,12 +23,14 @@ import { doButtons, doPopup } from "./src/popups.js";
 import { closeChat, editSwipe, getFirstMessage, getLastMessage, unhideMessages } from "./src/chat.js";
 import strings from "./src/strings.js";
 import { scenarios, tails } from "./src/scenarios.js";
+import { addLastReminder, isFirstReplyRequest, replyNumber, stagedContext } from "./src/greetingStages.js";
 import { charPer, specialChar } from "./src/charper.js";
 import { ravs } from "./src/promptRegistry.js";
 import { SHIFT_BODIES, SHIFT_FRAME, SHIFT_SCOPES } from "./src/roleplayShifts.js";
 import { applyLoonaStart, askLoonaDrunkStart, describeIntroContext, INTRO_CONTEXT_STATE_VARS, introHadScenario, setIntroContextMode, setIntroVariant } from "./src/introContext.js";
 import { addTimeSkipNote, isCustomStartGreeting, readTimeSkip, TIME_SKIP_VAR, timeSkipNote, timeSkipState } from "./src/introSwitch.js";
 import { activeDoseShift, applyDoseForGeneration, describeDose, endDose, startDose } from "./src/dose.js";
+import { rollShift } from "./src/shiftRoll.js";
 import { detector } from "./src/similarity.js";
 import { assemblePromptLayers, resolvePromptChoice, resolvePromptPost, safePreparePromptBase, usesSceneSheet } from "./src/promptAssembly.js";
 import { applyOocToCardSlots, buildOocPostHistory, buildOocSystemPrompt, cardPostHistoryExtras, cardSystemPromptExtras, isOocModeEnabled, stripFromMessages } from "./src/oocMode.js";
@@ -43,6 +45,7 @@ import { installGroupAddMenuItem } from "./src/groupMenuItem.js";
 import { pickBackgroundForReply } from "./src/autoBackground.js";
 import { CHARACTER_THOUGHTS_AVAILABLE, CHARACTER_THOUGHTS_DEFAULT, CHARACTER_THOUGHTS_VARIABLE, NO_THOUGHTS, characterThoughtsEnabled, hasAlwaysOnThoughts, thoughtsSwitchOn } from "./src/characterThoughts.js";
 import { isLoonaDrunkStart, LOONA_DRUNK_DEFAULT_CHOICE, loonaDrunkIdFromChoice, loonaGreetingRecord, stripDrunkThoughtsFromRequest } from "./src/loonaGreetings.js";
+import { SMART_INTIMACY_VARIABLE, applySmartIntimacyToRequest, smartIntimacyEnabled, smartIntimacyWindowActive } from "./src/smartIntimacy.js";
 
 const debug = true;
 
@@ -96,8 +99,8 @@ async function OnBeforeGeneration(args) {
 /**
  * Last stop before a chat-completion request is sent: `data` is the exact payload, with the model
  * Weyland-Router rolled for THIS attempt already in data.model. With Gemini Bypass on, Claude models
- * get the bypass text cut out and keep box 6 whole; every other model keeps the text and loses box
- * 6's explicit warm-up (see applyGeminiBypassForModel in src/promptModifiers.js). With the toggle
+ * get the bypass text cut out and keep box 6 whole; every other model keeps the text, and Gemini
+ * models also lose box 6's explicit warm-up (see applyGeminiBypassForModel in src/promptModifiers.js). With the toggle
  * off nothing changes. Cheap: a substring check per message.
  */
 function OnRequestReady(data) {
@@ -161,6 +164,18 @@ function OnRequestReady(data) {
     } catch (error) {
         console.error(`[WQR] Loona thoughts cut Error:`, error);
     }
+    // Smart Intimacy (PromptOS -> Modes, default on): strips [SEXUALITY AND SMUT] from the stable top so prompt
+    // caching never busts, and re-injects it below the cache breakpoint while (ONYX)/(RUBY) was in an assistant
+    // header within the last 10 replies. Skipped in OOC Mode so the narrator can still answer OOC character questions.
+    try {
+        if (data && smartIntimacyEnabled(getGlobalVariable(SMART_INTIMACY_VARIABLE)) && !isOocModeEnabled(getGlobalVariable("OOCMode"))) {
+            const active = smartIntimacyWindowActive(chat, { skipLastAssistant: data.type === 'swipe' });
+            const { stripped, injected } = applySmartIntimacyToRequest(data.messages, { active, cacheBreakpoint: data.weyland_cache_breakpoint });
+            if (stripped) DebugLog(`Smart Intimacy: stripped ${stripped} block(s) (${injected ? 're-injected for ONYX/RUBY window' : 'withheld in SFW scene'})`);
+        }
+    } catch (error) {
+        console.error(`[WQR] Smart Intimacy Error:`, error);
+    }
     // A PromptOS start switch (Loona / Belle): the reply right after the new greeting, and its rerolls, get a one-time
     // time skip note so the model leaves the old timeline. Spent after that; see src/introSwitch.js. Skipped in OOC
     // Mode (no roleplay reply is being written), but not cleared there, so it still applies once OOC is off.
@@ -191,7 +206,7 @@ function OnRequestReady(data) {
         console.error(`[WQR] Command message Error:`, error);
     }
     // Gemini Bypass + a Gemini model: the player's latest message goes out with braille blanks instead of spaces, which
-    // makes Gemini's replies more varied (Lucky, 2026-11-19). Request only, never the chat. LAST on purpose: the command
+    // makes Gemini's replies more varied (Lucky, 2026-11-19). Request only, never the chat. This late on purpose: the command
     // check above reads the message with normal spaces. See src/brailleSpaces.js.
     try {
         if (data && isGeminiModel(data.model) && String(getGlobalVariable("GeminiBypassToggle") ?? '').trim().toLowerCase() === 'enabled') {
@@ -204,6 +219,16 @@ function OnRequestReady(data) {
         }
     } catch (error) {
         console.error(`[WQR] Braille spaces Error:`, error);
+    }
+    // A greeting's FirstReplyReminder (src/greetingStages.js). After everything else, because it has to be the last thing
+    // the model reads. Off in OOC Mode and when the intro context is switched Off in PromptOS, like the context itself.
+    try {
+        const reminder = getLocalVariable("FirstReplyReminder");
+        if (data && reminder && isFirstReplyRequest(chat, data.type) && getLocalVariable("IntroCtxMode") !== "off" && !isOocModeEnabled(getGlobalVariable("OOCMode"))) {
+            if (addLastReminder(data.messages, SillyTavern.getContext().substituteParams(reminder))) DebugLog(`First reply reminder added`);
+        }
+    } catch (error) {
+        console.error(`[WQR] First reply reminder Error:`, error);
     }
 }
 
@@ -338,6 +363,8 @@ async function OnUser(messageID) {
                 if (charPerResult !== undefined) anyFail = true;
                 
                 setLocalVariable("ScenarioSet", "true");
+                // The first message sets the greeting's variables after OnContextStage has already run for this reply.
+                applyContextStage();
             }
 
             // Make sure the Weyland lorebook is on
@@ -648,6 +675,7 @@ async function OnChatChanged(chatbookName) {
         await quickReplyApi.executeQuickReply("Weyland","ExtCheck");
         if (checks.lastChatID !== chatbookName) {
             await runCardCheck();
+            const updatedCostumes = syncCostumeVars(); // the open card's own name (charName above is only the chat name's first word)
             await quickReplyApi.executeQuickReply("Weyland", "PP&PPPLimiters");
             if (chat.length === 1) {
                 if (!chat[0]?.swipe_id) {
@@ -666,6 +694,12 @@ async function OnChatChanged(chatbookName) {
             }
             // TitleBarColors Script
             await TitleBarColors();
+            // The last reply's footer used a code that only now means something (an old Jenn chat ending on [O5]):
+            // its costume was drawn as Regular Outfit back then, so redraw it once from that reply.
+            const lastReply = updatedCostumes.length ? getLastMessage("char") : undefined;
+            if (lastReply?.mes && lastReply.name && updatedCostumes.includes(costumeTagOf(lastReply.mes))) {
+                await CostumeChangeBot(lastReply, lastReply.name);
+            }
             checks.lastChatID = chatbookName;
         }
     } catch (error) {
@@ -693,6 +727,38 @@ async function OnNewChat(args) {
 
 // SCRIPTS
 //#region
+/**
+ * Resolves the character's Outfit Codes lorebook entry for `ClothingCodeP`,
+ * falling back to "===" when no entry exists. Shared by AutoStart and TitleBarColors
+ * so new chats match reopened chats from turn 1.
+ * @param {string} charName
+ * @returns {Promise<string>}
+ */
+async function resolveClothingCodeP(charName) {
+    let clothingCodeP = "===";
+    if (getCurrentCharacterWorldbook() === "Weyland Characters") {
+        const OutfitCodesUID = await findLoreBookEntry("Weyland Characters", "comment", `${charName} Outfit Codes`);
+        const content = await getEntryField("Weyland Characters", OutfitCodesUID);
+        if (content) clothingCodeP = content;
+    } else {
+        switch (charName) {
+            case "Aiko": {
+                const OutfitCodesUID = await findLoreBookEntry("Aiko's Manor", "comment", `Aiko Outfit Codes`);
+                const content = await getEntryField("Aiko's Manor", OutfitCodesUID);
+                if (content) clothingCodeP = content;
+                break;
+            }
+            case "Muse": {
+                const OutfitCodesUID = await findLoreBookEntry("Muse Experiment", "comment", `Muse Outfit Codes`);
+                const content = await getEntryField("Muse Experiment", OutfitCodesUID);
+                if (content) clothingCodeP = content;
+                break;
+            }
+        }
+    }
+    return clothingCodeP;
+}
+
 /**
  * @param {string} [charName]
  */
@@ -723,25 +789,7 @@ async function AutoStart(charName) {
                 setGlobalVariable("MessageModeSet", "true");
                 inject({id: "MM", position: "chat", depth: "0"}, strings.firstpov);
             }
-            if (getCurrentCharacterWorldbook() === "Weyland Characters") {
-                switch (charName) {
-                    case "Aiko": {
-                        const OutfitCodesUID = await findLoreBookEntry("Aiko's Manor", "comment", `Aiko Outfit Codes`);
-                        const content = await getEntryField("Aiko's Manor", OutfitCodesUID);
-                        setLocalVariable("ClothingCodeP", content);
-                        break;
-                    }
-                    case "Muse": {
-                        const OutfitCodesUID = await findLoreBookEntry("Muse Experiment", "comment", `Muse Outfit Codes`);
-                        const content = await getEntryField("Muse Experiment", OutfitCodesUID);
-                        setLocalVariable("ClothingCodeP", content);
-                        break;
-                    }
-                    default:
-                        setLocalVariable("ClothingCodeP", "===");
-                        break;
-                }
-            }
+            setLocalVariable("ClothingCodeP", await resolveClothingCodeP(charName));
             setLocalVariable("ravgte", strings.ravgte);
             setLocalVariable("OrderNumber", "1000");
             if (!getGlobalVariable("LTMHowMany")) setGlobalVariable("LTMHowMany", "10");
@@ -800,7 +848,6 @@ async function TitleBarColors() {
     try {
         const charName = getCurrentCharacterName();
         if (!charName) return "{{char}} undefined"
-        const charBookWC = getCurrentCharacterWorldbook() === "Weyland Characters";
         if (/Lurkle|Weybot|Indigo/.test(charName)) {
             if (getGlobalVariable(`RegexOn${charName}`) === "") {
                 setGlobalVariable(`RegexOn${charName}`, "true");
@@ -813,28 +860,7 @@ async function TitleBarColors() {
         setLocalVariable("JennLucyRoom", getLocalVariable("EarlyStart") === "true" ? strings.LSRoom : strings.JLRoom);
         //Happens if Chat Has already Setup
         if (getLocalVariable("Run") === "true") {
-            let clothingCodeP = "===";
-            if (charBookWC) {
-                const OutfitCodesUID = await findLoreBookEntry("Weyland Characters", "comment", `${charName} Outfit Codes`);
-                const content = await getEntryField("Weyland Characters", OutfitCodesUID);
-                if (content) clothingCodeP = content;
-            } else {
-                switch (charName) {
-                    case "Aiko": {
-                        const OutfitCodesUID = await findLoreBookEntry("Aiko's Manor", "comment", `Aiko Outfit Codes`);
-                        const content = await getEntryField("Aiko's Manor", OutfitCodesUID);
-                        if (content) clothingCodeP = content;
-                        break;
-                    }
-                    case "Muse": {
-                        const OutfitCodesUID = await findLoreBookEntry("Muse Experiment", "comment", `Muse Outfit Codes`);
-                        const content = await getEntryField("Muse Experiment", OutfitCodesUID);
-                        if (content) clothingCodeP = content;
-                        break;
-                    }
-                }
-            }
-            setLocalVariable("ClothingCodeP", clothingCodeP);
+            setLocalVariable("ClothingCodeP", await resolveClothingCodeP(charName));
             if (getLocalVariable("AnalysisLayer") === "") {
                 setLocalVariable("AnalysisLayer", strings.NorAnalysis);
             }
@@ -1516,6 +1542,16 @@ Dated Nix at start of Freshman, but ended getting dumped.`, true);
         setLocalVariable("RUE", strings.rsbRUE, true);
         setLocalVariable("KYA", strings.rsbKYA, true);
         setLocalVariable("ZORA", strings.rsbZORA, true);
+        setLocalVariable("KEMPA", strings.rsbKEMPA, true);
+        setLocalVariable("HERM", strings.rsbHERM, true);
+        setLocalVariable("NICK", strings.rsbNICK, true);
+        setLocalVariable("CHAS", strings.rsbCHAS, true);
+        setLocalVariable("MARN", strings.rsbMARN, true);
+        setLocalVariable("JADE", strings.rsbJADE, true);
+        setLocalVariable("CHLO", strings.rsbCHLO, true);
+        setLocalVariable("DOTT", strings.rsbDOTT, true);
+        setLocalVariable("JOSI", strings.rsbJOSI, true);
+        setLocalVariable("KAYL", strings.rsbKAYL, true);
         setLocalVariable("PAVL", strings.rsbPAVL, true);
         setLocalVariable("LENS", strings.rsbLENS, true);
         setLocalVariable("OKSA", strings.rsbOKSA, true);
@@ -1830,7 +1866,8 @@ async function GetCharacterNamesAndAliases(charName) {
         "Kressa", "Kris", "Kyana", "Lentyl", "Leo", "Lexa", "Loona", "Loren", "Lucy", "Luna", "Lurkle", "Lyris", "Margaret", "Mark",
         "Mason", "Mika", "Miu", "Muse", "Ṇ̶̰̼͘a̶͍̅́̒r̵̓̏̉̈́ā̸͒̔̄", "Nathan", "Navine", "Nefara", "Neshe", "Nix", "Orville", "Rein", "Remy", "Richard",
         "Rivera", "Rivet", "Rosa", "Professor Akiyama", "Serra", "Seth", "Shani", "Skye", "Sobek", "Sofya", "Summer", "Sunny", "Tessa", 
-        "Thorne", "Tom", "Travis", "Vera", "Vesper", "Vindica", "Warren", "Willow", "Mr. Wolfy", "Yue-Lin", "Zora"
+        "Thorne", "Tom", "Travis", "Vera", "Vesper", "Vindica", "Warren", "Willow", "Mr. Wolfy", "Yue-Lin", "Zora",
+        "Jade", "Marnie", "Chloe", "Kempa", "Herman", "Nicklas", "Dottie", "Josie", "Kaylee"
     ].filter(name => !charName?.includes(name));
 
     const characterAliases = CHARACTER_ALIASES;
@@ -2004,8 +2041,11 @@ async function OpenWorldCostumes(charName, charMessage) {
                 await setCostumeAndExpression(pickedCharMain, mainCostume, expression, { onCurrentCard: true });
                 DebugLog(`OpenWorldCostumes: Set left-side to "${pickedCharMain}/${mainCostume}"`);
             }
-        } else if (charName === "Weybot") {
-            // No usable character: show the Weybot silhouette chosen at startup
+        } else if (/Weybot|Mirror Weyland/.test(charName)) {
+            // No usable character: show the Weybot silhouette chosen at startup. Mirror Weyland has no sprites of its own and
+            // borrows the same silhouettes (Lucky, 2026-12-16); it used to keep the last official character on the left for the
+            // rest of the chat, which pushed every Registrar character to the right. Same name test as CostumeChangeBot's
+            // open-world route, so a renamed copy ("Weybot (2)") resets too. Kinsbane Manor keeps its own rule.
             // Silhouette folders are lowercase; folder names are case-sensitive on Linux
             const choice = getGlobalVariable("WeybotCostume") || "Other";
             const silhouette = (await spriteFolderExists(`Weybot/${choice}`)) ? choice : choice.toLowerCase();
@@ -2027,6 +2067,11 @@ async function OpenWorldCostumes(charName, charMessage) {
             } else if (clearSideCharacter()) {
                 DebugLog(`OpenWorldCostumes: Cleared right-side.`);
             }
+        } else if (isMobile() && clearSideCharacter()) {
+            // Phones never pick a side character here, but reopening or reloading a chat redraws the saved one
+            // (CostmSaveSide), and nothing cleared it, so it stayed for the rest of the chat (Mirror Weyland, Discord
+            // 2026-12-16). SideCharacters does the same for regular cards. With AutoCostume off, the player's own pick stays.
+            DebugLog(`OpenWorldCostumes: Cleared side-character from mobile browser.`);
         }
         DebugLog(`[P] OpenWorldCostumes: ${(performance.now() - PerformanceStart).toFixed(4)}ms`);
     } catch (error) {
@@ -2143,7 +2188,11 @@ async function AutoCostumes(charName, charMessage) {
         if (!charMessage) return "No charMessage";
         charName = charName || charMessage.name || getCurrentCharacterName();
         if (!charName) return "{{char}} undefined";
-        if (getGlobalVariable("AutoCostume") !== "No") {
+        // The old phone portrait is temporary, not an outfit the player asked to keep. Return to the card
+        // after its Phone Status reply even when automatic outfit changes are off (reported on Gemini).
+        const leavingPhone = !/Phone Status/.test(charMessage.mes)
+            && (getLocalVariable("CostmSave") === "Phone" || getCurrentCardSpriteOverride() === "Phone");
+        if (getGlobalVariable("AutoCostume") !== "No" || leavingPhone) {
             const groupCharacter = getGroupCardMembers(charName).length > 0;
             const openWorld = [
                 "Weybot", "Mirror Weyland", "Kinsbane Manor"
@@ -2170,13 +2219,20 @@ async function AutoCostumes(charName, charMessage) {
                     stick: getLocalVariable(OUTFIT_STICK_VAR) === "true",
                     characterName: charName,
                 });
+                // A Phone override can outlive CostmSave: the story already names the same outfit, so
+                // decideCostume sees no change. Restore that saved outfit once without enabling auto outfits.
+                if (leavingPhone && !decision.show) {
+                    const saved = getLocalVariable("CostmSave");
+                    const restore = saved.startsWith(`${charName}/`) ? saved : charCostume;
+                    if (await spriteFolderExists(restore)) decision.show = restore;
+                }
                 // Keep the current sprite rather than switching to a missing folder
                 const storyFolderExists = decision.saveStory ? await spriteFolderExists(decision.saveStory) : false;
                 if (decision.saveStory && storyFolderExists) setLocalVariable("CostmSave", decision.saveStory);
                 if (decision.clearPick && storyFolderExists) deleteLocalVariable(OUTFIT_PICK_VAR);
                 const showsStory = decision.show && decision.show === decision.saveStory;
                 if (decision.show && (showsStory ? storyFolderExists : getCurrentCardSpriteOverride() !== decision.show)) {
-                    setCostume(decision.show);
+                    await setCostume(decision.show);
                     DebugLog(`Set new costume: ${decision.show}${showsStory ? "" : " (kept on by the player)"}`);
                 }
             }
@@ -2192,6 +2248,27 @@ async function AutoCostumes(charName, charMessage) {
  * @param {import("./src/scenarios.js").Character} [charScenarios]
  * @returns 
  */
+/**
+ * Brings an already set-up chat's O1..O9 outfit variables up to the character's current costume list, so a costume
+ * added in an update (Jenn's Underwear, 2026-12-19) works in chats started before it, not only in new ones or after
+ * !Refresh. Chats that aren't set up yet are left to Scenarios(), and nothing is saved when nothing changed.
+ * @param {string} [charName]
+ * @returns {string[]} the codes that changed ("O5"), so the caller can redraw a portrait that used one
+ */
+function syncCostumeVars(charName) {
+    try {
+        if (getLocalVariable("ScenarioSet") !== "true") return [];
+        const costumes = scenarios.get(charName || getCurrentCharacterName())?.costumes;
+        const stale = staleCostumeVars(costumes, name => getLocalVariable(name));
+        stale.forEach(([name, costume], i) => setLocalVariable(name, costume, i !== stale.length - 1));
+        if (stale.length) DebugLog(`syncCostumeVars: updated ${stale.map(([name]) => name).join(", ")}`);
+        return stale.map(([name]) => name);
+    } catch (error) {
+        console.error(`[WQR] syncCostumeVars Error:`, error);
+        return [];
+    }
+}
+
 async function SetupCostumesAndTags(charName, charScenarios) {
     try {
         charName = charName || getCurrentCharacterName();
@@ -2310,6 +2387,14 @@ async function SetSchoolYear(startingYear) {
         setLocalVariable("MCY3", MCY(3), true);
         setLocalVariable("MCY4", MCY(4));
 
+        // Students leave the dorms at Junior year. The Sterling Hall room entries in Weyland.json carry
+        // {{getvar::DormsOut}} as a NOT ANY secondary key: a pattern that matches everything blocks the room, an
+        // empty value never matches and lets it load. One per resident year (-1 = a year behind, like Ellie).
+        const dormsOut = (year) => (["Junior", "Senior", "alumni"].includes(MCY(year)) ? "/[\\s\\S]/" : "");
+        setLocalVariable("DormsOut", dormsOut(0), true);
+        setLocalVariable("DormsOut-1", dormsOut(-1), true);
+        setLocalVariable("DormsOut-2", dormsOut(-2), true);
+
         // Graduate
         setLocalVariable("GRA1", GRA(1), true);
         setLocalVariable("GRA2", GRA(2), true);
@@ -2410,6 +2495,27 @@ async function OnNarratorCheck(_type, _options, dryRun) {
     }
 }
 
+/**
+ * Puts the right stage of a staged greeting context (StagedContext1, 2, ... in scenarios.js) into ConstantScenario for
+ * the reply about to be written. Turning "Roleplay intro context" Off in PromptOS still wins.
+ * @param {string} [type] SillyTavern's generation type
+ */
+function applyContextStage(type) {
+    if (getLocalVariable("IntroCtxMode") === "off") return;
+    const text = stagedContext(getLocalVariable, replyNumber(chat, type));
+    if (text !== null && text !== getLocalVariable("ConstantScenario")) setLocalVariable("ConstantScenario", text);
+}
+
+/** GENERATION_AFTER_COMMANDS: worked out before every reply rather than after one, so a reroll keeps its own stage. */
+function OnContextStage(type, _options, dryRun) {
+    if (dryRun || type === "quiet" || type === "impersonate") return;
+    try {
+        applyContextStage(type);
+    } catch (error) {
+        console.error(`[WQR] Context stage error:`, error);
+    }
+}
+
 /** GENERATION_AFTER_COMMANDS: count a dose reply and rebuild the prompt if the dose turned on/off. */
 async function OnDoseCheck(type, _options, dryRun) {
     try {
@@ -2419,6 +2525,40 @@ async function OnDoseCheck(type, _options, dryRun) {
         if (applyDoseForGeneration(type, dryRun)) await XXX();
     } catch (error) {
         console.error(`[WQR] Dose check error:`, error);
+    }
+}
+
+/**
+ * NaraNet's Course Correction table (src/shiftRoll.js): the course correction rolled for the reply being made
+ * now, or null. Kept in memory only, never saved: a reload starts with none, and XXX on chat load builds without it.
+ */
+let rolledShift = null;
+
+/**
+ * GENERATION_AFTER_COMMANDS, after OnDoseCheck: one roll per NEW reply against NaraNet's table, and a rebuild
+ * only when the result differs from the last reply's (most replies roll nothing twice in a row, so no rebuild).
+ * A reroll is a new reply and rolls again, the same as the Router's old Hard Mode roll: that's the player's way
+ * out of a correction they didn't want. Continue keeps the reply's roll, since it's still the same reply. A live
+ * dose wins (the player picked it on purpose), OOC Mode isn't roleplay, and phone/quiet requests never roll.
+ * The table comes from globalThis.naraNet, which hands back null while NaraNet isn't installed or the classic
+ * Router is in charge, so without NaraNet nothing here ever fires.
+ */
+async function OnShiftRoll(type, _options, dryRun) {
+    if (dryRun || type === "quiet" || type === "impersonate" || type === "continue") return;
+    try {
+        const table = typeof globalThis.naraNet?.courseCorrections === "function" ? globalThis.naraNet.courseCorrections() : null;
+        const next = table && !activeDoseShift() && !isOocModeEnabled(getGlobalVariable("OOCMode"))
+            ? rollShift(table, Math.random, { available: id => id !== "Custom Preset" || Boolean(customShiftPreset()) })
+            : null;
+        if (next) {
+            DebugLog(`Course correction rolled for this reply: ${next}`);
+            globalThis.naraNet?.noteCourseCorrection?.(next);
+        }
+        if (next === rolledShift) return;
+        rolledShift = next;
+        await XXX();
+    } catch (error) {
+        console.error(`[WQR] Course correction roll error:`, error);
     }
 }
 
@@ -2605,6 +2745,13 @@ async function XXX(charName) {
             thoughts = withThoughtRules(rav.thinkYes);
             thinker = "Vera";
             if (!(Number(getFirstMessage("char")?.swipe_id) === 0 || getLocalVariable("Scenario") || introHadScenario())) thoughtsDefault = "off";
+        } else if (charName === "Willow" && rav.thinkYes) {
+            // Lucky, 2026-12-06: Willow gets the switch back on all intros, OFF by default. She was taken off the always-on
+            // list on 2026-11-19 (never meant to have thoughts in the traditional sense), so a player who never touches the
+            // switch still gets no thoughts; flipping it on gives her the regular thoughts block.
+            thoughts = withThoughtRules(rav.thinkYes);
+            thinker = "Willow";
+            thoughtsDefault = "off";
         } else if (charName === "Cerberus Sisters" && getLocalVariable("CerberusSister") === "Fawne" && rav.thinkYes) {
             thoughts = withThoughtRules(rav.thinkYes);
             thinker = "Fawne";
@@ -2639,8 +2786,9 @@ async function XXX(charName) {
         const hardOn = getGlobalVariable("HardToggle") === "On";
         const savedShift = String(getGlobalVariable("RoleplayShift") || "None");
         const regularShift = hardOn ? "Hard Mode" : (savedShift === "Hard Mode" ? "None" : savedShift);
-        // A chat's live dose replaces the regular feedback on every prompt, with its own framing.
-        const shift = activeDoseShift() || regularShift;
+        // A chat's live dose replaces the regular feedback on every prompt, with its own framing. A course
+        // correction NaraNet's table rolled for this reply comes next (OnShiftRoll), then the regular one.
+        const shift = activeDoseShift() || rolledShift || regularShift;
         const shiftScope = shift === "Hard Mode" ? "reroll" : (SHIFT_SCOPES[shift] || "restarted");
         // Shifts are written around Beta's scene sheet; a prompt with its own reasoning (2026) gets their no-scene-sheet form.
         const shiftItem = buildRoleplayShiftItem(shift, beta, usesSceneSheet(base, analysisOn), shiftScope);
@@ -2867,6 +3015,9 @@ function registerSlashCommands() {
     // slash-command-only send doesn't use up a dose. Only rebuilds when the dose turns on or off.
     eventSource.on(event_types.GENERATION_AFTER_COMMANDS, OnNarratorCheck);
     eventSource.on(event_types.GENERATION_AFTER_COMMANDS, OnDoseCheck);
+    eventSource.on(event_types.GENERATION_AFTER_COMMANDS, OnContextStage);
+    // NaraNet's Course Correction table: rolls after the dose check so a dose that just started wins.
+    eventSource.on(event_types.GENERATION_AFTER_COMMANDS, OnShiftRoll);
     DebugLog("Setup");
     registerSlashCommands();
     // PromptOS (WeyPhone) reads and drives "Roleplay intro context" through this, the same way it

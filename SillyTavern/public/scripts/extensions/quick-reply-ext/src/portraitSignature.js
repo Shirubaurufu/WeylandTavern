@@ -37,16 +37,25 @@ export function moodTagOf(text) {
     return "";
 }
 
+/** The clothing codes every "<Name> Outfit Codes" lorebook entry defines: RC, LG, NK, XX, extra outfits O1..O9, and Chaska form codes DRG/DSW/DUN/DNK/ARG/ASW/AUN/ANK. */
+const COSTUME_CODE = /^(?:RC|LG|NK|XX|O\d{1,2}|[DA](?:RG|SW|UN|NK))$/i;
+/** How many of the reply's last [tags] are searched for the code. */
+const COSTUME_TAG_WINDOW = 3;
+
 /**
- * The costume code the reply carries ("RC", "NK", "LG", "O1"...), or "" when it has none.
- * Same window and pattern as getCharacterCostumeFromText in general.js: the last 35% of the text,
- * a [Tag] that directly follows another bracket (the mood tag).
+ * The costume code the reply carries ("RC", "NK", "LG", "O1"...), upper-cased, or "" when it has none.
+ * Reads the last 35% of the text and takes the LAST of its final three [tags] that is a real code, so tags a mode
+ * writes after it don't hide it: "[Embarrassment] [RC] [SAPH] [10]" is RC. Every reader of the footer's costume
+ * (getCharacterCostumeFromText in general.js, Weygen-RP-Images) uses this one function.
  */
 export function costumeTagOf(text) {
     let tail = String(text ?? "");
     if (tail.length > 50) tail = tail.slice(Math.floor(tail.length * 0.65));
-    const tags = [...tail.matchAll(/\] ?\[(\w+?)\]/g)].map(match => match[1]);
-    return tags.length ? tags[tags.length - 1] : "";
+    const tags = [...tail.matchAll(/\[(\w+?)\]/g)].map(match => match[1]).slice(-COSTUME_TAG_WINDOW);
+    for (let i = tags.length - 1; i >= 0; i--) {
+        if (COSTUME_CODE.test(tags[i])) return tags[i].toUpperCase();
+    }
+    return "";
 }
 
 /**

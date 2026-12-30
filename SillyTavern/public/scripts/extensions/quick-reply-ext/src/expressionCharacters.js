@@ -10,7 +10,7 @@ export const CHARACTERS_WITH_EXPRESSIONS = Object.freeze([
     "Adrian", "Ahset", "Bastian", "Bram", "Ben", "Brietta", "Caden", "Deredra", "Derek", "Dmitri", "Elowen", "Emily", 
     "Garret", "Gaven", "Hiroshi", "Kellen", "Kyana", "Leo", "Lexa", "Margaret", "Mason", "Mark", "Miu", "Montenegro",
     "Navine", "Remy", "Richard", "Rue", "Sam", "Skye", "Sobek",  "Tessa", "Thorne", "Torylyn", "Travis",
-    "Vesna", "Zora", "Jericho"
+    "Vesna", "Zora", "Jericho", "Marnie"
 ]);
 
 // Alternate names that redirect to a canonical name (the key must match the sprite folder).
@@ -45,4 +45,17 @@ export function getGroupCardMembers(cardName) {
     if (GROUP_CARD_MEMBERS[name]) return GROUP_CARD_MEMBERS[name];
     if (name.includes(' & ')) return name.split(' & ').map(n => n.trim()).filter(Boolean);
     return [];
+}
+/**
+ * Which character's outfit slot a portrait redraw should read when no character is named (setExpression in general.js).
+ * Open-world cards (Weybot, Mirror Weyland, Kinsbane Manor) and duo cards draw other characters through the OPEN card's
+ * own sprite override. Reading the named character's own card instead picked up whatever that character last wore in
+ * their own chat: Sunny's Mirror Weyland chat (Discord, 2026-12-17) showed Blake nude after every reload because her own
+ * Blake chat had left Blake's card on Naked, while the Mirror card (and Mien) said Regular Outfit.
+ * @param {{ cardName?: string, costmSave?: string, isOpenWorld?: boolean }} state
+ * @returns {{ ownSlot: boolean, characterName: string }} ownSlot = read the open card's override
+ */
+export function expressionSlotFor({ cardName = '', costmSave = '', isOpenWorld = false } = {}) {
+    const ownSlot = isOpenWorld || getGroupCardMembers(cardName).length > 0;
+    return { ownSlot, characterName: ownSlot ? '' : String(costmSave || '').split('/')[0] };
 }

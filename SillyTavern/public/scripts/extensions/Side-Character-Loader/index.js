@@ -13,8 +13,10 @@ const CONSOLE_PREFIX = '[SCL]';
  * @returns {import("../expressions/index.js").ExpressionImage & {filePath: string}}
  */
 function getExpressionImageData(sprite) {
-    const filePath = sprite.path.split('?')[0].slice(1);
-    const fileName = filePath.split('/').pop();
+    // Weyland: keep the Legacy art marker (Mien's switch). Without it the old set's file name points at today's file.
+    const legacy = /[?&]art=legacy\b/.test(sprite.path);
+    const filePath = sprite.path.split('?')[0].slice(1) + (legacy ? '?art=legacy' : '');
+    const fileName = filePath.split('?')[0].split('/').pop();
     const fileNameWithoutExtension = fileName.replace(/\.[^/.]+$/, '');
     return {
         expression: sprite.label,
@@ -119,6 +121,12 @@ const getSideCharacterWidth = () => {
 /** Whether a side character is drawn right now. The page is the truth here: a chat's saved
  *  variables can say "none" while one is still showing (another chat's, or a late draw). */
 export const isSideCharacterShown = () => Boolean(document.getElementById(STYLE_ID));
+
+// Weyland: Mien's Legacy art switch. Redraw the side character that's showing with the other art; the resize handler
+// already holds the arguments of the last draw (character, mood, size), so re-running it is exactly "the same, again".
+document.addEventListener('weyland:sprite-art-changed', () => {
+    if (isSideCharacterShown() && typeof window._sclResizeHandler === 'function') window._sclResizeHandler();
+});
 
 // Only the LATEST call may draw. A draw waits for the main portrait to load (up to 5 seconds) and
 // for the sprite list, and it used to add its picture whenever that finished. A "clear" that
