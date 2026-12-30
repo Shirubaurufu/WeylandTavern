@@ -335,6 +335,7 @@ async function postSetupTasks(result) {
                     'chrome': apps.chrome,
                     'edge': apps.edge,
                     'brave': apps.brave,
+                    'opera': path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Opera GX', 'opera.exe'),
                 };
             }
 

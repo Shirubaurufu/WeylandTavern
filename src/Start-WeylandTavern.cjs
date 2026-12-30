@@ -121,11 +121,21 @@ function killPid(pid) {
   }
 }
 
-function serverReady() {
+/** The port the server will use: the "port:" line in config.yaml, or 8000 when it is not set. */
+function readServerPort() {
+  try {
+    const config = fs.readFileSync(path.join(STDirectory, 'config.yaml'), 'utf8');
+    return Number(/^port:[ \t]*(\d+)/m.exec(config)?.[1]) || 8000;
+  } catch {
+    return 8000;
+  }
+}
+
+function serverReady(port) {
   return new Promise((resolve) => {
     const req = http.request({
       host: '127.0.0.1',
-      port: 8000,
+      port,
       path: '/csrf-token',
       method: 'GET',
       timeout: 1000,
@@ -369,8 +379,10 @@ async function main() {
   log(`  ${DIM}*${R}  ${GRY}Starting the Weyland Tavern server...${R}`);
   log('');
 
-  // Close any stale server still holding port 8000 (e.g. orphaned from a previous session)
-  const stalePid = findPidOnPort(8000);
+  const port = readServerPort();
+
+  // Close any stale server still holding our port (e.g. orphaned from a previous session)
+  const stalePid = findPidOnPort(port);
   if (stalePid) {
     killPid(stalePid);
     await sleep(2000);
@@ -382,7 +394,7 @@ async function main() {
   // Start the SillyTavern server (extra launcher args pass through)
   const server = spawn(
     process.execPath,
-    ['server.js', '--listen', 'true', '--listen-host', '0.0.0.0', '--listen-port', '8000', ...process.argv.slice(2), ...restartArgs],
+    ['server.js', '--listen', 'true', '--listen-host', '0.0.0.0', '--listen-port', String(port), ...process.argv.slice(2), ...restartArgs],
     {
       cwd: STDirectory,
       stdio: 'ignore',
@@ -413,7 +425,7 @@ async function main() {
 
   let up = false;
   for (let tick = 0; tick < 300 && !up && !serverGone; tick++) {
-    up = await serverReady();
+    up = await serverReady(port);
     if (!up) {
       await sleep(2000);
     }
@@ -432,7 +444,7 @@ async function main() {
     log(boxTop());
     log(boxLine(''));
     log(boxLine(`     ${GRN}●${R}  ${BLD}${GRY}WEYLAND TAVERN IS NOW ACTIVE${R}`));
-    log(boxLine(`        ${DIM}Server running on${R} ${PINK}localhost:8000${R}`));
+    log(boxLine(`        ${DIM}Server running on${R} ${PINK}localhost:${port}${R}`));
     log(boxLine(''));
     log(boxBottom());
     log('');
@@ -462,7 +474,7 @@ async function main() {
   log('');
   log(`  ${DIM}*${R}  ${GRY}Shutting down the Weyland Tavern server... see you soon~${R}`);
   killPid(server.pid);
-  const leftover = findPidOnPort(8000);
+  const leftover = findPidOnPort(port);
   if (leftover) killPid(leftover);
   rl.close();
   process.exit(0);
