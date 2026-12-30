@@ -17,6 +17,7 @@ import { substituteParams, saveSettingsDebounced } from '../../../script.js';
 import { extension_settings } from '../../extensions.js';
 import { getGlobalVariable } from '../../variables.js';
 import { regexFromString } from '../../utils.js';
+import { hideClothingTracker } from './clothing-tracker.js';
 
 // Mirrors regex_placement in regex/engine.js (not imported to avoid a circular import).
 const USER_INPUT = 1;
@@ -157,6 +158,17 @@ const builtins = [
         promptOnly: false,
         runOnEdit: true,
         run: text => text.replace(/\([oO][oO][cC]:[^)]*\)/g, match => `${globalVar('oochide1')}${match}${globalVar('oochide2')}`),
+    },
+    {
+        // Not a legacy script: the Clothing Tracker's "[CLOTHING: ...]" line, hidden from the display only, so the
+        // model still reads its last outfit summary. Keyed on the label, never on brackets, so thoughts stay.
+        // See clothing-tracker.js (Lucky, 2026-12-01).
+        scriptName: 'Weyland: Clothing tracker hider',
+        placement: [AI_OUTPUT],
+        markdownOnly: true,
+        promptOnly: false,
+        runOnEdit: true,
+        run: hideClothingTracker,
     },
 ].map(script => ({ ...script, disabled: false, minDepth: null, maxDepth: null }));
 

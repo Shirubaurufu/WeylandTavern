@@ -8,6 +8,7 @@ import { getTokenCountAsync } from '../../tokenizers.js';
 import { oai_settings } from '../../openai.js';
 import { showMessageInterrupted } from '../../weyland-error-notice.js';
 import { isOocModeEnabled } from '../quick-reply-ext/src/oocMode.js';
+import { moveTrackerAboveFooter } from './clothing-tracker.js';
 import { installLegacyRegexHook, disableRetiredGlobalScripts } from './legacy-regex.js';
 const {extensionSettings, renderExtensionTemplateAsync, chat} = SillyTavern.getContext();
 
@@ -320,6 +321,9 @@ async function formatParagraphs(message) {
     // Remove additional tagged blocks
     message = replaceText(message, weylandRegex.analysisFull, "");
     message = extractPrivatePreparation(message, findPreparationReplyHeader).text;
+    // A Clothing Tracker line written on or after the footer would be dropped with everything else after the footer
+    // below, so the model would lose its outfit notes. Move it above the footer first (clothing-tracker.js).
+    message = moveTrackerAboveFooter(message, weylandRegex.expressionClothingParagraph);
 
     let paragraphs = message.split(weylandRegex.paragraphSplit);
     let paragraphCount = paragraphs.length;
@@ -412,6 +416,18 @@ async function formatParagraphs(message) {
             if (weylandRegex.spacer.test(paragraph) || weylandRegex.spacer2.test(paragraph)) {
                 paragraphCount -= 1;
                 return;
+            }
+
+            // A Markdown heading ("## ***Chaska.***") only works when its line starts with the #. Editing a greeting used to wrap
+            // it as narration ("*## ***Chaska.***"), which printed the # instead. The heading waits out here while the lines
+            // under it (if any) are formatted as usual, then goes back on top.
+            const heading = paragraph.match(/^#{1,6} [^\n]*(?:\n|$)/)?.[0] ?? '';
+            if (heading) {
+                paragraph = paragraph.slice(heading.length).trim();
+                if (!paragraph) {
+                    paragraphs[index] = heading.trim();
+                    return;
+                }
             }
 
             try {
@@ -514,7 +530,7 @@ async function formatParagraphs(message) {
                 }
             }
 
-            paragraphs[index] = paragraph; //Default loop end
+            paragraphs[index] = heading ? `${heading.trim()}\n${paragraph}` : paragraph; //Default loop end
             weylandDebug(`#${index} - Formatting paragraph took ${performance.now()-paragraphLoopStartTime} miliseconds`);
         } catch (e) {
             weylandDebug(`#${index} - Paragraph error: ${e}`);

@@ -34,7 +34,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
    behind the bottom, so the app reads as a window onto the parlor. The column itself is unchanged. */
 body { background: linear-gradient(#07050f 0 34%, var(--velvet2) 52%, var(--velvet3)); }
 body::before { content: ''; position: fixed; left: -6%; right: -6%; top: -4%; height: 52%; pointer-events: none;
-    background: url(assets/ellie-still.webp) center 30% / cover; filter: blur(22px) brightness(.7) saturate(.9);
+    background: url(assets/ellie-still.avif) center 30% / cover; filter: blur(22px) brightness(.7) saturate(.9);
     -webkit-mask-image: linear-gradient(#000 60%, #0000); mask-image: linear-gradient(#000 60%, #0000); }
 #app { position: relative; width: min(100vw, 480px); height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: var(--night); box-shadow: 0 0 80px #000; }
 
@@ -114,8 +114,6 @@ body::before { content: ''; position: fixed; left: -6%; right: -6%; top: -4%; he
 #flash.blue { background: var(--fox2); }
 #flash.go { animation: flash .7s; }
 @keyframes flash { 8% { opacity: .9; } 100% { opacity: 0; } }
-.clock { position: absolute; left: 10px; bottom: 10px; font: 600 10px/1 var(--display); letter-spacing: .12em; color: #cfc6e6aa; background: #07050f99; padding: 4px 7px; border-radius: 10px; border: 1px solid #ffffff14; }
-#app[data-screen="dark"] .clock { bottom: auto; top: 58px; }
 #bubble { position: absolute; right: 10px; bottom: 10px; max-width: 76%; padding: 8px 12px 9px; border-radius: 14px 14px 4px 14px; background: #f8efdaf2; color: var(--ink); font: 400 15px/1.3 var(--hand); box-shadow: 0 4px 18px #000a, 0 0 0 1px #c9973a88; animation: bubble .3s both; transform-origin: 100% 100%; min-height: 34px; }
 #bubble b { display: block; font: 700 9px/1 var(--display); letter-spacing: .16em; color: #8a5a1c; margin-bottom: 3px; text-transform: uppercase; }
 #bubbleText { display: block; text-wrap: balance; overflow-wrap: break-word; }
@@ -437,6 +435,7 @@ body::before { content: ''; position: fixed; left: -6%; right: -6%; top: -4%; he
 .set-add input::placeholder { color: #f3e6c877; }
 /* The two writing switches under the dials: a small lantern that is lit when the switch is on. */
 .switches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.switches.one { grid-template-columns: 1fr; }
 .switch { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 10px; border: 1px solid #d7a84a44; background: #1a060b77; text-align: left; min-width: 0; }
 .switch:active { background: #d7a84a22; }
 .switch i { flex: 0 0 14px; height: 14px; border-radius: 50%; background: #3a3550; box-shadow: inset 0 1px 2px #0008; transition: background .25s, box-shadow .25s; }
@@ -530,16 +529,50 @@ body::before { content: ''; position: fixed; left: -6%; right: -6%; top: -4%; he
 .road-head { display: flex; gap: 8px; align-items: baseline; padding-top: 6px; }
 .road-head b { font: 700 11px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
 .road-head span { font-style: italic; }
+/* The fold (foldNode in parlor.js): a new fortune's chapters, still folded up under a red paper band. The creased strips
+   are the rest of the slip; tapping the band slides it off and the strips open. The warnings are ink stamps. */
+.fold { margin: 4px 0 2px; }
+.warn { margin: 0 0 16px; text-align: center; }
+.warn > b { display: block; margin-bottom: 8px; font: 700 10px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: #8a5a1c; }
+.warn-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.warn-list span { padding: 5px 9px 4px; border: 1.5px solid var(--seal); border-radius: 4px; font: 700 11px/1.1 var(--display); letter-spacing: .05em; color: var(--seal); background: #b3262b0d; box-shadow: inset 0 0 0 2px #b3262b1c; }
+.warn-list span.none { border-color: #8a5a1c; color: #8a5a1c; background: none; box-shadow: none; }
+.warn p { margin: 0; font-style: italic; color: #4a3550; }
+.fold-open { padding-top: 12px; border-top: 1px dashed #8a6a2c66; animation: inkin .6s both; }
+.fold-open .warn { margin-bottom: 14px; }
+.fold-slip { position: relative; margin: 0 -16px; }
+.fold-slip i { display: block; height: 24px; background: linear-gradient(#8a6a2c66, #8a6a2c14 22%, #fff8 60%, #8a6a2c2e); border-top: 1px solid #8a6a2c88; transform-origin: 50% 0; transition: transform .43s cubic-bezier(.4, 0, .2, 1), opacity .43s; }
+.fold-slip i:last-of-type { border-bottom: 1px solid #8a6a2c88; box-shadow: 0 5px 8px -4px #2a1a2e66; }
+.fold-band { position: absolute; inset: 11px 0; display: grid; place-items: center; color: #fff1d8; border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold);
+    background: linear-gradient(#0002, #0000 25% 75%, #0003), var(--seal); box-shadow: inset 0 3px 0 -1px #b3262b, inset 0 4px 0 -1px #f3cf7a66, inset 0 -3px 0 -1px #b3262b, inset 0 -4px 0 -1px #f3cf7a66, 0 4px 9px #2a1a2e77; transition: transform .43s cubic-bezier(.5, 0, .8, .4), opacity .43s; }
+.fold-band span { position: relative; padding: 0 20px; font: 700 13px/1.15 var(--display); letter-spacing: .07em; white-space: nowrap; text-shadow: 0 1px 0 #0007; }
+.fold-band span::before, .fold-band span::after { content: ''; position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: #f3cf7a; transform: rotate(45deg); }
+.fold-band span::before { left: 0; } .fold-band span::after { right: 0; }
+.fold-band:active { filter: brightness(1.12); }
+.fold.open .fold-band { transform: translateX(105%); }
+.fold.open .fold-slip { overflow: hidden; }
+.fold.open .fold-slip i { transform: scaleY(1.35); opacity: .35; }
+/* Folded, the slip is only as long as what it shows; revealing it lets it grow to the full paper (revealReading). */
+#reading.folded .scroll { flex: 0 1 auto; margin: auto 0; }
+#reading.folded .paper { flex: 0 1 auto; overflow-x: hidden; }
+#reading.folded .note { margin-top: 14px; }   /* no premise between it and the title */
+.paper.still { animation: none; }
+.uf-chapter .fold { margin-top: 18px; }
+.uf-roads.folded button { justify-content: center; }
+.uf-chapter .fold-slip { margin: 0 -14px; overflow: hidden; }
 .edit-hint { margin: 14px 0 0; text-align: center; font: 400 13px var(--hand); color: #8a5a1c; }
 [contenteditable] { border-radius: 3px; transition: background .2s; }
 [contenteditable]:hover { background: #c9973a1f; }
 [contenteditable]:focus { background: #fff9; outline: 1px dashed #8a5a1c; outline-offset: 1px; }
-/* Burn it: the foxfire eats the slip from the bottom up. */
-.burnline { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; opacity: 0; pointer-events: none; background: linear-gradient(#4aa8ff00, var(--fox2) 45%, #fff 55%, #4aa8ff00); filter: blur(5px); }
-#reading.burning .paper { animation: burnup 1.4s ease-in forwards; }
-#reading.burning .burnline { animation: burnline 1.4s ease-in forwards; }
-@keyframes burnup { to { clip-path: inset(0 0 100% 0); filter: brightness(.5) sepia(1) hue-rotate(170deg); } }
-@keyframes burnline { 0% { bottom: 0; opacity: 1; } 90% { opacity: 1; } 100% { bottom: 100%; opacity: 0; } }
+/* Burn it: the paper and the fire are burn.js. Here, everything around the slip steps back while it burns. */
+.burn-canvas { position: absolute; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
+#reading.burning { pointer-events: none; }
+#reading.burning .paper { scrollbar-width: none; }
+#reading.burning .seals { opacity: 0; transition: opacity .35s; }
+#reading.burning .scroll-rod { animation: rodburn .4s var(--burns) ease-in forwards; }
+@keyframes rodburn { 40% { filter: brightness(1.6) hue-rotate(170deg); } to { opacity: 0; filter: brightness(.2); transform: translateY(6px); } }
+[data-panel="unfold"].burning { pointer-events: none; }
+[data-panel="unfold"].burning > :not(.uf-chapter) { opacity: 0; transition: opacity .6s; }
 #reading.sealed .scroll::after { content: '封'; position: absolute; left: 50%; top: 42%; width: 130px; height: 130px; margin: -65px; display: grid; place-items: center; font: 800 84px/1 var(--jp); color: var(--seal); border: 6px solid var(--seal); border-radius: 14px; mix-blend-mode: multiply; animation: stamp .45s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes stamp { from { transform: scale(2.6) rotate(-24deg); opacity: 0; } to { transform: scale(1) rotate(-9deg); opacity: .88; } }
 #reading.tying .paper { animation: tie .8s ease-in-out; }
@@ -575,6 +608,52 @@ body::before { content: ''; position: fixed; left: -6%; right: -6%; top: -4%; he
 .modal-card p { margin: 0 0 14px; font: 600 18px/1.25 var(--body); }
 .modal-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .modal-card .ghost { color: var(--ink); border-color: #8a5a1c88; background: #fff5; }
+
+/* NaraNet "NARA OVERRIDE!" hacked card inside Foxfire Fortunes */
+.nara-ov-box {
+    margin: 8px 0; padding: 18px 14px 14px; border-radius: 14px; text-align: center;
+    background:
+        repeating-linear-gradient(-45deg, rgba(234, 66, 158, 0.08) 0 8px, transparent 8px 16px),
+        linear-gradient(145deg, rgba(56, 15, 79, 0.96), rgba(24, 8, 39, 0.98));
+    border: 2px dashed #ea429e;
+    box-shadow: 0 10px 24px -10px rgba(234, 66, 158, 0.65);
+    color: #ffe4f3; font-family: system-ui, -apple-system, sans-serif;
+}
+.nara-ov-box.nara-ov-compact {
+    padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+}
+.nara-ov-line { font-size: 12px; font-weight: 700; color: #ffe4f3; }
+.nara-ov-line b { color: #ff8bc8; }
+.nara-ov-title { font-size: 16px; font-weight: 900; letter-spacing: .07em; color: #ff8bc8; text-shadow: 0 0 12px rgba(234, 66, 158, 0.7); }
+.nara-ov-sig { margin-top: 2px; font-size: 12px; font-style: italic; font-weight: 700; color: #d5c2f9; }
+.nara-ov-model {
+    margin: 10px auto 12px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(16, 6, 28, 0.8); border: 1px solid rgba(255, 139, 200, 0.35);
+    color: #fff6ec; font-size: 12px; font-weight: 700;
+}
+.nara-ov-pill {
+    font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: rgba(91, 224, 158, 0.22); color: #8af0bd; border: 1px solid rgba(91, 224, 158, 0.42);
+}
+.nara-ov-undo {
+    border: 1.5px solid #ff8bc8; background: rgba(234, 66, 158, 0.24); color: #ffe6f4;
+    border-radius: 999px; padding: 4px 12px; font-size: 11.5px; font-weight: 800;
+    cursor: pointer; flex: none; transition: background .15s, transform .15s;
+}
+.nara-ov-undo:hover { background: #ea429e; color: #fff; transform: scale(1.06); }
+.nara-ov-unhack {
+    margin: 6px 0 8px; padding: 8px 12px; border-radius: 12px; text-align: center;
+    background: linear-gradient(90deg, rgba(91, 224, 158, 0.22), rgba(234, 66, 158, 0.22));
+    border: 1px solid rgba(91, 224, 158, 0.55); color: #d6ffea;
+    font: 800 12px/1.3 system-ui, -apple-system, sans-serif;
+    animation: naraOvPop .32s cubic-bezier(.2, 1.45, .45, 1) both;
+}
+@keyframes naraOvPop {
+    0% { transform: scale(.86); opacity: 0; }
+    65% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }

@@ -1,6 +1,7 @@
 import { getCharacters, saveSettingsDebounced } from "../../../script.js";
 import { Popup, POPUP_TYPE, POPUP_RESULT } from "../../popup.js";
-import { fetchManifests, fetchKeyFile, openDownloadStream, downloadCharacters, listCharacters, listCharactersVersioned, downloadCharactersTest, manifestCache, removeCharacter, cancelDownload } from "./Modules/backend.js";
+import { fetchManifests, fetchKeyFile, openDownloadStream, downloadCharacters, listCharacters, listCharactersVersioned, downloadCharactersTest, manifestCache, removeCharacter, cancelDownload, fetchLegacyPack, downloadLegacyPack, removeLegacyPack, fetchArtSwitch, setArtSwitch } from "./Modules/backend.js";
+import { legacyPackView, PREVIEW_FACES, previewUrl } from "./Modules/legacyPack.js";
 import { REPAIR_CONFIRMATION_TITLE, REPAIR_CONFIRMATION_MESSAGE, isRepairAction, downloadOutcomeLabel } from "./Modules/repair.js";
 import { admitIds, formatBytes, queueDelayMs, summarizeBulk } from "./Modules/bulk.js";
 import { pendingUpdates, updatedNames, reloadMessage, RELOAD_TITLE } from "./Modules/updateNotice.js";
@@ -343,6 +344,8 @@ async function refreshRoster(forceRebuild = false) {
         document.getElementById('banner-error').style.display = 'none';
         renderDownloader();
         publishPendingUpdates(manifests);
+        // The pack's own check (one small manifest), so the menu button's gold dot shows when the pack has new files.
+        void refreshLegacyPack();
 
         const activeHoverId = document.querySelector('.char-row:hover')?.getAttribute('data-id');
         if (activeHoverId && window.innerWidth > 900) showCharacterInfo(activeHoverId);
@@ -599,6 +602,7 @@ function showCharacterInfo(id, { quiet = false } = {}) {
     shownInfoId = id;
 
     document.getElementById('mika-bg').style.display = (id === 'mika') ? 'block' : 'none';
+    hideLegacyPackView();
     document.getElementById('view-dl').classList.remove('active-view');
     document.getElementById('view-info').classList.add('active-view');
     document.getElementById('info-img').style.backgroundImage = `url('${char.image}'), linear-gradient(#333, #111)`;
@@ -635,7 +639,215 @@ function showCharacterInfo(id, { quiet = false } = {}) {
     if (!quiet && window.innerWidth <= 900) window.wt_setMobileView('info');
 }
 
+// =========================
+// ==== LEGACY ART PACK ====
+// =========================
+// The old pre-July 2026 expression sets for Mien's Legacy switch, as one opt-in download (server side:
+// src/weyland-legacy-pack.js). It is not a roster character, so it has its own menu button and its own panel in the
+// right pane, but it downloads through the same queue and terminal as characters.
+
+/** @type {any} server answer, null until the first check */
+let legacyPack = null;
+let legacyPackError = '';
+let artSwitchOn = false;
+/** Set when a pack download finished cleanly with the switch off: ask once the terminal is done. */
+let offerSwitchAfterSession = false;
+/** The terminal's OK button goes back to the pack panel after a pack download, not to a character. */
+let returnToLegacyPack = false;
+
+const legacyJobWaiting = () => Boolean(activeJob?.legacy || jobQueue.some(job => job.legacy));
+
+/** Tells the portrait extensions and Mien (this tab and others) that the legacy files changed. */
+function announceArtChange() {
+    document.dispatchEvent(new CustomEvent('weyland:sprite-art-changed', { detail: { source: 'legacy-pack' } }));
+    try {
+        const channel = new BroadcastChannel('weyland-sprite-art');
+        channel.postMessage({ type: 'weyland:sprite-art-changed', at: Date.now() });
+        channel.close();
+    } catch { /* no BroadcastChannel: other tabs catch up on reload */ }
+}
+
+async function refreshLegacyPack() {
+    try {
+        const [pack, artSwitch] = await Promise.all([fetchLegacyPack(), fetchArtSwitch().catch(() => null)]);
+        legacyPack = pack;
+        legacyPackError = '';
+        if (artSwitch) artSwitchOn = artSwitch.enabled === true;
+    } catch (error) {
+        legacyPackError = error.message;
+    }
+    renderLegacyPack();
+}
+
+function hideLegacyPackView() {
+    document.getElementById('view-legacy')?.classList.remove('active-view');
+    document.getElementById('btn-legacy-pack')?.classList.remove('is-open');
+}
+
+/** The header strip of old faces, loaded once from the pack on Bunny. A face that fails to load just leaves. */
+function buildLegacyFaces() {
+    const strip = document.getElementById('lp-faces');
+    if (!strip || strip.childElementCount) return;
+    let alive = PREVIEW_FACES.length;
+    for (const path of PREVIEW_FACES) {
+        const face = document.createElement('div');
+        face.className = 'lp-face';
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.addEventListener('load', () => img.classList.add('is-loaded'));
+        img.addEventListener('error', () => {
+            face.remove();
+            if (--alive === 0) strip.classList.add('is-empty');
+        });
+        img.src = previewUrl(path);
+        const label = document.createElement('span');
+        label.textContent = path.split('/')[0];
+        face.append(img, label);
+        strip.append(face);
+    }
+}
+
+function renderLegacyPack() {
+    const view = legacyPackView(legacyPack, {
+        error: legacyPackError,
+        busy: Boolean(activeJob?.legacy),
+        queued: !activeJob?.legacy && jobQueue.some(job => job.legacy),
+        switchOn: artSwitchOn,
+    });
+    document.getElementById('legacy-pack-dot')?.classList.toggle('is-on', view.dot);
+    if (!document.getElementById('view-legacy')) return;
+
+    const badge = document.getElementById('lp-badge');
+    badge.textContent = view.badge;
+    badge.className = `lp-badge is-${view.badgeKind}`;
+    document.getElementById('lp-summary').textContent = view.summary;
+    document.getElementById('lp-note').textContent = view.note;
+    const pending = new Set(legacyPack?.pendingCharacters ?? []);
+    document.getElementById('lp-chars').innerHTML = view.characters
+        .map(name => `<span class="tag-pill${pending.has(name) && legacyPack?.status === 'partial' ? ' is-pending' : ''}">${escapeHtml(name)}</span>`)
+        .join('');
+
+    const getBtn = /** @type {HTMLButtonElement} */ (document.getElementById('btn-lp-get'));
+    getBtn.style.display = view.action === 'none' ? 'none' : 'block';
+    getBtn.disabled = view.busy || isDisconnected;
+    getBtn.querySelector('span').textContent = view.actionLabel;
+    getBtn.querySelector('i').className = view.busy ? 'fa-solid fa-spinner fa-spin' : view.action === 'update' ? 'fa-solid fa-rotate-right' : 'fa-solid fa-download';
+
+    const removeBtn = /** @type {HTMLButtonElement} */ (document.getElementById('btn-lp-remove'));
+    removeBtn.style.display = view.canRemove ? 'flex' : 'none';
+    removeBtn.classList.toggle('is-alone', view.action === 'none');
+}
+
+function showLegacyPack() {
+    // Same rule as a character's info panel: while downloads run, the right pane belongs to the terminal.
+    if (isProcessing) {
+        // @ts-ignore
+        toastr.info('Finish the downloads in progress first.');
+        return;
+    }
+    shownInfoId = null;
+    document.getElementById('mika-bg').style.display = 'none';
+    document.getElementById('view-info').classList.remove('active-view');
+    document.getElementById('view-dl').classList.remove('active-view');
+    document.getElementById('view-legacy').classList.add('active-view');
+    document.getElementById('btn-legacy-pack').classList.add('is-open');
+    buildLegacyFaces();
+    renderLegacyPack();
+    void refreshLegacyPack();
+    // @ts-ignore
+    if (window.innerWidth <= 900) window.wt_setMobileView('info');
+}
+
+function startLegacyDownload() {
+    if (legacyJobWaiting()) {
+        // @ts-ignore
+        toastr.info('The legacy art pack is already downloading or waiting in the queue.');
+        return;
+    }
+    const job = { ids: [], reDownload: false, legacy: true };
+    if (isProcessing) {
+        jobQueue.push(job);
+        sessionLine?.(`<i class="fa-solid fa-hourglass-half" style="color:var(--rb-text-muted); width:15px;"></i> <span style="color:#aaa;">Queued: Legacy Art Pack</span>`);
+        renderLegacyPack();
+        return;
+    }
+    void runQueue(job);
+}
+
+/** After a pack download: re-read what's installed, tell the portraits, and (once the terminal is done) offer the switch. */
+async function afterLegacyPack(outcome) {
+    await refreshLegacyPack();
+    if (outcome.requestFailed) return;
+    announceArtChange();
+    if (!outcome.cancelled && outcome.failedCount === 0 && legacyPack?.status === 'installed' && !artSwitchOn) offerSwitchAfterSession = true;
+}
+
+async function offerLegacySwitch() {
+    if (!offerSwitchAfterSession) return;
+    offerSwitchAfterSession = false;
+    const html = `
+        <div class="wtdl-confirm">
+            <div class="wtdl-confirm-head">
+                <div class="wtdl-confirm-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <div><h3>Switch to the legacy art now?</h3><p>Every character in the pack goes back to their original expressions. You can switch back any time in Mien, on WeyPhone.</p></div>
+            </div>
+        </div>`;
+    const popup = new Popup(html, POPUP_TYPE.CONFIRM, '', { okButton: 'Switch to Legacy', cancelButton: 'Not now' });
+    if ((await popup.show()) !== POPUP_RESULT.AFFIRMATIVE) return;
+    try {
+        await setArtSwitch(true);
+        artSwitchOn = true;
+        announceArtChange();
+        // @ts-ignore
+        toastr.success('Legacy art is on. Switch back any time in Mien.');
+    } catch (error) {
+        // @ts-ignore
+        toastr.error(`Could not switch the art: ${error.message}`);
+    }
+    renderLegacyPack();
+}
+
+async function removeLegacyPackFlow() {
+    if (isProcessing) {
+        // @ts-ignore
+        toastr.info('Finish the downloads in progress first.');
+        return;
+    }
+    const count = legacyPack?.characters?.length ?? 0;
+    const html = `
+        <div class="wtdl-confirm is-danger">
+            <div class="wtdl-confirm-head">
+                <div class="wtdl-confirm-icon"><i class="fa-solid fa-trash-can"></i></div>
+                <div><h3>Remove the legacy art pack?</h3><p>You can download it again any time from here.</p></div>
+            </div>
+            <div class="wtdl-columns">
+                <div class="wtdl-col is-goes"><div class="wtdl-col-title"><i class="fa-solid fa-xmark"></i> Removed</div><ul><li>The old expression sets (${count} characters)</li></ul></div>
+                <div class="wtdl-col is-stays"><div class="wtdl-col-title"><i class="fa-solid fa-shield-heart"></i> Kept</div><ul><li>Your current character art</li><li>Characters, chats and everything else</li></ul></div>
+            </div>
+        </div>`;
+    const popup = new Popup(html, POPUP_TYPE.CONFIRM, '', { okButton: 'Remove pack', cancelButton: 'Keep', defaultResult: POPUP_RESULT.NEGATIVE });
+    if ((await popup.show()) !== POPUP_RESULT.AFFIRMATIVE) return;
+    try {
+        const result = await removeLegacyPack();
+        announceArtChange();
+        if (result.problems?.length) {
+            console.warn(`[${WT_DOWNLOAD_MODULE_NAME}] Some legacy files could not be removed:`, result.problems);
+            // @ts-ignore
+            toastr.warning(`The pack was removed, but ${result.problems.length} file(s) could not be deleted (in use, or blocked by antivirus). They are harmless.`);
+        } else {
+            // @ts-ignore
+            toastr.success('The legacy art pack was removed.');
+        }
+    } catch (error) {
+        // @ts-ignore
+        toastr.error(`Could not remove the pack: ${error.message}`);
+    }
+    await refreshLegacyPack();
+}
+
 function showTerminal() {
+    hideLegacyPackView();
     document.getElementById('view-info').classList.remove('active-view');
     document.getElementById('view-dl').classList.add('active-view');
     document.getElementById('mika-bg').style.display = 'none';
@@ -687,7 +899,7 @@ function finishSession(addLine, finalMsg) {
 async function addExtensionSettings() {
     const template = await renderExtensionTemplateAsync(WT_DOWNLOAD_MODULE_NAME, 'settings');
     // @ts-ignore
-    $('#extensions_settings2').append(template);
+    $('#extensions_settings').append(template);
 
     // Debug
     // @ts-ignore
@@ -842,24 +1054,34 @@ async function runQueue(firstJob) {
         renderDownloader();
         lastJobStartMs = Date.now();
         const alreadyInstalled = updatedNames(job.ids, CHARACTER_DATA); // read before the job changes "installed"
+        returnToLegacyPack = Boolean(job.legacy);
+        renderLegacyPack();
         const outcome = await runJob(job, addLine);
         // A cancelled job may still have replaced some files, so it counts; a request that never ran does not.
         if (!outcome.requestFailed) alreadyInstalled.forEach(name => updatedSinceOpen.add(name));
         jobsRun++;
         lastOutcome = downloadOutcomeLabel({ repair: job.reDownload, aborted: outcome.cancelled, failedCount: outcome.failedCount, requestFailed: outcome.requestFailed });
         // In a multi-job session each job gets its own result line; a lone job only gets the final one.
-        if (jobsRun > 1 || jobQueue.length) addLine(`<span style="color:#888;">${escapeHtml(namesOf(job.ids).join(', '))}: ${lastOutcome}</span>`);
+        const jobName = job.legacy ? 'Legacy Art Pack' : namesOf(job.ids).join(', ');
+        if (jobsRun > 1 || jobQueue.length) addLine(`<span style="color:#888;">${escapeHtml(jobName)}: ${lastOutcome}</span>`);
 
         activeJob = null;
         rowProgress.clear();
-        await reloadCharactersAfterDownload();
-        await refreshRoster();
+        if (job.legacy) {
+            // No cards changed, so no character reload; the pack panel and the portraits refresh instead.
+            await afterLegacyPack(outcome);
+        } else {
+            await reloadCharactersAfterDownload();
+            await refreshRoster();
+        }
         if (outcome.cancelled) cancelRequested = true;
     }
     jobQueue = [];
 
     const stopped = cancelRequested && !lastOutcome.includes('ABORTED');
     finishSession(addLine, stopped ? 'QUEUE STOPPED.' : (jobsRun > 1 ? 'QUEUE COMPLETE.' : lastOutcome || 'SEQUENCE ABORTED.'));
+    renderLegacyPack();
+    void offerLegacySwitch();
 }
 
 /**
@@ -870,7 +1092,7 @@ async function runQueue(firstJob) {
  * @param {(html: string) => void} addLine
  * @returns {Promise<{ cancelled: boolean, failedCount: number, requestFailed?: boolean }>}
  */
-async function runJob({ ids, reDownload }, addLine) {
+async function runJob({ ids, reDownload, legacy = false }, addLine) {
     const progContainer = document.getElementById('progress-container');
     const progBar = document.getElementById('progress-bar');
     const progText = document.getElementById('progress-text');
@@ -898,7 +1120,8 @@ async function runJob({ ids, reDownload }, addLine) {
     await sleep(300);
 
     const charWord = ids.length === 1 ? "character" : "characters";
-    addLine(`Initializing server-side ${reDownload ? 'repair / redownload' : 'download'} for ${ids.length} ${charWord}...`);
+    if (legacy) addLine('Initializing server-side download of the Legacy Art Pack...');
+    else addLine(`Initializing server-side ${reDownload ? 'repair / redownload' : 'download'} for ${ids.length} ${charWord}...`);
 
     const namesArray = ids.map(id => {
         const char = CHARACTER_DATA.find(c => c.id === id);
@@ -906,7 +1129,7 @@ async function runJob({ ids, reDownload }, addLine) {
     }).filter(n => n);
 
     progContainer.style.display = 'block';
-    progTarget.innerHTML = `Sending Payload: ${escapeHtml(namesArray.join(', '))}`;
+    progTarget.innerHTML = `Sending Payload: ${escapeHtml(legacy ? 'Legacy Art Pack' : namesArray.join(', '))}`;
     progBar.style.width = '100%';
     progText.innerText = `Awaiting API...`;
 
@@ -1014,7 +1237,7 @@ async function runJob({ ids, reDownload }, addLine) {
 
     try {
         addLine(`Transmitting handshake to backend API...`);
-        const response = await downloadCharacters(namesArray, reDownload);
+        const response = legacy ? await downloadLegacyPack() : await downloadCharacters(namesArray, reDownload);
         if (typeof response === 'string') throw new Error(response);
         // The "complete" event is written just before the server answers; give it a beat to land.
         if (!completeEvent) await sleep(250);
@@ -1313,8 +1536,17 @@ function bindWeylandEvents() {
         }
     });
 
+    document.getElementById('btn-legacy-pack').addEventListener('click', () => showLegacyPack());
+    document.getElementById('btn-lp-get').addEventListener('click', () => startLegacyDownload());
+    document.getElementById('btn-lp-remove').addEventListener('click', () => void removeLegacyPackFlow());
+
     document.getElementById('btn-dl-ok').addEventListener('click', () => {
         document.getElementById('view-dl').classList.remove('active-view');
+        if (returnToLegacyPack) {
+            returnToLegacyPack = false;
+            showLegacyPack();
+            return;
+        }
         document.getElementById('view-info').classList.add('active-view');
         // @ts-ignore
         if (window.innerWidth <= 900) window.wt_setMobileView('main');

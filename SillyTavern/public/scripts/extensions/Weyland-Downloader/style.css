@@ -1310,3 +1310,202 @@
 @media (max-width: 520px) {
     .wtdl-columns { grid-template-columns: 1fr; }
 }
+
+/* =========================================
+   LEGACY ART PACK (menu button + its info panel)
+   A warm gold accent, the one place the Downloader is not monochrome: the pack is the old painted art, and the panel
+   should feel like it without shouting over the roster.
+   ========================================= */
+.st-modal-overlay {
+    --lp-gold: #e7c27d;
+    --lp-gold-dim: rgba(231, 194, 125, 0.35);
+}
+
+.menu-btn-legacy .menu-btn-icon i {
+    color: var(--lp-gold);
+}
+
+.menu-btn-legacy:hover:not(:disabled),
+.menu-btn-legacy.is-open {
+    border-color: var(--lp-gold);
+    background: linear-gradient(90deg, rgba(231, 194, 125, 0.10), #222 70%);
+}
+
+.legacy-pack-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--lp-gold);
+    box-shadow: 0 0 6px var(--lp-gold);
+    display: none;
+    flex-shrink: 0;
+}
+
+.legacy-pack-dot.is-on {
+    display: block;
+}
+
+.legacy-pack .lp-faces {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    height: 170px;
+    margin-bottom: 14px;
+    border: 1px solid var(--lp-gold-dim);
+    background: linear-gradient(160deg, #3a2e3f, #2b2f3d 45%, #3b3226);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.legacy-pack .lp-face {
+    position: relative;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.legacy-pack .lp-face img {
+    position: absolute;
+    left: 50%;
+    top: 4%;
+    height: 230%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.legacy-pack .lp-face img.is-loaded {
+    opacity: 1;
+}
+
+.legacy-pack .lp-face span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 4px 4px;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-align: center;
+    color: #f3e6cc;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+}
+
+.legacy-pack .lp-faces.is-empty {
+    display: none;
+}
+
+.legacy-pack .lp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.legacy-pack .lp-head .info-title {
+    margin-bottom: 0;
+}
+
+.lp-badge {
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 3px;
+    border: 1px solid #444;
+    color: var(--rb-text-muted);
+    white-space: nowrap;
+}
+
+.lp-badge.is-ok {
+    border-color: rgba(0, 255, 0, 0.4);
+    color: #8f8;
+}
+
+.lp-badge.is-warn {
+    border-color: var(--lp-gold);
+    color: var(--lp-gold);
+}
+
+.lp-badge.is-error {
+    border-color: rgba(255, 51, 51, 0.5);
+    color: #f88;
+}
+
+.legacy-pack .lp-desc p {
+    margin-bottom: 10px;
+}
+
+.legacy-pack .lp-summary {
+    color: #ddd;
+    font-family: monospace;
+    font-size: 11px;
+    border-left: 2px solid var(--lp-gold);
+    padding-left: 8px;
+}
+
+.legacy-pack .lp-how {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: #111;
+    border: 1px solid var(--rb-border);
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 10px;
+    color: #ccc;
+}
+
+.legacy-pack .lp-how i {
+    color: var(--lp-gold);
+    margin-top: 2px;
+}
+
+.legacy-pack .lp-how b {
+    color: #fff;
+}
+
+.legacy-pack .lp-note {
+    color: var(--lp-gold);
+    font-size: 11px;
+}
+
+.legacy-pack .lp-note:empty {
+    display: none;
+}
+
+.legacy-pack .lp-chars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 16px;
+}
+
+.legacy-pack .lp-chars .tag-pill {
+    color: #ddd;
+    text-transform: none;
+    font-weight: normal;
+    font-size: 10px;
+}
+
+.legacy-pack .lp-chars .tag-pill.is-pending {
+    border-color: var(--lp-gold);
+    color: var(--lp-gold);
+}
+
+#btn-lp-get {
+    border-color: var(--lp-gold);
+    color: var(--lp-gold);
+}
+
+#btn-lp-get:hover:not(:disabled) {
+    background: var(--lp-gold);
+    color: #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .legacy-pack .lp-face img {
+        transition: none;
+    }
+}

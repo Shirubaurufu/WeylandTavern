@@ -1,11 +1,5 @@
 // What the fortune planner gets to know about the open chat: the character's card and full bot, the last few
 // messages, and lore for cast members and places that the request or the scene names.
-//
-// COPIED from Weyland-MuseStoryMachine/index.js (2026-11-18), where these helpers were written and live-tested.
-// Muse's Story Machine is not released, and Lucky wants Foxfire to ship without it (no Muse tile, no store
-// page). Importing Muse's index.js would run it and register its tile, so Foxfire carries its own copy of just
-// these functions. The only change is that loreText takes the character's name from charName() here instead of
-// Muse's status(). If one is fixed, fix the other too.
 import { getContext, extension_settings } from '../../extensions.js';
 import { loadWorldInfo } from '../../world-info.js';
 import { findNamedCast, findNamedPlaces } from './storyCore.js';
@@ -128,7 +122,9 @@ export async function loreText(idea, recent) {
             if (text) parts.push(`[${name}]\n${text}`);
         }
         out.cast = parts.join('\n\n');
-        out.places = findNamedPlaces(entries, [idea, currentHeader()], { charName: charName() })
+        // A place the player switched off in the Library app stays out of the story too.
+        const places = entries.filter(e => !globalThis.weylandLibrary?.isEntryOff?.(e));
+        out.places = findNamedPlaces(places, [idea, currentHeader()], { charName: charName() })
             .map(p => `[${p.name}]\n${sub(p.content).slice(0, PLACE_MAX_CHARS)}`).join('\n\n');
     } catch (err) {
         console.warn('[Foxfire Fortunes] could not read the lorebook', err);

@@ -1,9 +1,4 @@
-// COPY of Weyland-MuseStoryMachine/storyCore.js (2026-11-18). Muse's Story Machine is not released, and Lucky
-// wants Foxfire to ship without it (no Muse tile, no store page), so Foxfire carries its own copy instead of
-// importing Muse's. Below this note it is byte-identical to Muse's file on that date; test/storyCoreCopy.test.mjs
-// checks that while both folders exist. Change BOTH files together, or the story shape drifts between the apps.
-//
-// Muse's Story Machine: the pure part (no SillyTavern imports), so it can be unit-tested in Node.
+// Foxfire story generation and chapter tracking.
 // Builds the generation request, parses what the model sends back, builds the text that is
 // injected into the roleplay, and reads the chapter flag out of a reply header.
 //

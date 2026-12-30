@@ -17,6 +17,8 @@
                                 class="fa-solid fa-asterisk"></i> Get New / Updates</span></button>
                     <button class="menu-btn" id="btn-dl-selected" style="display: none;"><span class="menu-btn-icon"><i
                                 class="fa-solid fa-check-double"></i> Download Selected</span></button>
+                    <button class="menu-btn menu-btn-legacy" id="btn-legacy-pack" title="The original expression sets from before July 2026, for Mien's Legacy switch"><span class="menu-btn-icon"><i
+                                class="fa-solid fa-clock-rotate-left"></i> Legacy Art Pack</span><span class="legacy-pack-dot" id="legacy-pack-dot"></span></button>
 
                     <label class="pw-label">Paw Patrol Access Key</label>
                     <input type="password" class="pw-input" id="pw-access" placeholder="Enter password...">
@@ -92,6 +94,30 @@
                     <button id="btn-info-remove" class="info-remove-btn" style="display: none;"
                         title="Removes the card, sprites and bundled lorebook. Chats are kept."><i
                             class="fa-solid fa-trash-can"></i> <span>Remove Character</span></button>
+                </div>
+
+                <div class="info-container legacy-pack" id="view-legacy">
+                    <button class="mobile-back-btn" onclick="wt_setMobileView('main')"><i
+                            class="fa-solid fa-arrow-left"></i> Back to Roster</button>
+                    <div class="lp-faces" id="lp-faces"></div>
+                    <div class="lp-head">
+                        <h2 class="info-title">Legacy Art Pack</h2>
+                        <span class="lp-badge" id="lp-badge"></span>
+                    </div>
+                    <div class="info-desc lp-desc">
+                        <p>The original expression sets, from before the July 2026 redraws. Same characters, same outfits, the
+                            older painted look.</p>
+                        <p class="lp-summary" id="lp-summary"></p>
+                        <div class="lp-how"><i class="fa-solid fa-mobile-screen-button"></i><span>Once it's here, switch
+                                between <b>Current</b> and <b>Legacy</b> in <b>Mien</b> on WeyPhone. One switch for every
+                                character, and you can flip back any time.</span></div>
+                        <p class="lp-note" id="lp-note"></p>
+                        <div class="lp-chars" id="lp-chars"></div>
+                    </div>
+                    <button id="btn-lp-get" class="info-action-btn"><i class="fa-solid fa-download"></i> <span>Download Pack</span></button>
+                    <button id="btn-lp-remove" class="info-remove-btn" style="display: none;"
+                        title="Removes the pack's files. Your current art is not touched."><i
+                            class="fa-solid fa-trash-can"></i> <span>Remove Pack</span></button>
                 </div>
 
                 <div class="dl-container" id="view-dl">

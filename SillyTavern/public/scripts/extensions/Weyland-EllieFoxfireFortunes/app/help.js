@@ -98,6 +98,7 @@
             title: 'Your fortune',
             sections: [
                 { h: 'Reading it', p: ['This is the plan for your story: a title, the chapters in order, and when each chapter ends. The stamp at the top is the fortune\'s luck, from Great Blessing down to Trouble.', 'You can tap the text and change anything before you seal it in.'] },
+                { h: 'Reveal complete fortune?', p: ['A new fortune comes folded, so you can start a story without knowing where it goes. The trigger warnings tell you what is inside. You can seal it in or tie it up without ever revealing it, and reveal it later if you change your mind.', 'If the warnings give too much away, Settings has a switch that hides those too.'] },
                 { h: 'The four seals', list: ['Seal it in: your open chat starts following this fortune. If the chat already follows one, this swaps it out.', 'Read again: asks for a new fortune with the same cards. This uses another message.', 'Tie it up: hangs it on the wishing branch so you can use it later, in this chat or another one.', 'Burn it: throws it away for good.'] },
             ],
         },
@@ -107,6 +108,7 @@
                 { h: 'How it steers the story', p: ['Your chat is following this fortune. Each reply is written with the current chapter in mind, and when the chapter\'s ending happens in the story, it moves on to the next one by itself.', 'The tag at the top says where things stand: UNFOLDING (being followed), PAUSED, WAITING (OOC Mode is on, so the fortune waits until it is off) or FULFILLED (the last chapter is done).'] },
                 { h: 'The chapter', p: ['The card row shows every chapter. Tap any card to jump to that chapter.', 'You can tap the chapter\'s name, scene or ending and rewrite it. The next reply follows your new version.'] },
                 { h: 'Arrows and Pause', list: ['The arrows step back or forward a chapter by hand, in case the story moved on (or did not) without the fortune noticing.', 'Pause: the chat stops following the fortune until you unpause it. Your place is kept.'] },
+                { h: 'A folded fortune', p: ['If you sealed it in without revealing it, the chapters stay hidden here too. The story still follows them. Reveal it whenever you like.'] },
                 { h: 'Two roads', p: ['If the fortune has two endings, the road buttons switch between A and B. Before the crossing you will be asked which way to go.'] },
                 { h: 'The other buttons', list: ['Read the whole fortune: shows the full plan.', 'Keep for later: hangs a copy on the wishing branch.', 'Ask again: back to the slip for a new reading. The current fortune keeps going until you seal in another.', 'Burn it: the chat stops following this fortune. A copy on the wishing branch stays.'] },
             ],
@@ -120,6 +122,7 @@
         settings: {
             title: 'Settings',
             sections: [
+                { h: 'Hide trigger warnings', p: ['A folded fortune lists its trigger warnings, and sometimes those are a spoiler. With this on, they stay hidden until you reveal the fortune.'] },
                 { h: 'Keep out of my stories', p: ['Tap anything you never want in a fortune, or add your own. It stays out even on the darkest settings.', 'The one exception is your own slip: if you ask for it in your own words, you get it.'] },
                 { h: 'Model', p: ['Which model writes your fortunes, plus a backup that is tried once if the first one fails. Changes count from your next reading.'] },
                 { h: 'Reset settings', p: ['Puts your settings and switches back to how they started, turns the sound back on, and blows the candles out so you get the opening again. Your cards, your slip and your fortunes are not touched.'] },

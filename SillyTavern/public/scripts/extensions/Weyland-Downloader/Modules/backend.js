@@ -160,6 +160,47 @@ export function removeCharacter(name, kind = 'roster') {
     return postJson('/api/weyland/remove-character', { name, kind });
 }
 
+/**
+ * The Legacy Art Pack (old pre-July 2026 expression sets for Mien's Legacy switch): what the pack holds and how much of
+ * it this install has. `available: false` means no pack is published.
+ * @returns {Promise<{ available: boolean, characters?: string[], totalFiles?: number, totalBytes?: number, pendingFiles?: number, pendingBytes?: number, installedFiles?: number, pendingCharacters?: string[], status?: 'missing' | 'partial' | 'installed' }>}
+ */
+export async function fetchLegacyPack() {
+    const response = await fetch('/api/weyland/legacy-pack', { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || `Request failed (${response.status})`);
+    return data;
+}
+
+/**
+ * Downloads the files of the pack this install is missing. Progress arrives on the download stream like a character's.
+ * @returns {Promise<any | string>} the server's reply, or the error text (same shape as downloadCharacters)
+ */
+export async function downloadLegacyPack() {
+    try {
+        return await postJson('/api/weyland/legacy-pack/download');
+    } catch (error) {
+        return error.message;
+    }
+}
+
+/** Removes the pack's files (nothing else in legacy-art). */
+export function removeLegacyPack() {
+    return postJson('/api/weyland/legacy-pack/remove');
+}
+
+/** The art switch Mien flips (src/weyland-legacy-art.js). */
+export async function fetchArtSwitch() {
+    const response = await fetch('/api/sprites/legacy-art', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    return response.json();
+}
+
+/** @param {boolean} enabled */
+export function setArtSwitch(enabled) {
+    return postJson('/api/sprites/legacy-art', { enabled: Boolean(enabled) });
+}
+
 /** Asks the server to stop the download that is running. Saved files stay saved. */
 export function cancelDownload() {
     return postJson('/api/weyland/download-cancel');
