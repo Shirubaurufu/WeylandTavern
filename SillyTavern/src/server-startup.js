@@ -55,6 +55,7 @@ import { router as weylandRouter } from './endpoints/weyland.js'; // WEYLAND-TAV
 import { weylandDnsStatusHandler } from './weyland-dns.js'; // WEYLAND-TAVERN ADDITION
 import { router as weylandKeyGuardRouter } from './endpoints/weyland-keyguard.js';
 import { router as weylandSupportRouter } from './endpoints/weyland-support.js';
+import { router as weylandRestartRouter } from './endpoints/weyland-restart.js';
 
 /**
  * @typedef {object} ServerStartupResult
@@ -191,6 +192,7 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/weyland', weylandRouter); // WEYLAND-TAVERN ADDITION
     app.use('/api/weyland-keyguard', weylandKeyGuardRouter);
     app.use('/api/weyland-support', weylandSupportRouter);
+    app.use('/api/weyland-restart', weylandRestartRouter);
 }
 
 /**
