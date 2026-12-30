@@ -6,6 +6,9 @@ import { createHash } from 'crypto';
 import { readSecret } from './secrets.js';
 import { invalidateThumbnail } from './thumbnails.js';
 import { executeCharacterRemoval, forgetInRecord, isPlainName, listOtherCards, planCharacterRemoval } from '../weyland-character-removal.js';
+import { LEGACY_PACK_PATH, normalizePackManifest, planLegacyPack, removeLegacyPack, writePackCredits } from '../weyland-legacy-pack.js';
+import { legacyArtState, setLegacyArt } from '../weyland-legacy-art.js';
+import { countedHelixRequests, isWeylandHelixKey } from '../weyland-helix-usage.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const router = express.Router();
@@ -814,7 +817,7 @@ router.get('/fetch-key', async (request, response) => {
  * usage trackers can't call it directly from WeyTavern's page. This route makes the same call
  * server-to-server (no browser, no CORS) and hands the tracker a normalised result.
  *
- * `used` comes from /v1/usage/by-token (the calling key's own request count); `limit` comes from
+ * `used` comes from /v1/usage/by-token (the calling key's own request count, minus refunded failures); `limit` comes from
  * /v1/key (limits.effective_rpd, the calling key's effective daily cap). `remaining` = limit -
  * used. Any field that can't be read stays null and the client degrades gracefully.
  */
@@ -849,22 +852,38 @@ router.get('/helix-usage', async (request, response) => {
             if (r.ok) {
                 const payload = await r.json();
                 const row = Array.isArray(payload?.data) ? payload.data[0] : null;
-                const value = row?.total_requests;
-                const n = Number(value);
-                if (value != null && value !== '' && Number.isSafeInteger(n) && n >= 0) used = n;
+                used = countedHelixRequests(row);
             }
         } catch { /* leave used null */ }
 
         // limit = the calling key's effective daily cap (/v1/key -> limits.effective_rpd)
+        // allowedModels = models on the calling key's plan (/v1/models with Bearer key)
         let limit = null;
+        // weylandKey = false for a key the player got from HelixMind directly, null when we couldn't tell
+        let weylandKey = null;
+        let allowedModels = null;
         try {
             const r = await fetch(`${HELIX_BASE}/v1/key`, auth);
             if (r.ok) {
                 const info = await r.json();
+                weylandKey = isWeylandHelixKey(info);
                 const n = Number(info?.limits?.effective_rpd);
                 if (Number.isFinite(n) && n > 0) limit = n;
+                if (Array.isArray(info?.allowed_models) && info.allowed_models.length) {
+                    allowedModels = info.allowed_models.map(String).filter(Boolean);
+                }
             }
         } catch { /* leave limit null */ }
+        if (!allowedModels) {
+            try {
+                const mr = await fetch(`${HELIX_BASE}/v1/models`, auth);
+                if (mr.ok) {
+                    const mj = await mr.json();
+                    const list = Array.isArray(mj?.data) ? mj.data : [];
+                    if (list.length) allowedModels = list.map(m => String(m?.id || '')).filter(Boolean);
+                }
+            } catch { /* leave allowedModels null */ }
+        }
 
         const messagesLeft = (typeof used === 'number' && typeof limit === 'number')
             ? Math.max(0, limit - used)
@@ -873,10 +892,75 @@ router.get('/helix-usage', async (request, response) => {
         // Identify the effective key without exposing it; native secret changes must
         // not reuse the hourly estimate belonging to a previous key.
         const usageKeyId = createHash('sha256').update(key).digest('hex');
-        return response.status(200).json({ used, limit, remaining: messagesLeft, usageKeyId });
+        return response.status(200).json({ used, limit, remaining: messagesLeft, usageKeyId, allowedModels, weylandKey });
     } catch (error) {
         console.error('/weyland/helix-usage: lookup failed:', error);
         return response.status(500).json({ error: `/weyland/helix-usage: ${error.message}` });
+    }
+});
+
+router.get('/openrouter-credits', async (request, response) => {
+    response.set('Cache-Control', 'no-store');
+    try {
+        let key = '';
+        try {
+            const secret = request.user?.directories ? readSecret(request.user.directories, 'api_key_openrouter') : null;
+            if (typeof secret === 'string') key = secret.trim();
+        } catch { /* no secret */ }
+        if (!key) {
+            return response.status(400).json({ error: 'No OpenRouter key configured' });
+        }
+
+        const auth = { headers: { Authorization: `Bearer ${key}` } };
+        let totalCredits = null;
+        let totalUsage = null;
+        let balance = null;
+        try {
+            const r = await fetch('https://openrouter.ai/api/v1/credits', auth);
+            if (r.ok) {
+                const j = await r.json();
+                const tc = Number(j?.data?.total_credits);
+                const tu = Number(j?.data?.total_usage);
+                if (Number.isFinite(tc)) totalCredits = tc;
+                if (Number.isFinite(tu)) totalUsage = tu;
+                if (totalCredits !== null && totalUsage !== null) balance = Math.max(0, totalCredits - totalUsage);
+            }
+        } catch { /* leave null */ }
+
+        let usageDaily = null;
+        let usageMonthly = null;
+        let freeDailyUsed = null;
+        let freeDailyLimit = null;
+        let freeDailyRemaining = null;
+        try {
+            const r = await fetch('https://openrouter.ai/api/v1/key', auth);
+            if (r.ok) {
+                const j = await r.json();
+                const d = j?.data || {};
+                if (Number.isFinite(Number(d.usage_daily))) usageDaily = Number(d.usage_daily);
+                if (Number.isFinite(Number(d.usage_monthly))) usageMonthly = Number(d.usage_monthly);
+                const fd = d.free_model_daily_requests;
+                if (fd && typeof fd === 'object') {
+                    if (Number.isFinite(Number(fd.used))) freeDailyUsed = Number(fd.used);
+                    if (Number.isFinite(Number(fd.limit))) freeDailyLimit = Number(fd.limit);
+                    if (Number.isFinite(Number(fd.remaining))) freeDailyRemaining = Number(fd.remaining);
+                }
+            }
+        } catch { /* leave null */ }
+
+        return response.status(200).json({
+            balance,
+            totalCredits,
+            totalUsage,
+            usageDaily,
+            usageMonthly,
+            freeDailyUsed,
+            freeDailyLimit,
+            freeDailyRemaining,
+        });
+    } catch (error) {
+        console.error('/weyland/openrouter-credits: lookup failed:', error);
+        return response.status(500).json({ error: `/weyland/openrouter-credits: ${error.message}` });
     }
 });
 
@@ -1217,6 +1301,128 @@ router.get('/download-stream', (request, response) => {
       activeStream = null;
     }
   });
+});
+
+// ============================================================
+// LEGACY ART PACK (Mien's "Legacy" switch; see src/weyland-legacy-pack.js)
+// ============================================================
+
+// Test hook only: point the pack at a local copy of the upload folder before it is on Bunny.
+const LEGACY_PACK_BASE = process.env.WEYLAND_LEGACY_PACK_URL || `${BASE_URL}/${LEGACY_PACK_PATH}`;
+
+/** @returns {Promise<ReturnType<typeof normalizePackManifest> | null>} null = no pack published */
+async function fetchLegacyPackManifest() {
+    // The manifest is replaced in place when the pack changes. A per-minute `v` gives it a fresh cache key (the pull zone
+    // varies its cache on `v`), so players see a new pack within a minute without anyone purging the CDN.
+    const url = withManifestVersion(`${LEGACY_PACK_BASE}/manifest.json`, Math.floor(Date.now() / 60000));
+    const response = await fetchFromBunny(url);
+    if (!response) return null;
+    const manifest = normalizePackManifest(await response.json());
+    return manifest.characters.length ? manifest : null;
+}
+
+router.get('/legacy-pack', async (request, response) => {
+    try {
+        if (!request.user?.directories) return response.status(401).json({ error: 'Not signed in' });
+        const manifest = await fetchLegacyPackManifest();
+        if (!manifest) return response.status(200).json({ available: false });
+        const { summary } = planLegacyPack(request.user.directories, manifest);
+        return response.status(200).json({ available: true, ...summary });
+    } catch (error) {
+        console.error('/weyland/legacy-pack:', error);
+        return response.status(500).json({ error: describeDownloadFailure(error) });
+    }
+});
+
+// Downloads whatever the pack has that this install doesn't (missing, or a different size). Progress goes through the
+// same stream as character downloads, one bar per character, so the Downloader's terminal shows it with no new code.
+router.post('/legacy-pack/download', async (request, response) => {
+    if (cancelActiveDownload) return response.status(409).json({ error: 'Another download is running. Try again when it finishes.' });
+    const { limited, remaining } = checkRateLimit('download');
+    if (limited) return response.status(429).json({ error: `Please wait ${remaining} seconds before trying again` });
+    let userCancelled = false;
+    try {
+        if (!request.user?.directories) return response.status(401).json({ error: 'Not signed in' });
+        const directories = request.user.directories;
+        const manifest = await fetchLegacyPackManifest();
+        if (!manifest) return response.status(404).json({ error: 'The legacy art pack is not on the download server yet.' });
+        const { tasks } = planLegacyPack(directories, manifest);
+
+        const abortController = new AbortController();
+        cancelActiveDownload = () => {
+            userCancelled = true;
+            abortController.abort();
+        };
+
+        /** @type {Map<string, { completed: number, total: number }>} */
+        const perCharacter = new Map();
+        for (const task of tasks) {
+            const entry = perCharacter.get(task.character) ?? { completed: 0, total: 0 };
+            entry.total++;
+            perCharacter.set(task.character, entry);
+        }
+        const label = (name) => `${name} (legacy)`;
+        const failed = [];
+        let failuresInARow = 0;
+
+        const limit = pLimit(8);
+        await Promise.all(tasks.map(task => limit(async () => {
+            if (abortController.signal.aborted) return;
+            const url = withManifestVersion(`${LEGACY_PACK_BASE}/${task.urlPath}`, task.version);
+            const assetName = `${task.character}/${task.outfit}/${task.filename}`;
+            try {
+                const downloaded = await downloadAssetWithRetry(url, abortController.signal, task.version, assetName);
+                if (!downloaded) throw new Error('Not found on the download server');
+                await mkdir(dirname(task.dest), { recursive: true });
+                await writeFileClearingReadOnly(task.dest, downloaded.buffer);
+                failuresInARow = 0;
+                const progress = perCharacter.get(task.character);
+                progress.completed++;
+                emitEvent('progress', { character: label(task.character), completed: progress.completed, total: progress.total });
+            } catch (error) {
+                if (error?.name === 'AbortError' || abortController.signal.aborted) return;
+                const reason = describeDownloadFailure(error);
+                console.warn(`[Weyland] Legacy pack download failed: ${assetName}: ${error?.message}`);
+                failed.push({ character: label(task.character), filePath: `${task.outfit}/${task.filename}`, reason });
+                emitEvent('error', { character: label(task.character), message: `${task.outfit}/${task.filename}: ${reason}` });
+                // Ten in a row with nothing landing is an outage or a blocked folder, not ten bad files: stop, it can resume.
+                if (++failuresInARow >= 10) {
+                    abortController.abort();
+                    emitEvent('error', { character: 'Legacy art pack', message: `Stopped: every download is failing (${reason}). Press Get again later; finished files are kept.` });
+                }
+            }
+        })));
+
+        writePackCredits(directories, manifest);
+        emitEvent('complete', { aborted: userCancelled, failed: failed.length ? failed : undefined });
+        activeStream?.end();
+        activeStream = null;
+        const after = planLegacyPack(directories, manifest).summary;
+        return response.status(200).json({ success: true, cancelled: userCancelled, failedCount: failed.length, ...after });
+    } catch (error) {
+        console.error('/weyland/legacy-pack/download:', error);
+        return response.status(500).json({ error: describeDownloadFailure(error) });
+    } finally {
+        cancelActiveDownload = null;
+    }
+});
+
+// Removes the pack's own files only (see removeLegacyPack). When no legacy art is left at all, the switch goes off too,
+// so Mien doesn't keep a switch around that can no longer change anything.
+router.post('/legacy-pack/remove', async (request, response) => {
+    try {
+        if (!request.user?.directories) return response.status(401).json({ error: 'Not signed in' });
+        const directories = request.user.directories;
+        const manifest = await fetchLegacyPackManifest();
+        if (!manifest) return response.status(404).json({ error: 'The pack list could not be read, so nothing was removed.' });
+        const result = removeLegacyPack(directories, manifest);
+        const switchedOff = Object.keys(legacyArtState(directories).characters).length === 0;
+        if (switchedOff) setLegacyArt(directories, false);
+        return response.status(200).json({ success: result.problems.length === 0, ...result, switchedOff });
+    } catch (error) {
+        console.error('/weyland/legacy-pack/remove:', error);
+        return response.status(500).json({ error: String(error?.message || error) });
+    }
 });
 
 /**

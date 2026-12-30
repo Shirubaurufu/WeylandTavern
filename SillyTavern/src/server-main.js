@@ -226,7 +226,12 @@ app.get('/login', loginPageMiddleware);
 // Host frontend assets
 const webpackMiddleware = getWebpackServeMiddleware();
 app.use(webpackMiddleware);
-app.use(express.static(path.join(serverDirectory, 'public'), {}));
+app.use(express.static(path.join(serverDirectory, 'public'), {
+    setHeaders(response, filePath) {
+        // Express 4's bundled MIME table can predate AVIF; identify optimized artwork explicitly.
+        if (path.extname(filePath).toLowerCase() === '.avif') response.setHeader('Content-Type', 'image/avif');
+    },
+}));
 
 // Public API
 app.use('/api/users', usersPublicRouter);

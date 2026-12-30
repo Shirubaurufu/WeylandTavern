@@ -56,18 +56,29 @@ test('the Paw Patrol password is checked by /wtverifykey and the channel link fo
     assert.match(message, /wt-pass-wrong" rule=eq \{:\/echo Password does not match/);
 });
 
-test('every monthly key block in Startup Commands sets its own done flag and separates its commands', () => {
+test('issued months run once and the January fallback resets both tiers on every launch', () => {
     const data = JSON.parse(fs.readFileSync(path.join(root, quickReplyPaths[0]), 'utf8'));
     const startup = data.qrList.find(reply => reply.label === 'Startup Commands').message;
-    for (const flag of ['102026', '112026', '122026', '012027']) {
-        assert.match(startup, new RegExp(`/setglobalvar key=${flag} true \\|`), `${flag} flag`);
-        assert.match(startup, new RegExp(`getglobalvar::${flag}\\}\\} right=true rule=neq`), `${flag} guard`);
+    for (const flag of ['112026', '122026']) {
+        assert.ok(startup.includes('getglobalvar::' + flag + '}} right=true rule=neq'));
+        assert.ok(startup.includes('/setglobalvar key=' + flag + ' true |'));
     }
-    // without the flag the block re-ran on every start and reset everyone's membership; a missing pipe glued two commands together
-    const jan = startup.slice(startup.indexOf('getglobalvar::012027'), startup.indexOf('getglobalvar::LuckyAdminKey'));
-    for (const line of jan.split('\n').slice(0, -1)) {
-        assert.match(line, /(\||:\}|\{:)\s*$/, `unterminated line: ${line}`);
-    }
+    // The first month without issued keys must keep rotating them on every launch.
+    const start = startup.indexOf('getglobalvar::012027}} right=true rule=neq');
+    const end = startup.indexOf('getglobalvar::LuckyAdminKey', start);
+    assert.ok(start >= 0 && end > start);
+    const jan = startup.slice(start, end);
+    assert.equal(jan.match(/\/rand /g)?.length, 2);
+    assert.ok(!startup.includes('/setglobalvar key=012027 '));
+    assert.ok(jan.includes('/setglobalvar key=PP1 false |\n/setglobalvar key=PPP1 false :} :} |'));
+});
+
+test('Pic registers the Lyris and Vesper greeting image on fresh installs', () => {
+    const data = JSON.parse(fs.readFileSync(path.join(root, quickReplyPaths[0]), 'utf8'));
+    const pic = data.qrList.find(reply => reply.label === 'Pic').message;
+    assert.equal(pic.match(/\/setglobalvar key=227 /g)?.length, 1);
+    assert.ok(pic.includes('/setglobalvar key=227 /user/images/Weyland/227.avif{{getglobalvar::MobilePics}} |'));
+    assert.ok(fs.existsSync(path.join(root, 'data/default-user/user/images/Weyland/227.avif')));
 });
 
 test('Skip discards popup input and its controls wrap on mobile', () => {
