@@ -57,7 +57,7 @@ async function restart() {
         const answer = await callGenericPopup(
             `<h3>Restart Weyland Tavern?</h3>
             <p><b>Weyland Tavern will be updated to the latest version automatically if there is an update.</b></p>
-            <p>Your chat is saved first. Restarting can take a few minutes, longer with an update.</p>
+            <p>This restarts the Weyland Tavern server, then refreshes this page. Your chat is saved first. It can take a few minutes, longer with an update.</p>
             <p>Keep ${launcherName(status)} open.</p>`,
             POPUP_TYPE.CONFIRM, '', { okButton: 'Restart', cancelButton: 'Cancel' });
         if (answer !== POPUP_RESULT.AFFIRMATIVE) return;
@@ -170,11 +170,33 @@ function mountButtons() {
     }
 }
 
+/** Home screen: just left of the WeyPhone button, or of the close button while WeyPhone's is not there. */
+function mountHomeButton() {
+    const header = document.querySelector('.welcomePanel .welcomeHeaderTitle');
+    if (!header || header.querySelector('.wr-home-button')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'menu_button menu_button_icon wr-home-button';
+    button.setAttribute('aria-label', 'Restart Weyland Tavern');
+    button.innerHTML = '<i class="fa-solid fa-power-off"></i><span>Restart</span>';
+    makeClickable(button);
+    header.insertBefore(button, header.querySelector('.wp-welcome-launcher, .showRecentChats, .hideRecentChats'));
+}
+
+/** The home screen is rebuilt every time it opens, so the button is added again each time. */
+function watchHomeScreen() {
+    mountHomeButton();
+    const chat = document.getElementById('chat');
+    if (chat) new MutationObserver(mountHomeButton).observe(chat, { childList: true, subtree: true });
+}
+
 async function init() {
     void finishRestart();
     const status = await fetchStatus();
     // Only admins can restart. Without user accounts, everyone is one.
-    if (status?.allowed) mountButtons();
+    if (!status?.allowed) return;
+    mountButtons();
+    watchHomeScreen();
 }
 
 // APP_READY: the loading screen is gone, so notes are visible, and the other buttons are in place.

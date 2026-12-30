@@ -46,3 +46,21 @@
 @media (prefers-reduced-motion: reduce) {
     #weyland_restart_overlay .wr-icon { animation: none !important; }
 }
+
+/* Home screen button: same size and phone breakpoint as WeyPhone's .wp-welcome-launcher beside it */
+.welcomePanel .welcomeHeaderTitle .wr-home-button {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    margin: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.88em;
+    font-weight: 600;
+    line-height: 1.2;
+}
+@media (max-width: 460px) {
+    .welcomePanel .welcomeHeaderTitle .wr-home-button span { display: none; }
+    .welcomePanel .welcomeHeaderTitle .wr-home-button { padding: 5px 8px; }
+}
