@@ -151,15 +151,34 @@ export const EXPRESSION_CREDIT_OVERRIDES = Object.freeze({
     Loona: { artist: 'Lucky Paw', backgrounds: '' },
     // Same artist as her card, but the new set had no background cleanup (Lucky: @trafficcone472 only did v1).
     Bianca: { artist: "@heissenbadger", backgrounds: "" },
+    // Barco redrew only these three sets (2026-12-30), backgrounds included. `outfits` = the credit is for these alone; their
+    // other outfits (Kiera's Beret, Nix's Date and Festival) are still the old art, so those keep the card's line.
+    Kiera: { artist: '@Barco', backgrounds: '', outfits: ['Regular Outfit', 'Naked', 'Lingerie'] },
+    Nix: { artist: '@Barco', backgrounds: '', outfits: ['Regular Outfit', 'Naked', 'Lingerie'] },
 });
 
 /** The credit for the card being shown (group chats: the card of the character who spoke last). */
 function creditForCharacter(context, character) {
     const override = EXPRESSION_CREDIT_OVERRIDES[character?.name];
-    if (override) return { ...override };
+    if (override) return { artist: override.artist, backgrounds: override.backgrounds };
+    return cardCreditFor(context, character);
+}
+
+/** What the card itself says, with no override. */
+function cardCreditFor(context, character) {
     const card = context?.characters?.find(entry => entry?.avatar && entry.avatar === character.avatar)
         ?? context?.characters?.find(entry => entry?.name === character.name);
     return expressionCredit(card?.data?.creator_notes || card?.creatorcomment || '');
+}
+
+/** For a character who is only partly redrawn: { outfit id: credit }. Null for everyone else, whose one credit fits every outfit. */
+function creditsByOutfit(context, character, outfits) {
+    const redrawn = EXPRESSION_CREDIT_OVERRIDES[character?.name]?.outfits;
+    if (!redrawn) return null;
+    return Object.fromEntries(outfits.map(outfit => [outfit.id,
+        outfit.source === 'local' && !redrawn.includes(outfitNameOf(outfit.folderName))
+            ? cardCreditFor(context, character)
+            : creditForCharacter(context, character)]));
 }
 
 function visibleSpriteFolder(characterName, documentRef) {
@@ -411,6 +430,7 @@ export async function loadMienGallery(context, {
     return selectMienOutfit({
         character,
         credit: creditForCharacter(context, character),
+        outfitCredits: creditsByOutfit(context, character, outfits),
         outfits,
         expressions: [],
         source: null,
@@ -446,22 +466,16 @@ async function loadDuoGallery(character, sets, { fetchImpl, outfitId, safe, vali
 }
 
 /**
- * Bonus (extra) outfits are a Paw Patrol Plus perk. Without Plus, Mien still shows them, but only their neutral
- * face is open (Lucky, 2026-11-18): the rest are marked `plusLocked` and the screen draws them as locked teasers.
+ * Bonus (extra) outfits are a Paw Patrol Plus perk. Without Plus every face can still be looked at in Mien, but none of them
+ * can be set or locked in the chat (Lucky, 2026-12-30; before that only the neutral face opened): they are marked `plusLocked`.
  * Base outfits and members are untouched. Returns a new gallery; the expressions are copied, not mutated.
  */
 export function lockBonusFaces(gallery, member) {
     if (member || !gallery?.outfits?.length) return gallery;
     const outfits = gallery.outfits.map(outfit => outfit.extra
-        ? { ...outfit, expressions: outfit.expressions.map(expression => ({ ...expression, plusLocked: expression.label !== 'neutral' })) }
+        ? { ...outfit, expressions: outfit.expressions.map(expression => ({ ...expression, plusLocked: true })) }
         : outfit);
     return selectMienOutfit({ ...gallery, outfits }, gallery.selectedOutfitId);
-}
-
-/** Where to start in an outfit's strip: the first face the player may use (neutral, in a locked bonus outfit). */
-export function firstOpenFace(expressions) {
-    const index = (expressions ?? []).findIndex(expression => !expression.plusLocked);
-    return index < 0 ? 0 : index;
 }
 
 /** The first sprite in `outfit` with this mood label, or null. Used to carry a locked face into a new outfit. */

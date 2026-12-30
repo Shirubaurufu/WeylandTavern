@@ -20,7 +20,7 @@ const text = (record, key) => String(record?.[key] ?? '');
 
 /** @typedef {{id: string, label: string, description: string, tier: number, matches: (record: object) => boolean}} TimelineIntro */
 
-/** @type {Record<string, {intros: TimelineIntro[]}>} */
+/** @type {Record<string, {intros: TimelineIntro[], movesYear?: boolean}>} */
 export const INTRO_TIMELINES = {
     Belle: {
         intros: [
@@ -113,6 +113,31 @@ export const INTRO_TIMELINES = {
         intros: [
             { id: 'lecture', tier: 0, label: 'Lecture hall', description: 'A Monday afternoon lecture. You and Vera are only just meeting.', matches: record => has(record, 'VeraPost') },
             { id: 'dinner', tier: 1, label: 'Dinner date', description: 'Sophomore year. A dinner date out on Senaka Boulevard.', matches: record => /PUBLIC RELATIONSHIPS/i.test(text(record, 'ConstantScenario')) },
+        ],
+    },
+    // The December 2026 girls (Lucky, 2026-12-30): each has a first meeting and a start where you already live together.
+    // That second start is a year or two on and its text prints the school year, so `movesYear` updates the ages with it.
+    Marnie: {
+        movesYear: true,
+        intros: [
+            { id: 'ikea', tier: 0, label: 'The IKEA shelf', description: 'Freshman year. Marnie is losing a fight with a shelf in the Sterling Hall commons.', matches: record => /begins roleplay as a Freshman/i.test(text(record, 'ConstantScenario')) },
+            { id: 'rain', tier: 1, label: 'Home in the rain', description: 'Junior year. You share an apartment with Marnie, and you come home soaked.', matches: record => /A lot has happened since Marnie arrived/i.test(text(record, 'ConstantScenario')) },
+        ],
+    },
+    // Her first start has no ConstantScenario of its own: its context changes as the scene goes on (StagedContext1, 2, ...,
+    // see greetingStages.js). planIntroSwitch clears those with the rest of the old record, so the stages stop there.
+    Chaska: {
+        movesYear: true,
+        intros: [
+            { id: 'delivery', tier: 0, label: 'The wrong delivery', description: 'Freshman year. Lurkle got somebody else\'s Burger King, and you bring it to the right room.', matches: record => has(record, 'StagedContext1') },
+            { id: 'rain', tier: 1, label: 'Home in the rain', description: 'Junior year. You share an apartment with Chaska, and you come home soaked.', matches: record => /off-campus apartment/i.test(text(record, 'ConstantScenario')) },
+        ],
+    },
+    Jade: {
+        movesYear: true,
+        intros: [
+            { id: 'senaka', tier: 0, label: 'Senaka Boulevard', description: 'Sophomore year. You are walking through the cold when Jade crashes into you.', matches: record => /Nicklas/i.test(text(record, 'ConstantContext')) },
+            { id: 'apartment', tier: 1, label: 'Morning at home', description: 'Junior year. You live with Jade, and you catch her stretching in the living room.', matches: record => /established relationship/i.test(text(record, 'ConstantScenario')) },
         ],
     },
 };

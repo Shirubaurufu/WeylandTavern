@@ -268,7 +268,8 @@ function colorsFor(cat, r) {
                 accent: { kind: 'pattern', field: 'tailPattern', list: TAIL_PATTERNS, color: 'fur2', first: 'tip' },
             };
         case 'eyes':
-            return { palette: 'eye', main: 'eye' };
+            // `second` tints the right half of the tab's icon; the renderer never draws it.
+            return { palette: 'eye', main: 'eye', second: r.oddEyes ? 'eye2' : null };
         case 'facialHair':
             return { palette: 'fur', main: 'facialHair' };
         case 'build':
@@ -420,6 +421,7 @@ export function openStudio(target, { onChange, onDone } = {}) {
     let tab = 'build';
     const lastTab = { face: 'hair', body: 'build' };
     let trimTarget = 'top2';
+    let eyeTarget = 'eye';
     const locks = new Set();
     const openGroup = {};
     const undo = [];
@@ -705,7 +707,7 @@ export function openStudio(target, { onChange, onDone } = {}) {
             const t = btn.dataset.tab;
             const c = colorsFor(t, r);
             const fill = t === 'custom' ? 'var(--gold)' : c ? r.colors[c.main] : '';
-            const acc = c?.accent?.kind === 'pattern' ? r.colors[c.accent.color] : fill;
+            const acc = c?.accent?.kind === 'pattern' ? r.colors[c.accent.color] : c?.second ? r.colors[c.second] : fill;
             btn.style.setProperty('--ic-fill', fill || 'currentColor');
             btn.style.setProperty('--ic-accent', acc || fill || 'currentColor');
         }
@@ -761,7 +763,10 @@ export function openStudio(target, { onChange, onDone } = {}) {
             parts.push(header);
             const c = colorsFor(tab, r);
             if (c && (tab === 'eyes' || tab === 'build' || r[tab] !== 'none')) {
-                const row = colorRow(c.palette, c.main, r, { header });
+                // With Heterochromia on, the one swatch row edits whichever eye is picked above it.
+                const odd = tab === 'eyes' && r.oddEyes;
+                if (odd) parts.push(eyePills(r));
+                const row = colorRow(c.palette, odd ? eyeTarget : c.main, r, { header });
                 // Clothing's 36 swatches fold away under "Color?" (Lucky, 2026-12-15), like the item groups; the
                 // fold's head shows the colour being worn, so it stays readable closed.
                 parts.push(c.palette === 'cloth' ? colorFold(row, r.colors[c.main]) : row);
@@ -773,7 +778,7 @@ export function openStudio(target, { onChange, onDone } = {}) {
                 const block = accentBlock(tab, c.accent, r);
                 if (block) parts.push(block);
             }
-            if (tab === 'eyes') parts.push(el('p', { class: 'cs-eye-note' }, 'Eye colour affects the persona description only.', el('br'), 'The sprite keeps its black eyes.'), eyeExtras(r));
+            if (tab === 'eyes') parts.push(oddEyesRow(r), el('p', { class: 'cs-eye-note' }, 'Eye colour affects the persona description only.', el('br'), 'The sprite keeps its black eyes.'), eyeExtras(r));
             if (tab === 'eyewear' && r.eyewear !== 'none') parts.push(eyewearExtras(r));
             if (tab === 'facialHair' && r.facialHair !== 'none') parts.push(facialHairExtras(r));
             const filter = filterRow(tab, r);
@@ -1248,6 +1253,50 @@ export function openStudio(target, { onChange, onDone } = {}) {
             { class: `cs-accent ${on ? 'open' : ''}` },
             header,
             el('div', { class: 'cs-accent-body' }, el('div', { class: 'cs-accent-inner' }, ...inner)),
+        );
+    }
+
+    function eyePills(r) {
+        return el(
+            'div',
+            { class: 'cs-pills' },
+            ...[['eye', 'Left eye'], ['eye2', 'Right eye']].map(([key, label]) =>
+                el(
+                    'button',
+                    {
+                        class: `cs-pill cs-pill-dot ${eyeTarget === key ? 'active' : ''}`,
+                        'aria-pressed': String(eyeTarget === key),
+                        onClick: () => {
+                            if (eyeTarget === key) return;
+                            eyeTarget = key;
+                            playSfx('tap');
+                            renderPanel();
+                        },
+                    },
+                    el('i', { style: { background: r.colors[key] } }),
+                    label,
+                ),
+            ),
+        );
+    }
+
+    function oddEyesRow(r) {
+        return optionRow(
+            'Heterochromia',
+            switchBtn(!!r.oddEyes, (on) => {
+                playSfx('tap');
+                // The right eye is the new one, so the next swatch tapped lands there.
+                eyeTarget = on ? 'eye2' : 'eye';
+                edit((n) => {
+                    // Start on a clearly different colour so the switch shows something. A colour picked earlier comes back.
+                    if (on && !n.colors.eye2) {
+                        const warm = ['Amber', 'Gold', 'Hazel', 'Brown', 'Ruby', 'Pink'];
+                        const now = PALETTES.eye.find(([, hex]) => hex.toLowerCase() === n.colors.eye.toLowerCase())?.[0];
+                        n.colors.eye2 = PALETTES.eye.find(([name]) => name === (warm.includes(now) ? 'Ocean' : 'Gold'))[1];
+                    }
+                    n.oddEyes = on;
+                });
+            }, 'Heterochromia'),
         );
     }
 

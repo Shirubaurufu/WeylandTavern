@@ -1,7 +1,7 @@
 import { getGlobalVariable } from '../../variables.js';
 import { substituteParams } from '../../../script.js';
 import { power_user } from '../../power-user.js';
-import { isLocalOllamaEndpoint } from './localOllama.js';
+import { isSupportedProvider, unsupportedProviderMessage } from './providers.js';
 
 const def = 1.0;
 const ltm = 0.4;
@@ -17,15 +17,13 @@ const ltm = 0.4;
             let body = JSON.parse(request.body);
             if (body) {
                 requestedStream = !!body.stream;
-                // Model discovery bypasses this hook, so local Ollama must also be allowed
-                // here for generation to work after a successful connection check.
-                // OpenRouter also supports the custom OpenAI-compatible path (/api/v1),
-                // which forwards Additional Parameters such as service_tier unchanged.
-                if (body.chat_completion_source === "custom" && !isLocalOllamaEndpoint(body.custom_url)) {
-                    if (!/^https:\/\/(?:helixmind\.online|openrouter\.ai(?=\/|$)|api\.electronhub\.ai|api\.zukijourney\.com|api\.zanity\.xyz(?:\/rp)?|fresedgpt\.space|ai\.megallm\.io|api\.z\.ai\/api\/coding\/paas(?:\/v4)|.*chutes\.ai|api\.meganova\.ai|api\.nebulablock\.com|api\.synthetic\.new|api\.naga\.ac|.*\.wey\.onl|.*\.ggez\.pro)(?:\/v1|)?/.test(body.custom_url)) {
-                        delete request.body;
-                        return originalFetch.apply(this, [url, request]);
-                    }
+                // Model discovery bypasses this hook, so a provider that isn't on the list (providers.js) can look
+                // connected. Answer with a readable error in its place; every caller already shows those.
+                if (body.chat_completion_source === "custom" && !isSupportedProvider(body.custom_url)) {
+                    return new Response(JSON.stringify({ error: { message: unsupportedProviderMessage(body.custom_url) } }), {
+                        status: 403,
+                        headers: { 'Content-Type': 'application/json' },
+                    });
                 }
                 const mes = body.messages.at(-1);
                 const charBlacklist = body.char_name === "Kressa" || body.char_name === "Kinsbane Manor";

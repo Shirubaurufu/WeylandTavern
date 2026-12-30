@@ -46,6 +46,22 @@ test('Independently dyed horns survive OC1 sharing without consuming the name or
     }
 });
 
+test('A second eye colour survives OC1 sharing, alone and with dyed horns, and matching eyes add nothing', () => {
+    for (const extra of [{}, {ears: 'zhen-antlers', hornLink: false}]) {
+        const plain = normalizeRecipe({...extra, colors: {eye: '#f2c230', horns: '#00ff08'}});
+        const odd = {...plain, oddEyes: true, colors: {...plain.colors, eye2: '#2f78d8'}};
+        for (const name of ['', 'Mae 猫', 'x'.repeat(64)]) {
+            const { look, name: back } = loadCharacter(saveCharacter(odd, name));
+            assert.equal(back, name);
+            assert.equal(look.oddEyes, true);
+            assert.equal(look.colors.eye2, '#2f78d8');
+            assert.equal(look.colors.eye, '#f2c230');
+            if (extra.ears) assert.equal(look.colors.horns, '#00ff08');
+            assert.equal(saveCharacter({...odd, oddEyes: false}, name), saveCharacter(plain, name));
+        }
+    }
+});
+
 test('Launch OC1 code keeps the original slot order', () => {
     const code = 'OC1-ABMSDA4CCQYAAAUAAgEAAgEAAAL_173_j8Ly7ukqJzDy7ukvj4z_8McoTDjy8Oy6QnB5N1T_5FA4Mkjts0f_j8JBaWthIOKcqBnZivA';
     const { name, look } = loadCharacter(code);

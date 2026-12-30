@@ -8,6 +8,7 @@
 // file only owns presentation, exactly like lib/narrativeSettings.js only owns data shape.
 import { DOSE_OPTIONS, EXPERIMENTAL_MODE_VARIABLES, FOCUS_OPTIONS, INTRO_CONSTANT_MODE_OPTIONS, INTRO_MODE_OPTIONS, MENTAL_TOGGLES, MODE_TOGGLES, NARRATIVE_TABS, NARRATOR_OPTIONS, POV_OPTIONS, PROMPT_OPTIONS, SHIFT_COLORS, SHIFT_OPTIONS } from '../../narrativeSettings.js';
 import { ASSET_BASE_URL } from '../../assetPaths.js';
+import { screenScaleOf } from '../../phoneScale.js';
 import { narratorPickerHtml, playNarratorMotion } from './narratorPicker.js';
 import { narratorStrengthHtml } from './narratorStrength.js';
 import { errorHelpHomeCard } from './errorHelp.js';
@@ -589,7 +590,7 @@ function restoreScrollAnchor(container, anchor) {
     const el = findControl(container, anchor.key);
     if (!el) return;
     const delta = (anchorTop(el) - container.getBoundingClientRect().top) - anchor.offset;
-    if (Math.abs(delta) >= 1) container.scrollTop += delta;
+    if (Math.abs(delta) >= 1) container.scrollTop += delta / screenScaleOf(container);
     // The old button had focus; its replacement should, so keyboard users are not dropped at the top of the page.
     if (anchor.hadFocus) el.focus({ preventScroll: true });
 }

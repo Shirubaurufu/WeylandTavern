@@ -10,7 +10,7 @@ const { SPECIES, GENDERS, FLOW, groupItems, cropFor, cameraFor, bustFor, genderW
     await import('../app/studio.js');
 const { LENGTHS, LENGTH_LABELS, hairLength, hairText } = await import('../app/hairStyles.js');
 const { CLOTH_ORDER, orderedCloth } = await import('../app/studio.js');
-const { PICKERS, HAIR_PATTERNS, TAIL_PATTERNS, garment, itemById, start, tags } = await import('../app/sprites.js').then(async (s) => ({
+const { PICKERS, HAIR_PATTERNS, TAIL_PATTERNS, garment, itemById, normalizeRecipe, start, tags } = await import('../app/sprites.js').then(async (s) => ({
     ...s,
     ...(await import('../app/renderer.js')),
 }));
@@ -259,4 +259,14 @@ test('tall headwear leaves room for the face controls', () => {
     const plain = cameraFor('face', start(0));
     const hat = cameraFor('face', { ...start(0), headwear: 'witch' });
     assert.ok(hat[2] > plain[2] && hat[1] < plain[1]);
+});
+
+test('Heterochromia names each eye by side, and matching eyes read as before', () => {
+    const eyes = (eye, eye2, oddEyes = true) =>
+        tags(normalizeRecipe({ oddEyes, colors: { eye, eye2 } }), []).appearanceList.find((l) => /\beyes?\b/.test(l));
+    assert.equal(eyes('#f2c230', '#2f78d8'), 'heterochromia (gold left eye, aqua right eye)');
+    assert.equal(eyes('#f2c230', '#f0c02e'), 'heterochromia (gold eyes in two different shades)');
+    assert.equal(eyes('#f2c230', '#f2c230'), 'gold eyes');
+    assert.equal(eyes('#f2c230', '#2f78d8', false), 'gold eyes');
+    assert.equal(tags(normalizeRecipe({ colors: { eye: '#f2c230' } }), []).appearanceList.includes('gold eyes'), true);
 });

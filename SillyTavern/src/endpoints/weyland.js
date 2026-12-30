@@ -3,12 +3,13 @@ import { readdir, stat, writeFile, readFile, mkdir, chmod } from 'fs/promises';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createHash } from 'crypto';
-import { readSecret } from './secrets.js';
+import { readSecret, SecretManager, SECRET_KEYS } from './secrets.js';
 import { invalidateThumbnail } from './thumbnails.js';
 import { executeCharacterRemoval, forgetInRecord, isPlainName, listOtherCards, planCharacterRemoval } from '../weyland-character-removal.js';
 import { LEGACY_PACK_PATH, normalizePackManifest, planLegacyPack, removeLegacyPack, writePackCredits } from '../weyland-legacy-pack.js';
 import { legacyArtState, setLegacyArt } from '../weyland-legacy-art.js';
-import { countedHelixRequests, isWeylandHelixKey } from '../weyland-helix-usage.js';
+import { countedHelixRequests, isWeylandHelixKey, pickHelixKey } from '../weyland-helix-usage.js';
+import { removeRetiredSprites } from '../weyland-retired-sprites.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const router = express.Router();
@@ -824,19 +825,20 @@ router.get('/fetch-key', async (request, response) => {
 router.get('/helix-usage', async (request, response) => {
     response.set('Cache-Control', 'no-store'); // usage changes constantly; never cache this
     try {
-        // Prefer the api_key_custom secret — the very key generation uses, read server-side —
+        // Prefer the api_key_custom secrets — the very keys generation uses, read server-side —
         // so the tracker can never drift from the active key the way the HMKey global can (a
         // user who updates their key via ST's native field updates the secret but not HMKey).
-        // Fall back to the X-Helix-Key header only if the secret isn't set.
-        let key = '';
+        // Fall back to the X-Helix-Key header only if no HelixMind key is saved there.
+        // pickHelixKey never returns another provider's key: this one goes to HelixMind.
+        let saved = [];
         try {
-            const secret = request.user?.directories ? readSecret(request.user.directories, 'api_key_custom') : null;
-            if (typeof secret === 'string') key = secret.trim();
+            if (request.user?.directories) {
+                const manager = new SecretManager(request.user.directories);
+                saved = (manager.getSecretState()?.[SECRET_KEYS.CUSTOM] || [])
+                    .map(s => ({ active: s.active, value: manager.readSecret(SECRET_KEYS.CUSTOM, s.id) }));
+            }
         } catch { /* fall through to the header */ }
-        if (!key) {
-            const header = request.header('X-Helix-Key');
-            if (typeof header === 'string') key = header.trim();
-        }
+        const key = pickHelixKey(saved, request.header('X-Helix-Key'));
         if (!key) {
             return response.status(400).json({ error: 'No HelixMind key configured' });
         }
@@ -991,6 +993,18 @@ router.get('/fetch-manifests', async (request, response) => {
 
         // Compute and store diff
         pendingDiff = computeDiff(remoteManifest, localManifest);
+
+        // Pictures pulled from a character's set (see weyland-retired-sprites.js). A failure must not break the update check.
+        try {
+            const charactersPath = join(__dirname, '..', '..', 'data', userHandle, 'characters');
+            const retired = await removeRetiredSprites({ charactersPath, remoteManifest, localManifest, pendingDiff });
+            if (retired > 0) {
+                console.log(`[Weyland] Removed ${retired} expression picture(s) that are no longer part of a character's set.`);
+                await saveLocalManifest(localManifest);
+            }
+        } catch (error) {
+            console.warn('[Weyland] Could not clean up retired expression pictures:', error?.message);
+        }
 
         // Cards on disk that are not part of the roster (the stock "Assistant" card, imports). The
         // Downloader lists them so they can be removed: Weyland's card check kicks those chats out

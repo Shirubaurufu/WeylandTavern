@@ -932,7 +932,7 @@ const REGISTRAR_OWNER_SEARCH = name => `https://registrar.weybooru.com/?filter=o
 // above this is an over-capacity warning.
 const ROOM_CAPACITY = 2;
 // Sterling Hall belongs to the official cast (Lucky, 2026-12-18: community characters have O'See to themselves), so in
-// Sterling only cast and reserved residents count toward the beds. A community character listed there never turns a
+// Sterling only cast and new residents count toward the beds. A community character listed there never turns a
 // room red or raises the over-capacity warning. In O'See everyone counts.
 function bedsTaken(res){
   if(currentBldg !== 'sterling') return res.length;
@@ -1065,13 +1065,16 @@ const HOME_OVERRIDES = {
   'Rivet': 'Sterling Hall, Room 270',
 };
 
-// Rooms held for characters who aren't on the cast site yet (Lucky, 2026-12-18). They show as "Reserved" cards with no
-// profile or image links. Delete an entry once the character has a cast page and a home there.
-const RESERVED_ROOMS = {
-  '307': ['Jade'],
-  '277': ['Chaska', 'Chloe'],
-  '278': ['Marnie'],
-};
+// Residents who have no page on the cast site yet (Lucky, 2026-12-30: they're released, so they stopped being "Reserved").
+// Their photo is their character card (Chloe has none, so she gets her initial), and there are no profile or image links
+// to give. Each one steps aside by itself once data.json has a Sterling Hall room for that first name.
+// Dorm Layouts (public/scripts/dorm-directory-data.js, NEW_RESIDENTS) keeps the same list.
+const NEW_RESIDENTS = [
+  { room:'277', name:'Chaska Kyona',   major:'Marine Biology',         card:'Chaska.png' },
+  { room:'277', name:'Chloe McKinley', major:'French Studies',         card:'' },
+  { room:'278', name:'Marnie Keppler', major:'Animal Sciences',        card:'Marnie.png' },
+  { room:'307', name:'Jade Barlow',    major:'Mechanical Engineering', card:'Jade.png' },
+];
 
 // Cast characters who really live alone (Lucky, 2026-12-18), by first name. Their room says "Single room / No roommate";
 // any other lone resident says "No established roommate." (the old note promised a roommate
@@ -1111,11 +1114,12 @@ async function loadCastData(){
       tags: parseTags(c.tag)   // cast uses singular `tag`, comma-separated string
     });
   }
-  for(const [room, names] of Object.entries(RESERVED_ROOMS)){
+  const onCastSite = new Set(Object.values(R_CAST).flat().map(p => p.firstName));
+  for(const { room, name, major, card } of NEW_RESIDENTS){
+    const firstName = name.split(' ')[0];
+    if(onCastSite.has(firstName)) continue;
     if(!R_CAST[room]) R_CAST[room] = [];
-    for(const name of names){
-      R_CAST[room].push({ source:'reserved', key:name, name, summary:'', image:'', gender:'', species:'', age:'', firstName:name, tags:[] });
-    }
+    R_CAST[room].push({ source:'new', key:name, name, summary:major, image:card, gender:'', species:'', age:'', firstName, tags:[] });
   }
   LOADED = true;
 }
@@ -1332,8 +1336,8 @@ function buildR(){
   // same order so both render sites stay consistent.
   for(const id in R){
     R[id] = dedupeRoom(R[id]).sort((a, b) => {
-      // Reserved rooms belong to official characters, so they rank with the cast.
-      const aCast = a.source === 'cast' || a.source === 'reserved', bCast = b.source === 'cast' || b.source === 'reserved';
+      // New residents are official characters, so they rank with the cast.
+      const aCast = a.source === 'cast' || a.source === 'new', bCast = b.source === 'cast' || b.source === 'new';
       if(aCast !== bCast) return aCast ? -1 : 1;
       return String(a.firstName||'').toLowerCase()
         .localeCompare(String(b.firstName||'').toLowerCase());
@@ -1884,10 +1888,15 @@ function fillTip(id){
     const c = document.createElement('div');
     c.className = 'rc';
     const isComm = p.source === 'community';
-    if(p.source === 'reserved'){
-      c.classList.add('is-reserved');
-      c.innerHTML = `<div class="rfb">${esc((p.name || '?')[0])}</div>`
-        + `<div class="ri"><div class="rn2"><span class="nm">${esc(p.name)}</span></div><div class="rd">Reserved</div></div>`;
+    if(p.source === 'new'){
+      const letter = `<div class="rfb">${esc(p.name[0])}</div>`;
+      c.innerHTML = (p.image ? `<img class="rav" src="/thumbnail?type=avatar&amp;file=${encodeURIComponent(p.image)}" alt="${esc(p.name)}" title="Click to view full photo"/>` : letter)
+        + `<div class="ri"><div class="rn2"><span class="nm">${esc(p.name)}</span></div><div class="rs">${esc(p.summary)}</div></div>`;
+      const face = c.querySelector('.rav');
+      if(face){
+        face.addEventListener('error', () => { face.outerHTML = letter; });   // card not installed
+        face.addEventListener('click', e => { e.stopPropagation(); openPhotoUrl(`/characters/${encodeURIComponent(p.image)}`); });
+      }
       body.appendChild(c);
       return;
     }

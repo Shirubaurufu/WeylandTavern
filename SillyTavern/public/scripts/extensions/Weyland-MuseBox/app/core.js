@@ -1,4 +1,5 @@
-import { ASK_MUSE_BASE } from './askMusePrompt.js';
+import { ASK_MUSE_BASE, ASK_MUSE_START } from './askMusePrompt.js';
+import { ASK_MUSE_SPECIES } from './museLore.js';
 export const clone = (x) => structuredClone(x);
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const uuid = () =>
@@ -232,14 +233,16 @@ export function puppet(person, chat, direction, style) {
 // Reply lengths the player can pick at the top of the Modes sheet (Lucky, 2026-12-17). Only the word is sent, no word
 // counts or paragraph numbers, so the model sizes the reply itself.
 export const ASK_LENGTHS = ['Short', 'Medium', 'Long'];
-export function consult(p, history, question, action, attach, length = 'Medium') {
+// `lore` is the block museLore.js builds from the lorebook. Everything Muse should know comes before the session's own
+// instructions, so the reply format stays the last thing she reads.
+export function consult(p, history, question, action, attach, length = 'Medium', lore = '') {
     const review = action === 'Book Club';
     const lengthLine = `Requested response length: ${ASK_LENGTHS.includes(length) ? length : 'Medium'}`;
     return [
         {
             role: 'system',
             content:
-                ASK_MUSE_BASE + '\n\n' +
+                [ASK_MUSE_BASE, ASK_MUSE_SPECIES, lore, ASK_MUSE_START].filter(Boolean).join('\n\n') + '\n\n' +
                 (review
                     ? 'Read the supplied persona the way you read a favorite passage with a friend at 2am! Choose the most interesting detail, give a personal interpretation, and let it bump into a second detail. What actually caught your eye? If there is very little material, say what is missing. Stay with the text, label guesses as guesses, never invent a setting or a life story. No rewrites or list of traits. Plain text only.'
                     : 'Start immediately with the comment field. Reply as JSON {"comment":"your response","changes":{}}. Improve, Expand, Shorten, Wardrobe and Surprise Me count as requests for edits. Discuss is a conversation unless explicitly asked for edits. For Check flag issues. In changes include ONLY changed sections as full replacement strings using the keys base, appearance, outfit. Keep other fields out. Never put outfit text in base. No markdown fences.') +

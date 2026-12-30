@@ -69,7 +69,7 @@ export function recentChat() {
 // key pairs RosterSB uses, read from its source (first pair per variable = the default variant).
 const CAST_MAX_CHARS = 3000;
 let rosterMap = null;
-async function rosterPairs() {
+export async function rosterPairs() { // MuseBox uses it too (Ask Muse's cast lore)
     if (rosterMap) return rosterMap;
     rosterMap = new Map();
     try {

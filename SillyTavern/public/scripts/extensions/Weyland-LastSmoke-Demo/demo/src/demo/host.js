@@ -35,6 +35,16 @@ function loadSkipTutorial() {
     }
 }
 
+const OPEN_ONLY_KEY = "lastSmokeDemo.musicOpenOnly";
+
+function loadOpenOnly() {
+    try {
+        return localStorage.getItem(OPEN_ONLY_KEY) === "1";
+    } catch {
+        return false;
+    }
+}
+
 function freshState(skipTutorial = false) {
     return {
         stats: {
@@ -78,6 +88,7 @@ export class DemoHost {
         this.musicFor = null;
         this.gameLayerOwner = null;
         this.skipTutorial = loadSkipTutorial();
+        this.musicOpenOnly = loadOpenOnly();
         this.s = loadSaved() || freshState(this.skipTutorial);
     }
     setSkipTutorial(skip) {
@@ -88,6 +99,12 @@ export class DemoHost {
         this.s.games.noir.taught = this.skipTutorial;
         this.s.games.noir.flirtTaught = this.skipTutorial;
         this.persist();
+    }
+    setMusicOpenOnly(on) {
+        this.musicOpenOnly = !!on;
+        try {
+            if (on) localStorage.setItem(OPEN_ONLY_KEY, "1"); else localStorage.removeItem(OPEN_ONLY_KEY);
+        } catch {}
     }
     persist() {
         try {
@@ -217,6 +234,7 @@ export class DemoHost {
         this.toast(reason);
     }
     toast(message, ms = 3e3) {
+        this.layer.parentElement.querySelector(".toast")?.remove();
         const t = h("div", {
             className: "toast in",
             textContent: message

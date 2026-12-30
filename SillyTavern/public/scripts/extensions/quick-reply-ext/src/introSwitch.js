@@ -10,8 +10,8 @@
 //   - the time skip note: when it applies, its text, and where it goes in the outgoing request
 // The part that talks to SillyTavern (popups, posting the greeting, saving variables) is in src/introContext.js.
 
-// Keys a greeting record can carry that only describe how the chat STARTED, not its setup. StartingYear is left as
-// it is: every record of a character carries the same year, and changing it mid-chat would re-age the cast.
+// Keys a greeting record can carry that only describe how the chat STARTED, not its setup. StartingYear is never
+// cleared. On its own it changes no ages: those only move for characters with `movesYear` in introTimelines.js.
 const NOT_CLEARED = new Set(['StartingYear']);
 
 // Always cleared on a switch, whether or not the old start used them, so nothing of the old start's context survives.
@@ -103,11 +103,13 @@ export const INTRO_RECORD_VAR = 'IntroRecordIndex';
 /**
  * Which record a chat is on, from the intro variables it holds (pass the PromptOS stash when there is one, since
  * the generic Off empties the live ones). -1 when nothing matches, e.g. text saved by an older build.
+ * A staged context (Chaska, greetingStages.js) is copied into ConstantScenario one stage at a time, so any stage counts.
  */
 export function matchIntroRecord(records, values) {
     const list = Array.isArray(records) ? records : [];
     const same = (a, b) => String(a ?? '').trim() !== '' && String(a) === String(b ?? '');
-    return list.findIndex(record => same(record?.ConstantScenario, values?.ConstantScenario) || same(record?.Scenario, values?.Scenario));
+    const onStage = record => Object.keys(record ?? {}).some(key => /^StagedContext[0-9]+$/.test(key) && same(record[key], values?.ConstantScenario));
+    return list.findIndex(record => same(record?.ConstantScenario, values?.ConstantScenario) || same(record?.Scenario, values?.Scenario) || onStage(record));
 }
 
 /**

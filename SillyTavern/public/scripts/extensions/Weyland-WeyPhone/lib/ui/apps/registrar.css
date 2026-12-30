@@ -22,7 +22,7 @@
    on that rule). Without restoring it here every Registrar screen's footer/buttons sit half
    underneath the phone's own home-indicator nav bar. */
 @media (max-width: 768px), (max-height: 520px) {
-    #wp-panel[data-view="registrar"] #wp-screen-body { padding-bottom: calc(58px + var(--wp-safe-bottom)); }
+    #wp-panel[data-view="registrar"] #wp-screen-body { padding-bottom: var(--wp-nav-room); }
 }
 /* The shared #wp-panel-header would just repeat "Registrar" under our own masthead title, so it's
    dropped entirely in favor of the masthead's own help button — same pattern as chat/board hiding

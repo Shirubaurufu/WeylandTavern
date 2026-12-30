@@ -52,6 +52,19 @@ export const HOME_OVERRIDES = Object.freeze({
     'Rivet': 'Sterling Hall, Room 270',
 });
 
+/**
+ * Residents who have no page on the cast site yet (Lucky, 2026-12-30). Rooms come from the Weyland lorebook (entries 297
+ * to 299). `card` is their character card, used as the photo until the site has one; Chloe has no card, so she gets her
+ * initial. Each one steps aside by itself once data.json has a Sterling Hall room for that first name.
+ * The Residence Directory (Weyland-WeyPhone/maps/weyland_dorms.html) keeps the same list.
+ */
+export const NEW_RESIDENTS = Object.freeze([
+    { name: 'Chaska Kyona', home: 'Sterling Hall, Room 277', summary: 'Marine Biology', card: 'Chaska.png' },
+    { name: 'Chloe McKinley', home: 'Sterling Hall, Room 277', summary: 'French Studies', card: '' },
+    { name: 'Marnie Keppler', home: 'Sterling Hall, Room 278', summary: 'Animal Sciences', card: 'Marnie.png' },
+    { name: 'Jade Barlow', home: 'Sterling Hall, Room 307', summary: 'Mechanical Engineering', card: 'Jade.png' },
+]);
+
 /** "[[Sterling Hall]]" / "[[BBB:Black Barrel Bar]]" -> plain text (the cast site's link syntax). */
 export function plainText(value) {
     const text = typeof value === 'string' ? value : (value?.name ?? '');
@@ -85,6 +98,14 @@ export function parseResidents(castData) {
         const room = parseSterlingRoom(rawHome);
         if (room) residents.push({ name, first: firstName(name), image, summary, ...room, roommates: [] });
         else if (home) elsewhere.push({ name, first: firstName(name), image, summary, home });
+    }
+    // No cast data at all means the site couldn't be read, so don't pass four people off as the whole hall.
+    if (residents.length) {
+        for (const { name, home, summary, card } of NEW_RESIDENTS) {
+            const first = firstName(name);
+            if (residents.some(other => other.first === first)) continue;
+            residents.push({ name, first, image: card ? `/thumbnail?type=avatar&file=${encodeURIComponent(card)}` : '', summary, ...parseSterlingRoom(home), roommates: [] });
+        }
     }
     // Roommates: everyone sharing the exact room (Vera and Fasti, Kai and Kiera...).
     for (const resident of residents) {

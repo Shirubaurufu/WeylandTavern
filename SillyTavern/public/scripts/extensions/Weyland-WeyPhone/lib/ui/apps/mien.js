@@ -36,8 +36,12 @@ function headerMarkup(characterName = '', showFullscreen = false, nsfwHidden = n
 </div>`;
 }
 
-/** Corner badge on a bonus-outfit face that needs Paw Patrol Plus. */
-const PLUS_BADGE = '<span class="wp-mien-plus-badge"><i class="fa-solid fa-lock" aria-hidden="true"></i> Plus</span>';
+/**
+ * Takes the place of Set in chat on a bonus outfit the player hasn't unlocked, and opens the key popup (plusKeyDialog.js).
+ * The one mention of Plus on the screen, and only while a bonus outfit is being viewed: the expression is what Mien is for
+ * (Lucky, 2026-12-30: a row that was always there made half of Mien "an ad i cant dismiss or avoid").
+ */
+const plusButton = (extraClass = '') => `<button type="button" id="wp-mien-unlock" class="wp-mien-unlock${extraClass}"><i class="fa-solid fa-lock" aria-hidden="true"></i>Plus outfit</button>`;
 /** Corner badge on a face drawn from the old (pre-July 2026) set while the Legacy art switch is on. */
 const LEGACY_BADGE = '<span class="wp-mien-legacy-badge" title="Legacy art"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Legacy</span>';
 
@@ -103,12 +107,11 @@ function wardrobeMarkup(gallery, wardrobe, outfit) {
     const worn = folder === wardrobe.wearing;
     const picked = worn && folder === wardrobe.pick;
     const stuck = picked && wardrobe.stick;
-    const locked = extraOutfit && !wardrobe.member;
+    // Nothing to press up here on a locked bonus outfit: plusButton() stands in for Set in chat instead.
+    if (extraOutfit && !wardrobe.member) return '';
     const busy = Boolean(wardrobe.busy);
     let wear;
-    if (locked) {
-        wear = `<button type="button" id="wp-mien-wear" class="wp-mien-wear" disabled><i class="fa-solid fa-crown"></i>Plus outfit</button>`;
-    } else if (picked) {
+    if (picked) {
         const back = gallery.duo ? 'Go back to the scene deciding who is shown and what they wear' : `Go back to what the story has ${character} wearing`;
         wear = `<button type="button" id="wp-mien-wear" class="wp-mien-wear is-worn" data-mien-wear="off"${busy ? ' disabled' : ''} title="${back}"><i class="fa-solid fa-rotate-left"></i>Take off</button>`;
     } else if (worn) {
@@ -116,12 +119,11 @@ function wardrobeMarkup(gallery, wardrobe, outfit) {
     } else {
         wear = `<button type="button" id="wp-mien-wear" class="wp-mien-wear" data-mien-wear="on"${busy ? ' disabled' : ''}><i class="fa-solid ${busy ? 'fa-circle-notch fa-spin' : 'fa-shirt'}"></i>Wear ${name}</button>`;
     }
-    const stick = `<button type="button" id="wp-mien-stick" class="wp-mien-stick${stuck ? ' is-on' : ''}" aria-pressed="${stuck}"${locked || busy ? ' disabled' : ''}
+    const stick = `<button type="button" id="wp-mien-stick" class="wp-mien-stick${stuck ? ' is-on' : ''}" aria-pressed="${stuck}"${busy ? ' disabled' : ''}
         title="${stuck ? `Let the story change ${character}'s outfit again` : `Keep ${character} in this outfit, whatever the story's outfit codes say`}">
         <i class="fa-solid fa-thumbtack"></i><span>${stuck ? 'Kept on' : 'Keep on'}</span></button>`;
     let note = '';
-    if (locked) note = 'Wearing bonus outfits is a Paw Patrol Plus perk. Their neutral face is free for everyone.';
-    else if (stuck && gallery.duo) note = `${character} stays on screen in ${name} in this chat. Moods still change.`;
+    if (stuck && gallery.duo) note = `${character} stays on screen in ${name} in this chat. Moods still change.`;
     else if (stuck) note = `${character} stays in ${name} in this chat. Moods still change.`;
     else if (picked && gallery.duo && wardrobe.autoCostumes) note = `Showing ${character} in ${name} until the story changes outfits. Keep on holds it.`;
     else if (picked && wardrobe.autoCostumes) note = `Wearing ${name} until the story changes outfits. Keep on holds it.`;
@@ -150,11 +152,11 @@ function castMarkup(gallery, wardrobe) {
     </div>`;
 }
 
-/** Outfit picker label: marks what she has on and which outfits need Paw Patrol Plus to wear. */
-function outfitOptionLabel(outfit, wardrobe) {
+/** Outfit picker label: marks what she has on and which outfits need Paw Patrol Plus. The one on screen has its own button. */
+function outfitOptionLabel(outfit, wardrobe, selected) {
     if (!wardrobe?.supported || outfit.source !== 'local') return outfit.label;
     if (outfit.folderName === wardrobe.wearing) return `${outfit.label} · wearing`;
-    if (outfit.extra && !wardrobe.member) return `${outfit.label} · Plus`;
+    if (outfit.extra && !wardrobe.member && !selected) return `${outfit.label} · Plus`;
     return outfit.label;
 }
 
@@ -198,7 +200,7 @@ export function renderMienScreen(container, {
 
     const index = Math.max(0, Math.min(gallery.expressions.length - 1, selectedIndex));
     const selected = gallery.expressions[index];
-    // A bonus-outfit face that needs Paw Patrol Plus (lockBonusFaces in lib/mien.js): shown dimmed, not usable.
+    // A bonus outfit without Paw Patrol Plus (lockBonusFaces in lib/mien.js): every face can be viewed, none can go into the chat.
     const faceLocked = Boolean(selected.plusLocked);
     const labels = displayLabels(gallery.expressions);
     const sourceLabel = gallery.source === 'registrar' ? 'Registrar gallery' : 'Installed sprites';
@@ -214,20 +216,19 @@ export function renderMienScreen(container, {
     // card's line names whoever drew the new one). No old credit known = no credit line, rather than a wrong name.
     const showingLegacy = Boolean(art?.visible && art.enabled && art.outfitHasLegacy);
     const legacyBadge = showingLegacy ? LEGACY_BADGE : '';
-    const cardCredit = gallery.duo ? gallery.setCredits?.[selectedOutfit?.set] ?? gallery.credit : gallery.credit;
+    const cardCredit = gallery.duo ? gallery.setCredits?.[selectedOutfit?.set] ?? gallery.credit : gallery.outfitCredits?.[gallery.selectedOutfitId] ?? gallery.credit;
     const credit = showingLegacy ? art.credit ?? null : cardCredit;
     if (fullscreen) {
         container.innerHTML = `
 <div class="wp-mien-fullscreen-view">
     <button type="button" id="wp-mien-fullscreen-exit" title="Exit full screen" aria-label="Exit full screen"><i class="fa-solid fa-compress"></i></button>
     <button type="button" class="wp-mien-step wp-mien-fullscreen-prev" id="wp-mien-prev" aria-label="Previous expression"${gallery.expressions.length < 2 ? ' disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>
-    <figure class="wp-mien-fullscreen-figure${faceLocked ? ' is-plus-locked' : ''}">
+    <figure class="wp-mien-fullscreen-figure">
         <img src="${escapeHtml(selected.path)}" alt="${escapeHtml(labels[index])}" />
-        ${faceLocked ? PLUS_BADGE : ''}
         <figcaption><strong>${escapeHtml(labels[index])}</strong><span>${escapeHtml(selectedOutfit?.label ?? '')}${showingLegacy ? ' · <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Legacy art' : ''}</span></figcaption>
     </figure>
     <button type="button" class="wp-mien-step wp-mien-fullscreen-next" id="wp-mien-next" aria-label="Next expression"${gallery.expressions.length < 2 ? ' disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>
-    <button type="button" id="wp-mien-apply" class="wp-mien-apply wp-mien-fullscreen-apply"${applying || faceLocked ? ' disabled' : ''}><i class="fa-solid ${applying ? 'fa-circle-notch fa-spin' : 'fa-wand-magic-sparkles'}"></i>${applying ? 'Setting…' : 'Set in chat'}</button>
+    ${faceLocked ? plusButton(' wp-mien-fullscreen-apply') : `<button type="button" id="wp-mien-apply" class="wp-mien-apply wp-mien-fullscreen-apply"${applying ? ' disabled' : ''}><i class="fa-solid ${applying ? 'fa-circle-notch fa-spin' : 'fa-wand-magic-sparkles'}"></i>${applying ? 'Setting…' : 'Set in chat'}</button>`}
 </div>`;
         return;
     }
@@ -245,7 +246,7 @@ export function renderMienScreen(container, {
     <div class="wp-mien-closet">
         <label class="wp-mien-outfit-label" for="wp-mien-outfit"><i class="fa-solid fa-shirt"></i><span class="wp-sr-only">Outfit</span>
             <select id="wp-mien-outfit" aria-label="Outfit">
-                ${pickerOutfits.map(outfit => `<option value="${escapeHtml(outfit.id)}"${outfit.id === gallery.selectedOutfitId ? ' selected' : ''}>${escapeHtml(outfitOptionLabel(outfit, wardrobe))}</option>`).join('')}
+                ${pickerOutfits.map(outfit => `<option value="${escapeHtml(outfit.id)}"${outfit.id === gallery.selectedOutfitId ? ' selected' : ''}>${escapeHtml(outfitOptionLabel(outfit, wardrobe, outfit.id === gallery.selectedOutfitId))}</option>`).join('')}
             </select>
             <span class="wp-mien-total">${pickerOutfits.length} outfit${pickerOutfits.length === 1 ? '' : 's'}</span>
             <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
@@ -259,35 +260,34 @@ export function renderMienScreen(container, {
         </div>
         <div class="wp-mien-stage" data-mien-stage>
             <button type="button" class="wp-mien-step" id="wp-mien-prev" aria-label="Previous expression"${gallery.expressions.length < 2 ? ' disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>
-            <figure class="wp-mien-preview${faceLocked ? ' is-plus-locked' : ''}">
+            <figure class="wp-mien-preview">
                 <img src="${escapeHtml(selected.path)}" alt="${escapeHtml(labels[index])}" title="Tap to view full screen" />
-                ${faceLocked ? PLUS_BADGE : ''}${legacyBadge}
+                ${legacyBadge}
                 <figcaption>${escapeHtml(labels[index])}</figcaption>
             </figure>
             <button type="button" class="wp-mien-step" id="wp-mien-next" aria-label="Next expression"${gallery.expressions.length < 2 ? ' disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>
         </div>
     </div>
-    <div class="wp-mien-apply-row">
-        <button type="button" id="wp-mien-apply" class="wp-mien-apply"${applying || faceLocked ? ' disabled' : ''}>
+    <div class="wp-mien-apply-row">${faceLocked ? plusButton() : `
+        <button type="button" id="wp-mien-apply" class="wp-mien-apply"${applying ? ' disabled' : ''}>
             <i class="fa-solid ${applying ? 'fa-circle-notch fa-spin' : 'fa-wand-magic-sparkles'}"></i>
             ${applying ? 'Setting expression…' : 'Set in chat'}
         </button>
-        <button type="button" id="wp-mien-lock" class="wp-mien-lock${lockedLabel ? ' is-locked' : ''}" aria-pressed="${Boolean(lockedLabel)}"${faceLocked && !lockedLabel ? ' disabled' : ''}
+        <button type="button" id="wp-mien-lock" class="wp-mien-lock${lockedLabel ? ' is-locked' : ''}" aria-pressed="${Boolean(lockedLabel)}"
             title="${lockedLabel ? `Unlock ${lockedLabel}` : 'Lock the selected expression so character messages cannot change it'}"
             aria-label="${lockedLabel ? `Unlock ${lockedLabel}` : 'Lock the selected expression'}">
             <i class="fa-solid ${lockedLabel ? 'fa-lock' : 'fa-lock-open'}" aria-hidden="true"></i>
             <span>${lockedLabel ? `Locked: ${escapeHtml(lockedLabel)}` : 'Lock'}</span>
-        </button>
+        </button>`}
     </div>
     ${appliedLabel ? `<div class="wp-mien-applied"><i class="fa-solid fa-check"></i> ${escapeHtml(appliedLabel)} is set until the next character message.</div>`
         : lockedLabel ? `<div class="wp-mien-applied"><i class="fa-solid fa-lock"></i> ${escapeHtml(lockedLabel)} is locked. Character messages will not change it.</div>`
-        : faceLocked ? '<div class="wp-mien-hint"><i class="fa-solid fa-lock"></i> Bonus outfits open every face with Paw Patrol Plus. Neutral is free for everyone.</div>'
         : ''}
     <div class="wp-mien-strip" data-columns="${escapeHtml(columns)}" role="list" aria-label="Expressions">
         ${gallery.expressions.map((expression, expressionIndex) => `
-        <button type="button" class="wp-mien-thumb${expressionIndex === index ? ' wp-selected' : ''}${expression.plusLocked ? ' is-plus-locked' : ''}" data-mien-index="${expressionIndex}" role="listitem" title="${escapeHtml(labels[expressionIndex])}${expression.plusLocked ? ' (Paw Patrol Plus)' : ''}" aria-label="${escapeHtml(labels[expressionIndex])}${expression.plusLocked ? ', needs Paw Patrol Plus' : ''}">
+        <button type="button" class="wp-mien-thumb${expressionIndex === index ? ' wp-selected' : ''}" data-mien-index="${expressionIndex}" role="listitem" title="${escapeHtml(labels[expressionIndex])}" aria-label="${escapeHtml(labels[expressionIndex])}">
             <img src="${escapeHtml(expression.path)}" alt="" loading="lazy" />
-            <span>${expression.plusLocked ? '<i class="fa-solid fa-lock" aria-hidden="true"></i> ' : ''}${escapeHtml(labels[expressionIndex])}</span>
+            <span>${escapeHtml(labels[expressionIndex])}</span>
         </button>`).join('')}
     </div>
 </div>`;

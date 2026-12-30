@@ -129,6 +129,10 @@
         min-height: 320px;
         max-width: 90vw;
         max-height: 90vh;
+        /* Settings -> Phone size (lib/phoneScale.js). Magnifies the finished phone, so its shape stays the same. It grows from the top right corner because that is the corner
+           `top` and `right` place, so a dragged phone keeps its spot. */
+        scale: var(--wp-phone-scale, none);
+        transform-origin: top right;
     }
 
     #wp-panel-header {
@@ -1642,6 +1646,13 @@
 #wp-panel[data-app="mien"][data-view="mien"] #wp-panel-header { display: none; }
 
 /* ---- Nav bar ---- */
+/* What the full-screen phone keeps free at the bottom for the nav bar floating there. While the on-screen keyboard is up
+   (lib/keyboardWatch.js) the bar is gone and the app gets the room. */
+#wp-panel { --wp-nav-room: calc(58px + var(--wp-safe-bottom)); }
+#wp-panel[data-keyboard-up] { --wp-nav-room: 0px; }
+#wp-panel[data-keyboard-up] #wp-nav-bar { display: none; }
+/* The WeyStore's own stylesheet still spells the 58px out. */
+#wp-panel[data-keyboard-up][data-app="weystore"] #wp-screen-body { padding-bottom: 0; }
 #wp-nav-bar {
     display: flex;
     justify-content: space-around;
@@ -2169,8 +2180,8 @@
         margin-top: 0;
         background: linear-gradient(to top, rgba(15,15,15,0.92), rgba(15,15,15,0.68), transparent);
     }
-    #wp-screen-body { padding-bottom: calc(58px + var(--wp-safe-bottom)); }
-    #wp-panel[data-view="conversation"] #wp-screen-body { padding-bottom: calc(54px + var(--wp-safe-bottom)); }
+    #wp-screen-body { padding-bottom: var(--wp-nav-room); }
+    #wp-panel[data-view="conversation"] #wp-screen-body { padding-bottom: max(0px, var(--wp-nav-room) - 4px); }
 }
 
 /* Mobile compatibility hardening. Keep touch controls comfortably tappable without making the
@@ -3142,6 +3153,7 @@
 .wp-mien-outfit-label { display: flex; align-items: center; position: relative; color: var(--wp-mien-accent); }
 .wp-mien-outfit-label select {
     width: 100%;
+    margin: 0;
     min-width: 0;
     height: 42px;
     appearance: none;
@@ -3218,7 +3230,6 @@
 .wp-mien-wear.is-worn { background: transparent; color: #f3bfd1; }
 .wp-mien-wear.is-worn:not(:disabled):hover { background: rgba(226,139,168,.12); }
 .wp-mien-wear:disabled { cursor: default; opacity: .75; }
-.wp-mien-wear .fa-crown { color: #f2cf73; }
 .wp-mien-stick { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border: 1px solid rgba(226,139,168,.3); border-radius: 12px; background: transparent; color: var(--wp-mien-dim); font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .wp-mien-stick i { font-size: 10px; transform: rotate(30deg); transition: transform .15s; }
 .wp-mien-stick:hover:not(:disabled) { background: rgba(226,139,168,.12); color: var(--wp-mien-text); }
@@ -3226,6 +3237,24 @@
 .wp-mien-stick.is-on i { transform: none; }
 .wp-mien-stick:disabled { cursor: default; opacity: .4; }
 .wp-mien-wardrobe-note { margin: -3px 3px 8px; color: var(--wp-mien-dim); font-size: 10px; line-height: 1.35; }
+/* A bonus outfit without Plus: one quiet button where Set in chat would be (same size), and the key popup it opens. */
+.wp-mien-unlock { flex: 1 1 auto; min-height: 42px; padding: 0 14px; border: 1px solid rgba(242,207,115,.35); border-radius: 13px; background: var(--wp-mien-surface); color: var(--wp-mien-text); font-family: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.wp-mien-unlock i { margin-right: 8px; color: #f2cf73; font-size: 12px; }
+.wp-mien-unlock:hover { background: var(--wp-mien-surface-2); }
+#wp-panel .wp-mien-key { width: 100%; max-width: 330px; max-height: 100%; margin: 0; padding: 16px; box-sizing: border-box; overflow-y: auto; border: 1px solid #e28ba838; border-radius: 18px; background: #30203e; color: #fff5fa; font-family: 'Segoe UI', sans-serif; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.wp-mien-key-head { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 10px 0; }
+#wp-panel .wp-mien-key-head h3 { margin: 0; color: inherit; font: 700 16px 'Segoe UI', sans-serif; }
+.wp-mien-key-close { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: #bdaabd; font-size: 16px; cursor: pointer; }
+.wp-mien-key-close:hover { background: rgba(255,255,255,.09); }
+/* 16px: iPhones zoom the page into any text box smaller than that. */
+#wp-panel .wp-mien-key-input { width: 100%; height: 44px; margin: 0; padding: 0 13px; box-sizing: border-box; border: 1px solid #e28ba855; border-radius: 12px; background: #21152d; color: #fff5fa; font: 16px 'Segoe UI', sans-serif; }
+#wp-panel .wp-mien-key-input::placeholder { color: #bdaabd; opacity: .75; }
+#wp-panel .wp-mien-key-input:focus { outline: none; border-color: #e28ba8; }
+.wp-mien-key-error { margin: 8px 2px 0; color: #ffb3b9; font-size: 12.5px; line-height: 1.35; }
+.wp-mien-key-submit { width: 100%; height: 44px; margin: 10px 0 0; padding: 0; border: 0; border-radius: 12px; background: #f2cf73; color: #33240a; font: 700 14px 'Segoe UI', sans-serif; cursor: pointer; }
+.wp-mien-key-submit:disabled { opacity: .7; cursor: progress; }
+.wp-mien-key-links { display: flex; justify-content: space-between; gap: 10px; margin: 6px 2px -4px; }
+.wp-mien-key-links a { padding: 8px 0; color: #f3bfd1; font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; }
 /* Duo cards: who Mien is browsing (Lyris & Vesper / Lyris / Vesper). Pills in the outfit picker's colours; the
    set showing in the chat carries a dot. Wraps on narrow phones rather than scrolling. */
 .wp-mien-cast { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
@@ -3233,15 +3262,6 @@
 .wp-mien-cast-pill:hover { background: var(--wp-mien-surface-2); color: var(--wp-mien-text); }
 .wp-mien-cast-pill.is-on { border-color: var(--wp-mien-accent); background: rgba(226,139,168,.2); color: #fff; }
 .wp-mien-cast-dot { width: 6px; height: 6px; border-radius: 50%; background: #8fe3a8; box-shadow: 0 0 6px rgba(143,227,168,.7); }
-/* Bonus-outfit faces that need Paw Patrol Plus: still visible as a teaser, dimmed and badged. Neutral stays open. */
-.wp-mien-preview.is-plus-locked, .wp-mien-fullscreen-figure.is-plus-locked { position: relative; }
-.wp-mien-preview.is-plus-locked img, .wp-mien-fullscreen-figure.is-plus-locked img { filter: grayscale(.85) brightness(.55) blur(1.5px); }
-.wp-mien-plus-badge { position: absolute; top: 8px; right: 8px; z-index: 2; padding: 4px 9px; border-radius: 999px; background: rgba(18,12,25,.82); border: 1px solid rgba(242,207,115,.55); color: #f2cf73; font-size: 10.5px; font-weight: 750; pointer-events: none; }
-.wp-mien-fullscreen-figure .wp-mien-plus-badge { top: calc(56px + var(--wp-safe-top)); right: 50%; transform: translateX(50%); }
-.wp-mien-thumb.is-plus-locked img { filter: grayscale(.85) brightness(.5); }
-.wp-mien-thumb.is-plus-locked span { color: #c9b98c; }
-.wp-mien-thumb.is-plus-locked span i { font-size: 8px; }
-.wp-mien-hint .fa-lock { color: #f2cf73; margin-right: 3px; }
 .wp-mien-apply:hover:not(:disabled) { filter: brightness(1.08); }
 .wp-mien-apply:disabled { opacity: .65; }
 .wp-mien-hint,.wp-mien-applied { min-height: 28px; padding: 7px 5px 4px; box-sizing: border-box; text-align: center; color: var(--wp-mien-dim); font-size: 10px; line-height: 1.35; }
@@ -3411,6 +3431,11 @@
 }
 .wp-settings-field-column { flex-direction: column; align-items: stretch; }
 .wp-settings-field-column input[type="text"] { width: auto; }
+.wp-phone-scale-field > span { display: flex; justify-content: space-between; }
+.wp-phone-scale-field output { font-variant-numeric: tabular-nums; }
+.wp-phone-scale-field input { width: 100%; accent-color: var(--wp-app-accent, var(--wp-accent)); }
+/* The full-screen phone always fills the screen, so there is no size to pick. Same query as the full-screen layout. */
+@media (max-width: 768px), (max-height: 520px) { .wp-settings-field.wp-phone-scale-field { display: none; } }
 /* A caption on its own line under the field name, in the dim settings tone (inline, it trailed
    off the header in the theme's red). */
 .wp-settings-field-captioned > span:first-child { display: flex; flex-direction: column; gap: 3px; }
@@ -6406,7 +6431,7 @@ button.wp-narrative-switch:hover { filter: brightness(1.15); }
     #wp-panel[data-app="narrative"] #wp-screen-body,
     #wp-panel[data-app="understudy"] #wp-screen-body,
     #wp-panel[data-view="housing"] #wp-screen-body,
-    #wp-panel[data-app="chronicle"][data-view="phone-app"] #wp-screen-body { padding-bottom: calc(58px + var(--wp-safe-bottom)); }
+    #wp-panel[data-app="chronicle"][data-view="phone-app"] #wp-screen-body { padding-bottom: var(--wp-nav-room); }
 }
 
 /* Kressa's chat header is a horizontal gradient; running the identical gradient through the
@@ -6892,7 +6917,7 @@ button.wp-narrative-switch:hover { filter: brightness(1.15); }
 }
 @media (max-width: 768px), (max-height: 520px) {
     #wp-panel[data-view="external-app"] #wp-screen-body {
-        padding-bottom: calc(58px + var(--wp-safe-bottom));
+        padding-bottom: var(--wp-nav-room);
     }
 }
 

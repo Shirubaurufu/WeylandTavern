@@ -13,7 +13,12 @@ addEventListener("keydown", (() => host.audio.unlock()), {
 });
 
 document.addEventListener("visibilitychange", (() => {
-    if (!document.hidden) host.music.duck(false);
+    if (document.hidden) {
+        if (host.musicOpenOnly) host.music.away(true);
+        return;
+    }
+    host.music.duck(false);
+    host.music.away(false);
 }));
 
 window.lastSmokeDemo = host;

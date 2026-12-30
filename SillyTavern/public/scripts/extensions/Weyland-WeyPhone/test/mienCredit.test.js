@@ -1,7 +1,7 @@
 // Mien shows who drew a character's expressions, read from the card's creator notes (2026-11-19).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { creditForSet, expressionCredit, loadMienGallery } from '../lib/mien.js';
+import { creditForSet, expressionCredit, loadMienGallery, selectMienOutfit } from '../lib/mien.js';
 import { renderMienScreen } from '../lib/ui/apps/mien.js';
 
 const wrap = sentence => `<div style="text-align: center;">{{char}} is a special Weyland bot created for Sonnet by Lucky Paw.</div><br><div style="text-align: center;">${sentence} Backend setup for {{char}} on SillyTavern was done by FFFox and Shiru.</div>`;
@@ -64,6 +64,27 @@ test('redrawn sets credit their new artist, not the one the card still names', a
     const loona = { characterId: 0, characters: [{ name: 'Loona', avatar: 'Loona.png', data: { creator_notes: 'Character expressions for {{char}} were made with love by @spyder7878!' } }], extensionSettings: { variables: { global: { NSFW: 'false' } } } };
     const gallery = await loadMienGallery(loona, { fetchImpl, documentRef: { querySelectorAll: () => [] } });
     assert.deepEqual(gallery.credit, { artist: 'Lucky Paw', backgrounds: '' });
+});
+
+test('a partly redrawn character credits each outfit to whoever drew it', async () => {
+    const kiera = { characterId: 0, characters: [{ name: 'Kiera', avatar: 'Kiera.png', data: { creator_notes: 'Character expressions for {{char}} were made with love by @spyder7878, and backgrounds removed by @trafficcone472!' } }], extensionSettings: { variables: { global: { NSFW: 'false' } } } };
+    const sprites = async url => {
+        const at = new URL(url, 'http://localhost');
+        const body = at.pathname.endsWith('/folders') ? [{ name: 'Regular Outfit' }, { name: 'Beret' }]
+            : /^Kiera\/(Regular Outfit|Beret)$/.test(at.searchParams.get('name') ?? '') ? [{ label: 'neutral', path: `/characters/${at.searchParams.get('name')}/neutral.avif` }] : [];
+        return { ok: true, status: 200, json: async () => body };
+    };
+    const gallery = await loadMienGallery(kiera, { fetchImpl: sprites, documentRef: { querySelectorAll: () => [] } });
+    const shown = name => {
+        const container = { innerHTML: '' };
+        const outfit = gallery.outfits.find(entry => entry.folderName === `Kiera/${name}`);
+        renderMienScreen(container, { gallery: selectMienOutfit(gallery, outfit.id), wardrobe: { supported: false } });
+        return container.innerHTML;
+    };
+    assert.match(shown('Regular Outfit'), /@Barco/);
+    assert.doesNotMatch(shown('Regular Outfit'), /@spyder7878|@trafficcone472/);
+    assert.match(shown('Beret'), /@spyder7878/);
+    assert.doesNotMatch(shown('Beret'), /@Barco/);
 });
 
 test('credit text is escaped before it reaches the page', () => {

@@ -85,7 +85,7 @@ const glyph = (m, cls = 'glyph') => {
     // currentColor colors the actual logo; the softer tile and existing outage filters follow the same model color.
     return `<span class="${cls} company-glyph" style="background:color-mix(in srgb, ${esc(m.color)} 18%, transparent);color:${esc(m.color)}"><span class="company-mark" data-company="${company}" aria-hidden="true"></span></span>`;
 };
-const isGemini = m => m.src === 'hm' && /gemini/i.test(m.id);
+const isGemini = m => m.src === 'hm' && core.isCappedGeminiModel(m.id);   // the ones on the shared limit
 // The player's HelixMind key is their own, not a Weyland one: Weyland's shared limits aren't theirs. The tour teaches the
 // shared limits with demo data, so it always shows them.
 const ownHmKey = () => !!snap.ownHelixKey && !tourMix;
@@ -1086,8 +1086,10 @@ function renderCore() {
     // HelixMind always comes first, then the player's own keys (Lucky, 2026-12-08). Each group sits on its own faint
     // tint (.core-group.is-hm / .is-ext) so it's clear at a glance which provider a model runs through.
     $('#coreList').innerHTML = `<p class="fine" style="margin-top:0">${visibleDraft.length} of 6 picked. These are the models on your main map and in your mix. You can mix HelixMind and OpenRouter models together.</p>`
-        + (hm.length ? '<section class="core-group is-hm"><h4>HelixMind</h4>' + hm.map(k => row(k)).join('') + '</section>'
-            : (snap.hasKey ? '<p class="soon">Loading HelixMind’s models...</p>' : ''))
+        + (hm.length ? '<section class="core-group is-hm"><h4>HelixMind</h4>' + hm.map(k => row(k)).join('') + '</section>' : '')
+        // Without HelixMind's list only the picks show, which looks like there is nothing to swap to.
+        + (!snap.hasKey || snap.hmLoaded ? '' : snap.hmLoading ? '<div class="core-missing"><p class="soon">Loading HelixMind’s models...</p></div>'
+            : '<div class="core-missing"><p class="soon">HelixMind’s other models didn’t load.</p><button type="button" class="btn quick magenta" data-reloadhm="1">Try again</button></div>')
         + (ext.length ? '<section class="core-group is-ext"><h4>Your own keys</h4>' + ext.map(k => row(k)).join('') + '</section>' : '');
 }
 
@@ -1101,7 +1103,10 @@ function extHelp() {
         + '<dt>Your models</dt><dd>Models you add here appear on your Network tab and can be mixed right alongside HelixMind models. Use the HM / OR toggle above the map to switch views or hide external models anytime.</dd>'
         + '<dt>Requests</dt><dd>Every OpenRouter request NaraNet saw and what it cost, newest first. Counted on this device.</dd>'
         + '<dt>Mixing across providers</dt><dd>NaraNet creates a connection profile for your external provider automatically so mixing HelixMind and OpenRouter works right away.</dd>'
-        + '<dt>Custom URL</dt><dd>Any server that speaks the same language as OpenAI. Paste its address and fetch its models.</dd>'
+        + '<dt>Custom URL</dt><dd>Paste your provider’s address and key, then fetch its models. Some you can use:'
+        + '<ul class="ext-urls">' + [['AnonRouter', 'https://api.anonrouter.ai/v1'], ['NanoGPT', 'https://nano-gpt.com/api/v1'], ['Z.ai', 'https://api.z.ai/api/paas/v4'],
+            ['Z.ai Coding Plan', 'https://api.z.ai/api/coding/paas/v4'], ['Google AI Studio', 'https://generativelanguage.googleapis.com/v1beta/openai']]
+            .map(([name, url]) => '<li><b>' + name + '</b><code>' + url.replace(/(\w)\//g, '$1/<wbr>') + '</code></li>').join('') + '</ul></dd>'
         + '</dl>';
 }
 function catalogFor(tab) { return nn.catalog(extSrcOf(tab)); }
@@ -1376,7 +1381,7 @@ function renderCap() {
     const live = snap.mix.on ? null : activePrimaryKey();
     const alt = live && blocked(live) ? coreIds().find(id => !blocked(id)) : null;
     $('#capBody').innerHTML = '<p>Gemini is expensive, and we can only support a limited amount of it across the community each day. Like the other models, it will refill a little at a time each hour.</p>'
-        + '<p>Your other models still work, and Gemini through your own OpenRouter key isn’t affected!</p>'
+        + '<p>Gemini 3.6 Flash and 3.8 Flash still work, and so do your other models! Gemini through your own OpenRouter key isn’t affected either.</p>'
         + (alt ? '<button type="button" class="btn magenta wide" data-capuse="' + esc(alt) + '">Use ' + esc(M(alt).name) + ' instead</button>' : '')
         + '<button type="button" class="btn ghost wide" id="closeCap" style="margin-top:8px">' + (alt || !live ? 'OK' : 'Keep using ' + esc(M(live).name)) + '</button>';
 }
@@ -2067,6 +2072,10 @@ document.addEventListener('click', async e => {
         await nn.replaceModel(t.dataset.dropremove, null);
         toast(`Removed ${name}`);
     }
+    if (t.dataset.reloadhm) {
+        t.disabled = true;
+        if (!await nn.loadHM()) toast('Still nothing from HelixMind. Check your key in Settings.');
+    }
     if (t.dataset.fixprofiles) {
         const ok = await nn.fixMissingProfiles();
         toast(ok ? 'Connection profile created for mixing' : 'Save an API key for that provider first');
@@ -2159,7 +2168,7 @@ document.addEventListener('click', async e => {
         try {
             const n = await nn.fetchCustomModels(url, key);
             toast('Found ' + n + (n === 1 ? ' model' : ' models'));
-        } catch (err) { ui.ext.fetched = 'Couldn’t reach that server: ' + (err.message || 'network error'); }
+        } catch (err) { ui.ext.fetched = err.unsupported ? err.message : 'Couldn’t reach that server: ' + (err.message || 'network error'); }
         ui.ext.fetching = false; renderExt();
     }
     if (t.dataset.openhelp) { nn.openErrorHelp?.(t.dataset.openhelp); return; }
@@ -2299,9 +2308,11 @@ document.addEventListener('change', e => {
 // ---------- wiring ----------
 let lastMotion = snap.look.motion;
 nn.subscribe(next => {
+    const listChanged = next.hmLoaded !== snap.hmLoaded || next.hmLoading !== snap.hmLoading;
     liveSnap = next;
     snap = displaySnapshot();
     renderAll();
+    if (listChanged && coreDraft && !$('#coreVeil').hidden) renderCore();
     if (snap.look.motion !== lastMotion) { lastMotion = snap.look.motion; window.bgGo?.(); }
 });
 window.addEventListener('resize', () => { renderTopo(); tour.reposition(); });

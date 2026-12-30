@@ -19,10 +19,12 @@ export const OUTFIT_STICK_VAR = 'OutfitStick';
 /** Outfits every player can wear. Anything else is an "extra" (bonus) outfit, a Paw Patrol Plus perk (Plus or
  *  Platinum: PP1 or PPP1; it was Platinum-only until 2026-11-18, Lucky's call), the same rule as
  *  getCharacterCostumeFromText ([O1]-[O9] footer codes). The Default entry is the bare character folder.
- *  Muse's SFW is her stand-in regular outfit. */
+ *  Muse's SFW is her stand-in regular outfit. Chaska's Underwear is free (Lucky, 2026-12-30): she has no Lingerie set, so
+ *  without it she would go straight from dressed to naked. Her swimsuits are extras. */
 const BASE_OUTFITS = new Set([
     '', 'regular outfit', 'lingerie', 'naked', 'lounge', 'sfw',
-    'demihuman regular outfit', 'demihuman naked', 'anthro regular outfit', 'anthro naked',
+    'demihuman regular outfit', 'demihuman underwear', 'demihuman naked',
+    'anthro regular outfit', 'anthro underwear', 'anthro naked',
 ]);
 
 /** Sprite sets whose extra outfits are free for everyone (getCharacterCostumeFromText's "always load extra
@@ -81,6 +83,28 @@ export function isCommunityOutfit(outfit) {
 export function isExtraOutfit(outfit, set = '') {
     if (FREE_EXTRA_SETS.has(String(set ?? ''))) return false;
     return !BASE_OUTFITS.has(outfitKey(outfit));
+}
+
+/** Chaska's footer codes: D/A = Demihuman or Anthro form, then the outfit. */
+const FORM_OUTFITS = { RG: 'Regular Outfit', SW: 'Swimsuit', UN: 'Underwear', NK: 'Naked' };
+
+/**
+ * The folder for one of Chaska's form codes ([DSW] = "Demihuman Swimsuit"), or '' when it isn't one. Whatever the player
+ * can't see (a swimsuit without Plus, NSFW sets while NSFW images are hidden) becomes the regular outfit of the SAME form.
+ * @param {string} code @param {{nsfw: boolean, plus: boolean}} allowed
+ */
+export function formOutfitFor(code, { nsfw, plus }) {
+    const match = /^([DA])(RG|SW|UN|NK)$/.exec(String(code ?? ''));
+    if (!match) return '';
+    const form = match[1] === 'D' ? 'Demihuman' : 'Anthro';
+    const outfit = `${form} ${FORM_OUTFITS[match[2]]}`;
+    if ((isExtraOutfit(outfit) && !plus) || (isNsfwOutfit(outfit) && !nsfw)) return `${form} Regular Outfit`;
+    return outfit;
+}
+
+/** Whether a footer code can ask for a bonus outfit ([O1]-[O9], Chaska's [DSW]/[ASW]). */
+export function isExtraOutfitCode(code) {
+    return /^(?:O\d|[DA]SW)/.test(String(code ?? ''));
 }
 
 /** Whether this outfit must stay out of sight while NSFW images are hidden. */
