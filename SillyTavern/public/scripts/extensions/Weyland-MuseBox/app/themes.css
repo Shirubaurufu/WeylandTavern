@@ -1,0 +1,610 @@
+/* ===== Locally Bundled Fonts (zero external runtime requests) ===== */
+@font-face {
+    font-family: 'Fredoka';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('./assets/fonts/Fredoka-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Fredoka';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./assets/fonts/Fredoka-600.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Fredoka';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/fonts/Fredoka-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('./assets/fonts/Nunito-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./assets/fonts/Nunito-600.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/fonts/Nunito-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('./assets/fonts/Nunito-800.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Bungee';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('./assets/fonts/Bungee-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('./assets/fonts/JetBrainsMono-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./assets/fonts/JetBrainsMono-600.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Pixelify Sans';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('./assets/fonts/PixelifySans-Regular.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Pixelify Sans';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/fonts/PixelifySans-Bold.ttf') format('truetype');
+}
+
+/* ============================================================================
+   SKIN 1: STITCHBOX (Default) — Cozy Felt Craftbook & Warm Mulberry Studio
+   ============================================================================ */
+body,
+body[data-skin='stitch'] {
+    --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+    --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --bg: #fdf4ea;
+    --bg-pattern: url('./art/ui/stitch-paper.avif');
+    --bg-pattern-size: 240px 240px;
+
+    --surface: #fffcf7;
+    --surface-2: #f8ebdf;
+    --surface-hover: #fff4e8;
+    --ink: #38182a;
+    --ink-soft: #754e61;
+    --ink-faint: #9e788a;
+
+    --chrome-bg: linear-gradient(180deg, #4b1b34 0%, #3a1428 100%);
+    --header-solid: #4b1b34;
+    --header-slope-edge: linear-gradient(90deg, rgba(245, 185, 91, 0.72) 0%, #f5b95b 55%, #ffdf9a 100%);
+    --chrome-fg: #fff5e9;
+    --chrome-border: rgba(255, 212, 182, 0.28);
+    --chrome-btn-bg: rgba(48, 16, 34, 0.62);
+    --chrome-btn-hover: rgba(75, 27, 52, 0.82);
+    --stage-scrim-top: rgba(54, 18, 37, 0.78);
+    --stage-scrim-bot: rgba(44, 14, 30, 0.68);
+    --table-glow: radial-gradient(120% 55% at 50% 0%, rgba(245, 185, 91, 0.16) 0%, transparent 65%);
+    --logo-aura: radial-gradient(ellipse at center, rgba(245, 185, 91, 0.42) 0%, rgba(217, 76, 111, 0.22) 48%, transparent 74%);
+    --logo-spark: #ffe199;
+    --logo-anim: museLogoFloat 4.8s ease-in-out infinite;
+
+    --accent: #d94c6f;
+    --accent-2: #f29d6d;
+    --accent-ink: #ffffff;
+    --accent-soft: #fde6ec;
+    --accent-soft-ink: #8f2445;
+
+    --gold: #f5b95b;
+    --gold-ink: #472109;
+    --ok: #2e8b67;
+    --ok-soft: #e2f5ec;
+    --warn: #c76922;
+    --warn-soft: #fff0df;
+    --danger: #c6384d;
+    --danger-soft: #fde7ea;
+
+    --border: #e5cbbe;
+    --border-strong: #c99d8e;
+    --stitch: rgba(188, 120, 128, 0.42);
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 11px;
+    --radius-pill: 999px;
+    --border-w: 1.5px;
+
+    --shadow-card: 0 3px 0 #e5c6b7, 0 8px 20px rgba(74, 24, 51, 0.08);
+    --shadow-btn: 0 3px 0 #a32c4c;
+    --shadow-btn-soft: 0 2px 0 #dfc0b2;
+    --stage-frame: 3px solid #6b2649;
+    --stage-shadow: 0 6px 18px rgba(58, 20, 40, 0.22);
+
+    --tab-active-bg: linear-gradient(180deg, #ffdf9a 0%, #f5b665 100%);
+    --tab-active-fg: #42182b;
+    --tab-active-shadow: 0 2px 0 #b8742a, inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+    --bubble-muse-bg: #fff9f2;
+    --bubble-muse-border: #e6c6b8;
+    --bubble-user-bg: #4b1b34;
+    --bubble-user-fg: #fff7ef;
+    --diff-old-bg: #fcebeb;
+    --diff-old-fg: #7e2536;
+    --diff-new-bg: #e7f6ee;
+    --diff-new-fg: #1d5b42;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --press-y: 2px;
+}
+
+/* Signature StitchBox felt inner-stitch detail + antique brass button pin */
+body[data-skin='stitch'] .card.stitched,
+body[data-skin='stitch'] .hero-card {
+    position: relative;
+    overflow: visible;
+}
+body[data-skin='stitch'] .hero-card::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+    background: url('./art/ui/stitch-pin.avif') center / contain no-repeat;
+    filter: drop-shadow(0 2px 4px rgba(56, 20, 38, 0.34));
+    transform: rotate(8deg);
+    pointer-events: none;
+    z-index: 6;
+}
+body[data-skin='stitch'] .hero-card::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1.5px dashed var(--stitch);
+    border-radius: calc(var(--radius-lg) - 4px);
+    pointer-events: none;
+}
+body[data-skin='stitch'] .hero-portrait-wrap .avatar-tile.lg {
+    width: 60px;
+    height: 60px;
+}
+body[data-skin='stitch'] .hero-portrait-wrap.compact .avatar-tile.lg {
+    width: 49px;
+    height: 49px;
+}
+body[data-skin='stitch'] .topbar::before {
+    height: 69px;
+    background: url('./art/ui/stitch-header-bar.avif') top center / 100% 100% no-repeat;
+    clip-path: none;
+    filter: none;
+}
+body[data-skin='stitch'] #app[data-stage='full'] .topbar::before {
+    height: 78px;
+    /* Stretched to 150% and pinned left, so only the wedge's thin two thirds show: a gentler slant that cuts off less
+       of Muse's head (Lucky, 2026-12-15). The gold seam in ::after follows the same slope. */
+    background: url('./art/ui/stitch-header-wedge.avif') left top / 150% 100% no-repeat;
+    clip-path: none;
+    filter: none;
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.78) 38%, rgba(0, 0, 0, 0.24) 100%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.78) 38%, rgba(0, 0, 0, 0.24) 100%);
+}
+body[data-skin='stitch'] .topbar::after {
+    display: none;
+}
+body[data-skin='stitch'] #app[data-stage='full'] .topbar::after {
+    display: block;
+    height: 78px;
+    background: linear-gradient(90deg, rgba(246, 206, 134, 0.85) 0%, rgba(255, 224, 152, 0.92) 60%, rgba(245, 185, 91, 0.85) 100%);
+    /* 32% + (88.5% - 32%) / 1.5 = 69.7%: the wedge art's own seam, shown at 150% width. */
+    clip-path: polygon(0 calc(32% - 2px), 100% calc(69.7% - 2px), 100% 69.7%, 0 32%);
+}
+body[data-skin='stitch'] .stage-trim {
+    height: 44px;
+    width: 100%;
+    margin: -30px 0 -10px;
+    transform: none;
+    background: url('./art/ui/stitch-trim-slant.avif') center / 100% 100% no-repeat;
+    border: 0;
+    box-shadow: none;
+}
+body[data-skin='stitch'] .btn-primary {
+    background: linear-gradient(180deg, #eb6486 0%, #d44267 100%);
+    box-shadow: var(--shadow-btn), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+body[data-skin='stitch'] .btn-gold {
+    background: linear-gradient(180deg, #ffd782 0%, #f0ad4e 100%);
+    box-shadow: 0 3px 0 #b8742a, inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+body[data-skin='stitch'] .ruled-paper {
+    background-color: #fffaf0;
+    background-image: repeating-linear-gradient(
+        transparent 0 22px,
+        rgba(176, 114, 128, 0.16) 22px 23px,
+        transparent 23px 24px
+    );
+    background-attachment: local;
+    line-height: 24px;
+    padding-top: 7px;
+    box-shadow: inset 0 2px 6px rgba(92, 34, 60, 0.07);
+}
+body[data-skin='stitch'] .stage-banner:not(.bleed) {
+    box-shadow: 0 0 0 2px #fff7ee, 0 0 0 4.5px #6b2649, 0 8px 20px rgba(58, 20, 40, 0.22);
+}
+body[data-skin='stitch'] .outfit-pill.active {
+    background: linear-gradient(180deg, #eb6486 0%, #d44267 100%);
+    box-shadow: var(--shadow-btn), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+/* Sloped header owns its own diagonal edge — suppress legacy flat bottom border */
+body[data-skin='stitch'] .topbar::after,
+body[data-skin='pop'] .topbar,
+body[data-skin='pixel'] .topbar {
+    border-bottom: 0;
+}
+body[data-skin='stitch'] .tabbar::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 3px;
+    border-top: 1.5px dashed rgba(255, 217, 178, 0.35);
+    pointer-events: none;
+}
+
+/* ============================================================================
+   SKIN 2: POPBOX — Bold Persona / Pop-Art Sticker Zine
+   ============================================================================ */
+body[data-skin='pop'] {
+    --font-display: 'Bungee', 'Nunito', system-ui, sans-serif;
+    --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --bg: #fffdf0;
+    --bg-pattern: url('./art/ui/pop-paper.avif');
+    --bg-pattern-size: 220px 220px;
+
+    --surface: #ffffff;
+    --surface-2: #fff6b8;
+    --surface-hover: #fff0a0;
+    --ink: #160d1f;
+    --ink-soft: #4e3b5c;
+    --ink-faint: #786487;
+
+    --chrome-bg: linear-gradient(180deg, #160d1f 0%, #241236 100%);
+    --header-solid: #160d1f;
+    --header-slope-edge: linear-gradient(90deg, #ff1f74 0%, #ffe426 60%, #ffe426 100%);
+    --chrome-nav-bg: linear-gradient(180deg, #241236 0%, #160d1f 100%);
+    --chrome-fg: #ffe426;
+    --chrome-border: #ffe426;
+    --chrome-btn-bg: rgba(22, 13, 31, 0.72);
+    --chrome-btn-hover: rgba(45, 20, 68, 0.9);
+    --stage-scrim-top: rgba(22, 13, 31, 0.86);
+    --stage-scrim-bot: rgba(22, 13, 31, 0.72);
+    --table-glow: radial-gradient(110% 45% at 50% 0%, rgba(255, 228, 38, 0.22) 0%, transparent 62%);
+    --logo-aura: radial-gradient(ellipse at center, rgba(255, 228, 38, 0.46) 0%, rgba(255, 31, 116, 0.28) 50%, transparent 75%);
+    --logo-spark: #ffe426;
+    --logo-anim: popLogoWobble 4.0s ease-in-out infinite;
+
+    --accent: #ff1f74;
+    --accent-2: #ff7a45;
+    --accent-ink: #ffffff;
+    --accent-soft: #ffe0ed;
+    --accent-soft-ink: #a80849;
+
+    --gold: #ffe426;
+    --gold-ink: #160d1f;
+    --ok: #0e9f6e;
+    --ok-soft: #d7fbe8;
+    --warn: #e05a00;
+    --warn-soft: #ffe8cc;
+    --danger: #e11d48;
+    --danger-soft: #ffe0e6;
+
+    --border: #160d1f;
+    --border-strong: #160d1f;
+    --stitch: transparent;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 8px;
+    --radius-pill: 999px;
+    --border-w: 2.5px;
+
+    --shadow-card: 4px 4px 0 #160d1f;
+    --shadow-btn: 3px 3px 0 #160d1f;
+    --shadow-btn-soft: 2.5px 2.5px 0 #160d1f;
+    --stage-frame: 3px solid #160d1f;
+    --stage-shadow: 5px 5px 0 #ff1f74;
+
+    --tab-active-bg: #ffe426;
+    --tab-active-fg: #160d1f;
+    --tab-active-shadow: 3px 3px 0 #ff1f74;
+
+    --bubble-muse-bg: #ffffff;
+    --bubble-muse-border: #160d1f;
+    --bubble-user-bg: #160d1f;
+    --bubble-user-fg: #ffe426;
+    --diff-old-bg: #ffe2e9;
+    --diff-old-fg: #8c0c34;
+    --diff-new-bg: #dcfae8;
+    --diff-new-fg: #0b5d3e;
+
+    --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --press-y: 2px;
+}
+
+/* Sloped diagonal edge handles PopBox topbar trim */
+body[data-skin='pop'] .stage-trim {
+    height: 18px;
+    background: url('./art/ui/pop-trim.avif') center / auto 100% repeat-x;
+    border: 0;
+    box-shadow: 0 3px 0 #160d1f;
+}
+body[data-skin='pop'] .ruled-paper {
+    background: #fffef6;
+    border-width: 2.5px;
+    box-shadow: 3px 3px 0 #ffe426;
+}
+body[data-skin='pop'] .tabbar {
+    background: var(--chrome-nav-bg);
+    border-top: 3px solid #ffe426;
+}
+body[data-skin='pop'] .hero-card {
+    position: relative;
+    overflow: visible;
+}
+body[data-skin='pop'] .hero-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle, rgba(255, 228, 38, 0.45) 1.8px, transparent 2px);
+    background-size: 7px 7px;
+    mask-image: linear-gradient(225deg, #000 0%, transparent 42%);
+    -webkit-mask-image: linear-gradient(225deg, #000 0%, transparent 42%);
+    pointer-events: none;
+}
+body[data-skin='pop'] .hero-card::after {
+    content: '';
+    position: absolute;
+    top: -11px;
+    right: 12px;
+    width: 64px;
+    height: 22px;
+    background: url('./art/ui/pop-tape.avif') center / contain no-repeat;
+    transform: rotate(6deg);
+    filter: drop-shadow(0 2px 2px rgba(22, 13, 31, 0.25));
+    pointer-events: none;
+    z-index: 6;
+}
+body[data-skin='pop'] .hero-portrait-wrap .avatar-tile.lg {
+    width: 67px;
+    height: 67px;
+}
+body[data-skin='pop'] .hero-portrait-wrap.compact .avatar-tile.lg {
+    width: 55px;
+    height: 55px;
+}
+body[data-skin='pop'] .section-title {
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 11px;
+}
+body[data-skin='pop'] .tab-btn.active {
+    transform: rotate(-1.5deg) translateY(-2px);
+}
+body[data-skin='pop'] .badge-active {
+    background: #ffe426;
+    color: #160d1f;
+    border: 2px solid #160d1f;
+    transform: rotate(-2deg);
+}
+body[data-skin='pop'] .btn:active:not(:disabled),
+body[data-skin='pop'] .outfit-pill:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #160d1f;
+}
+
+/* ============================================================================
+   SKIN 3: PIXELBOX — 16-Bit Midnight Cartridge / Arcade Deluxe
+   ============================================================================ */
+body[data-skin='pixel'] {
+    --font-display: 'Pixelify Sans', 'JetBrains Mono', monospace;
+    --font-body: 'Nunito', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --bg: #140a2c;
+    --bg-pattern: url('./art/ui/pixel-bg.avif');
+    --bg-pattern-size: 220px 220px;
+
+    --surface: #211345;
+    --surface-2: #2d1b5c;
+    --surface-hover: #37236e;
+    --ink: #f8f4ff;
+    --ink-soft: #c7b8eb;
+    --ink-faint: #927ec2;
+
+    --chrome-bg: linear-gradient(180deg, #1b0e3b 0%, #110726 100%);
+    --header-solid: #1b0e3b;
+    --header-slope-edge: linear-gradient(90deg, #ff2a9d 0%, #ffd54a 52%, #3ee6ff 100%);
+    --chrome-fg: #ffd54a;
+    --chrome-border: #5a3ca6;
+    --chrome-btn-bg: rgba(27, 14, 59, 0.78);
+    --chrome-btn-hover: rgba(59, 36, 117, 0.92);
+    --stage-scrim-top: rgba(20, 10, 44, 0.86);
+    --stage-scrim-bot: rgba(20, 10, 44, 0.78);
+    --table-glow: radial-gradient(110% 48% at 50% 0%, rgba(255, 42, 157, 0.18) 0%, transparent 65%);
+    --logo-aura: radial-gradient(ellipse at center, rgba(62, 230, 255, 0.36) 0%, rgba(255, 42, 157, 0.28) 50%, transparent 75%);
+    --logo-spark: #3ee6ff;
+    --logo-anim: pixelLogoBob 3.2s steps(4) infinite;
+
+    --accent: #ff2a9d;
+    --accent-2: #3ee6ff;
+    --accent-ink: #ffffff;
+    --accent-soft: #3a1959;
+    --accent-soft-ink: #ff8cd0;
+
+    --gold: #ffd54a;
+    --gold-ink: #170a2e;
+    --ok: #42e89d;
+    --ok-soft: #143d39;
+    --warn: #ffb84d;
+    --warn-soft: #422a1b;
+    --danger: #ff577f;
+    --danger-soft: #471630;
+
+    --border: #55399c;
+    --border-strong: #8766d6;
+    --stitch: transparent;
+    --radius-lg: 4px;
+    --radius-md: 3px;
+    --radius-sm: 2px;
+    --radius-pill: 3px;
+    --border-w: 2px;
+
+    --shadow-card: 0 4px 0 #090317, inset 0 2px 0 rgba(255, 255, 255, 0.09);
+    --shadow-btn: 0 3px 0 #8a0c52, inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    --shadow-btn-soft: 0 3px 0 #0c051f, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --stage-frame: 3px solid #ffd54a;
+    --stage-shadow: 0 4px 0 #090317, 0 0 0 2px #ff2a9d;
+
+    --tab-active-bg: #ffd54a;
+    --tab-active-fg: #140a2c;
+    --tab-active-shadow: 0 3px 0 #b37300, inset 0 2px 0 rgba(255, 255, 255, 0.55);
+
+    --bubble-muse-bg: #291854;
+    --bubble-muse-border: #6846bd;
+    --bubble-user-bg: #ff2a9d;
+    --bubble-user-fg: #ffffff;
+    --diff-old-bg: #451835;
+    --diff-old-fg: #ffa3bd;
+    --diff-new-bg: #153e3a;
+    --diff-new-fg: #7df5c3;
+
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --press-y: 2px;
+}
+
+/* Sloped diagonal edge handles PixelBox topbar trim */
+body[data-skin='pixel'] .tabbar {
+    border-top: 2px solid #5a3ca6;
+}
+body[data-skin='pixel'] .logo-img,
+body[data-skin='pixel'] .tab-art,
+body[data-skin='pixel'] .hero-portrait-frame {
+    image-rendering: pixelated;
+}
+body[data-skin='pixel'] input,
+body[data-skin='pixel'] textarea,
+body[data-skin='pixel'] select {
+    background: #160b33;
+    color: #f8f4ff;
+    border-color: #5a3ca6;
+}
+body[data-skin='pixel'] input:focus,
+body[data-skin='pixel'] textarea:not(.composer-input):focus,
+body[data-skin='pixel'] select:focus {
+    border-color: #3ee6ff;
+    box-shadow: 0 0 0 2px rgba(62, 230, 255, 0.25);
+}
+body[data-skin='pixel'] {
+    font-variant-ligatures: none;
+}
+body[data-skin='pixel'] .outfit-pill,
+body[data-skin='pixel'] .chip,
+body[data-skin='pixel'] .subtab,
+body[data-skin='pixel'] .btn-sm,
+body[data-skin='pixel'] .toast {
+    font-family: var(--font-body);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+}
+body[data-skin='pixel'] .stage-trim {
+    height: 18px;
+    background: url('./art/ui/pixel-trim.avif') center / auto 100% repeat-x;
+    image-rendering: pixelated;
+    border: 0;
+    box-shadow: 0 3px 0 #090317;
+}
+body[data-skin='pixel'] .ruled-paper {
+    background: #140a2c;
+    box-shadow: inset 0 0 0 2px #140a2c, inset 0 0 0 3.5px rgba(62, 230, 255, 0.28);
+}
+body[data-skin='pixel'] .stage-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(62, 230, 255, 0.045) 0px,
+        rgba(62, 230, 255, 0.045) 1px,
+        transparent 1px,
+        transparent 3px
+    );
+    z-index: 2;
+    pointer-events: none;
+}
+/* Authentic 16-bit SNES/GBA 9-slice RPG window frames on Hero Card & Muse Dialogue */
+body[data-skin='pixel'] .hero-card {
+    position: relative;
+    background: transparent;
+    border: 14px solid transparent;
+    border-radius: 0;
+    border-image-source: url('./art/ui/pixel-window.avif');
+    border-image-slice: 32 fill;
+    border-image-width: 14px;
+    border-image-repeat: stretch;
+    padding: 4px;
+    box-shadow: 0 5px 0 #090317;
+    image-rendering: pixelated;
+}
+body[data-skin='pixel'] .hero-portrait-wrap .avatar-tile.lg {
+    width: 71px;
+    height: 71px;
+    border-radius: 6px;
+}
+body[data-skin='pixel'] .hero-portrait-wrap.compact .avatar-tile.lg {
+    width: 58px;
+    height: 58px;
+    border-radius: 5px;
+}
+body[data-skin='pixel'] .msg-row.muse .msg-bubble {
+    background: transparent;
+    border: 11px solid transparent;
+    border-radius: 0;
+    border-image-source: url('./art/ui/pixel-window.avif');
+    border-image-slice: 32 fill;
+    border-image-width: 11px;
+    border-image-repeat: stretch;
+    padding: 4px 6px;
+}
+body[data-skin='pixel'] .badge-active {
+    background: #3ee6ff;
+    color: #140a2c;
+}
