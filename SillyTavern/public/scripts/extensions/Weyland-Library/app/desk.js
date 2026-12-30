@@ -16,6 +16,7 @@
 // black blocks, and nothing real was ever written behind it.
 const R = n => '⟦' + 'x'.repeat(n) + '⟧';
 
+import { KYONESE_TEXT } from './desk-kyonese.js';
 
 export const DESK_TEXT = {
     'makohire-anatomy': `[MAKOHIRE ANATOMY]
@@ -346,4 +347,6 @@ IN WEYLAND: Baphomet is a powerful demon lord, a demon and not a demonid, who ha
 THE VESSEL: As the prophecy foretold, he was sealed into a vessel from a young age: Baphrodel Puddyfoot, a nekomimi, but something failed, and instead of taking her over he ended up trapped inside her, cut off from the rest of the demons and forced to live alone inside the head of a bumbling catgirl where nobody knows he's there.
 
 THE FALLS: He spends his days pouring every ounce of his power into making her fall, and it works: Bap is known for being exceptionally clumsy. If he ever managed to knock her unconscious, he might be able to take control of her. Unfortunately for him, Bap is as paradoxically lucky as she is clumsy, and she almost never gets hurt.`,
+    // The Kyonese shelf (2026-12-29) has its own file: five long books would bury the rest of this one.
+    ...KYONESE_TEXT,
 };

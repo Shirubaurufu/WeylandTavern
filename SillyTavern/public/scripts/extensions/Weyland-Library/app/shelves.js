@@ -79,6 +79,8 @@ export const WINGS = [
             { id: 'uncommon', title: 'Uncommon' },
             { id: 'rare', title: 'Rare' },
             { id: 'very-rare', title: 'Very Rare' },
+            // One people made of several species, so they get a shelf together instead of being split up (Lucky, 2026-12-28).
+            { id: 'kyonese', title: 'The Kyonese' },
             { id: 'traits', title: 'Traits' },
             { id: 'adult', title: 'Behind the desk', mature: true },
         ],
@@ -429,6 +431,24 @@ export const BOOKS = [
             ['assets/plates/zhen-barista.avif', '', { before: /^Many outsiders call them/ }],
         ],
         cut: [/ \(NEVER USE VERBATIM\)/], drop: [/^Not every draconid with Asian heritage/i] },
+    // ---- The Kyonese (Lucky, 2026-12-28: "a shelf for their culture and peoples"). Reading texts in desk-kyonese.js, which are
+    // longer than the lorebook entries on purpose. The history has no entry of its own. It is NOT in the Histories wing:
+    // a book added there changes what the Locked Case asks for (FORBIDDEN_KEY).
+    { id: 'kyonese', comment: 'Kyonese Culture', uid: 314, own: true, wing: 'peoples', group: 'kyonese', also: [{ wing: 'cultures', group: 'traditions' }], title: 'The Kyonese', aliases: ['Kyonese'],
+        bind: { cloth: '#23405c', foil: '#f0d9a2', style: 'ornate' },
+        plate: 'assets/plates/kyonese-cover.avif', frame: '50% 50%' },
+    { id: 'kyonagi', comment: 'Kyonagi', uid: 313, own: true, wing: 'peoples', group: 'kyonese', also: [{ wing: 'places', group: 'beyond' }], title: 'Kyonagi', aliases: ['Kyonagi', 'Lake Kyonagi'],
+        bind: { cloth: '#1f5a5e', foil: '#f4dfae', style: 'field' },
+        plate: 'assets/plates/kyonagi-cover.avif', frame: '50% 50%' },
+    { id: 'thalassids', comment: 'Thalassid Lore', uid: 311, own: true, wing: 'peoples', group: 'kyonese', title: 'Thalassids', aliases: ['Thalassid', 'Thalassids', 'Mizuchi'],
+        bind: { cloth: '#1c4a78', foil: '#f3e3b0', style: 'bands' },
+        plate: 'assets/plates/thalassids-cover.avif', frame: '50% 50%' },
+    { id: 'sylvettes', comment: 'Sylvette Lore', uid: 312, own: true, wing: 'peoples', group: 'kyonese', title: 'Sylvettes', aliases: ['Sylvette', 'Sylvettes', 'Mizuhiki'],
+        bind: { cloth: '#8a4660', foil: '#fbe4ec', style: 'ornate' },
+        plate: 'assets/plates/sylvettes-cover.avif', frame: '50% 50%' },
+    { id: 'kyonagi-history', comment: null, uid: null, own: true, standalone: true, keys: ['Kyonagi', 'Kyonese', 'Aculan', 'Pruinid'], wing: 'peoples', group: 'kyonese', title: 'A History of Kyonagi', aliases: ['History of Kyonagi'],
+        bind: { cloth: '#4a3a2c', foil: '#e6cf9a', style: 'ribs' },
+        plate: 'assets/plates/kyonagi-history-cover.avif', frame: '50% 50%' },
     { id: 'windigo', comment: 'Windigo Lore', uid: 7, wing: 'peoples', group: 'very-rare', title: 'Windigo', subtitle: 'Also called Wendigo, or Leshen', aliases: ['Windigo', 'Wendigo', 'Leshen'],
         bind: { cloth: '#323d35', foil: '#d4dbd0', style: 'ribs' },
         cut: [/\s*Their lips, nipples \(on feminine forms\), and genitalia are a contrasting dark color[^.]*\./],
