@@ -15,6 +15,14 @@ test('the key check is skipped only when Platinum is already on, never because P
     assert.doesNotMatch(line, /^const PP_VERIFY_COMMAND = '\/if left=\{\{getglobalvar::PP1\}\}/);
 });
 
+// 2026-12-30: Mien and the Downloader check keys through the same function, and Mien does it with a chat open.
+test('the typed key never stays behind in the chat, and everything on screen hears about a new tier', () => {
+    const body = source.slice(source.indexOf('export async function verifyPawPatrolKey('), source.indexOf("name: 'wtverifykey'"));
+    assert.match(body, /executeSlashCommandsWithOptions\(PP_VERIFY_COMMAND\);\s*\} finally \{[^}]*flushvar answer/);
+    assert.match(body, /new CustomEvent\('weyland:paw-patrol'/);
+    assert.match(body, /before\.plus && isMonthly\('A7b~3C9\$Dq'\)/, 'a key that is on already is not called wrong');
+});
+
 test('both monthly keys are still compared, and the Platinum one sets both tiers', () => {
     // A7b~3C9$Dq is the Plus key (its closure, last on the line, sets PP1 only); 9$DqA7b~3C is the Platinum key (the
     // closure nested in A7b's else sets PP1 and PPP1). Checked on :8000 with test values on 2026-11-18.

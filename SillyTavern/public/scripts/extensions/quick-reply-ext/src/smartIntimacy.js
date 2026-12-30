@@ -50,7 +50,7 @@ const RUBY_ENTRY_MARKER = '[RUBY MODE (RUBY) ACTIVATED]';
 const REGISTRAR_SEXUALITY_OPEN = 'Sexuality: [';
 const REGISTRAR_INFO_HEADING_RE = /^[ \t]*\[(?!END\b)([^\]\r\n]+?)\s+INFO\][ \t]*$/gm;
 // Word-boundary match (+ natural plurals/inflections) so everyday words (document, cucumber, scum, cocktail, peacock, cockpit, kinked) never false-trigger.
-const INTIMACY_KEYWORD_RE = /\b(?:sexuality|puss(?:y|ies)|cunts?|penis(?:es)?|cocks?|cum(?:s|ming)?|fetish(?:es)?|dildos?|vibrators?|kinks?|kinky)\b/i;
+const INTIMACY_KEYWORD_RE = /\b(?:sexuality|sexually|sexual\s+preferences?|puss(?:y|ies)|cunts?|penis(?:es)?|cocks?|cum(?:s|ming)?|fetish(?:es)?|dildos?|vibrators?|kinks?|kinky)\b/i;
 
 /** Enabled by default (unset / empty = on so existing players get it on update). Only "disabled" turns it off. */
 export function smartIntimacyEnabled(savedValue) {

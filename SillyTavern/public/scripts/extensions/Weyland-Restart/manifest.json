@@ -1,0 +1,11 @@
+{
+    "name": "Weyland-Restart",
+    "display_name": "Weyland Restart",
+    "description": "Restarts the whole Weyland Tavern server from inside the app (update check included), then reconnects and refreshes the page.",
+    "version": "1.0.0",
+    "author": "Weyland Tavern",
+    "loading_order": 1003,
+    "js": "index.js",
+    "css": "style.css",
+    "optional": false
+}

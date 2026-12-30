@@ -279,18 +279,25 @@ function musicButton(app, cls) {
         type: "button",
         textContent: "♪"
     });
+    const threeWay = typeof app.setMusicOpenOnly === "function";
     const on = () => app.s.games.noir.music !== false;
+    const openOnly = () => threeWay && on() && !!app.musicOpenOnly;
     const paint = () => {
         b.classList.toggle("off", !on());
+        b.classList.toggle("openonly", openOnly());
         b.setAttribute("aria-pressed", String(on()));
-        b.title = b.ariaLabel = on() ? "Music on (tap to turn off)" : "Music off (tap to turn on)";
+        b.title = b.ariaLabel = !on() ? "Music off (tap to turn on)" : openOnly() ? "Music only while open (tap to turn off)" : threeWay ? "Music on (tap to play only while open)" : "Music on (tap to turn off)";
     };
     b.onclick = e => {
         e.stopPropagation();
         app.audio.tap();
-        app.s.games.noir.music = !on();
+        if (threeWay && on() && !openOnly()) app.setMusicOpenOnly(true); else {
+            if (threeWay && !on()) app.setMusicOpenOnly(false);
+            app.s.games.noir.music = !on();
+        }
         app.store.changed("noir music");
         if (on() && app.musicFor) app.music?.play(app.musicFor); else if (!on()) app.music?.stop();
+        if (threeWay) app.toast(!on() ? "Music off" : openOnly() ? "Music only while open" : "Music on", 1600);
         paint();
     };
     paint();

@@ -94,19 +94,26 @@
 
     // ---------- sound: parlor theme, rain and synthesized effects ----------
     const snd = (() => {
-        let ctx, master, on = true, rain, music, musicGain, musicFade;
+        let ctx, master, on = true, openOnly = false, rain, music, musicGain, musicFade;
         const MUSIC_LEVEL = 0.75, MUSIC_FADE_SECONDS = 2.75;
         const readingClips = new Map();
         let readingSoundId = 0;
-        const canPlay = () => on && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
+        const canPlay = () => on && !away() && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
         const SCALE = [146.83, 220, 293.66, 311.13, 392, 440, 466.16, 587.33, 622.25, 783.99];
-        try { on = localStorage.getItem('eff.sound') !== '0'; } catch { /* storage blocked */ }
+        try { on = localStorage.getItem('eff.sound') !== '0'; openOnly = localStorage.getItem('eff.musicOpenOnly') === '1'; } catch { /* storage blocked */ }
+        // "Music only while open" (Lucky, 2026-12-30): phones keep playing a page's audio after you switch to another app. Hidden is
+        // the whole test, so another window beside this one doesn't count as leaving.
+        const away = () => openOnly && document.hidden;
+        document.addEventListener('visibilitychange', () => {
+            if (away()) { stopMusic(); stopReadingSounds(); ctx?.suspend(); }   // suspend: the fire bed is a loop too
+            else if (openOnly) { ctx?.resume(); startMusic(); }   // it goes on where it stopped, with the usual fade in
+        });
         function ac() {
             if (!ctx) {
                 ctx = new (window.AudioContext || window.webkitAudioContext)();
                 master = ctx.createGain(); master.gain.value = on ? 0.6 : 0; master.connect(ctx.destination);
             }
-            if (ctx.state === 'suspended') ctx.resume();
+            if (ctx.state === 'suspended' && !away()) ctx.resume();
             return ctx;
         }
         function env(v, dur, t0) { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); g.connect(master); return g; }
@@ -178,7 +185,7 @@
             return true;
         }
         function startMusic() {
-            if (!on) return;
+            if (!on || away()) return;
             // Started at open (below, at boot) the audio context can come up suspended until the first touch;
             // the music element then "plays" into a silent context. The first click wakes the context.
             if (music?.paused === false) { if (ctx?.state === 'suspended') ctx.resume(); return; }
@@ -276,7 +283,11 @@
         return {
             // No sound before the first tap: browsers refuse it and log a warning (her hello on a return visit is silent).
             fx(name) { if (!canPlay()) return; try { ac(); loadRecorded(); if (!playRecorded(name)) FX[name]?.(); } catch { /* audio is decoration */ } },
-            ambience, startMusic, stopMusic, startReadingSounds, stopReadingSounds, get on() { return on; },
+            ambience, startMusic, stopMusic, startReadingSounds, stopReadingSounds, get on() { return on; }, get openOnly() { return openOnly; },
+            setOpenOnly(v) {
+                openOnly = v;
+                try { if (v) localStorage.setItem('eff.musicOpenOnly', '1'); else localStorage.removeItem('eff.musicOpenOnly'); } catch { /* then it lasts for this visit */ }
+            },
             setOn(v) {
                 on = v;
                 try { localStorage.setItem('eff.sound', v ? '1' : '0'); } catch { /* storage blocked */ }
@@ -1012,6 +1023,7 @@
         $('swMemory').setAttribute('aria-pressed', String(prefs.memory !== false));
         $('swMoreChat').setAttribute('aria-pressed', String(prefs.moreChat !== false));
         $('swHideWarn').setAttribute('aria-pressed', String(!!prefs.hideWarnings));
+        $('swOpenOnly').setAttribute('aria-pressed', String(snd.openOnly));
         $('blockChips').replaceChildren(...api.blockOptions().map(o => {
             const b = el('button', { class: 'chip', 'aria-pressed': String(on.has(o.id)), text: o.label });
             b.addEventListener('click', () => {
@@ -1058,6 +1070,7 @@
         } catch { /* The defaults already apply to this visit. */ }
         syncWritingSwitches();
         setSound(true);
+        snd.setOpenOnly(false);
         $('blockInput').value = '';
         renderSettings();
     }
@@ -1083,6 +1096,7 @@
         $('swMemory').addEventListener('click', flipPref('memory'));
         $('swMoreChat').addEventListener('click', flipPref('moreChat'));
         // Off unless switched on, so not flipPref (that one treats a missing value as on).
+        $('swOpenOnly').addEventListener('click', () => { touch(); snd.setOpenOnly(!snd.openOnly); snd.fx('tap'); renderSettings(); });
         $('swHideWarn').addEventListener('click', () => { touch(); snd.fx('tap'); api.setPrefs({ hideWarnings: !api.getPrefs().hideWarnings }); renderSettings(); });
         $('blockInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBlock(); } });
     }

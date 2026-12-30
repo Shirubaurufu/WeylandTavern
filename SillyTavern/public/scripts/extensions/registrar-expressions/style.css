@@ -69,6 +69,28 @@ body.registrar-hide-side-character::after {
     margin-top: auto;
 }
 
+/* Desktop: portraits are as wide as the gap beside the chat, so the newer, wider art (896x1152: Marnie, Chaska, Loona...) came
+   out a fifth shorter than the usual 768x1280 next to it (player report, 2026-12-30; Lucky picked this size from three).
+   Art wider than 3:5 may now be up to 15% wider than its gap, spilling evenly past both sides, but never taller than 3:5 art
+   gets there. 3:5 art itself is unchanged. The Discord, Chitter and Fourteen Online looks set
+   their own sizes and are not affected. */
+@supports (container-type:inline-size){
+    @media (min-width:1001px){
+        .registrar-expression-holder{
+            container-type: inline-size; /* so cqw below is the gap's own width, whatever a look made it */
+            overflow-x: visible;
+            overflow-y: clip; /* one JRPG look stands the portrait above its text box and needs the cut */
+        }
+        .registrar-expression-img{
+            flex: none;
+            width: 115%;
+            max-width: none;
+            max-height: min(100dvh, 166.67cqw);
+            object-position: 50% 100%;
+        }
+    }
+}
+
 /* Mobile Portrait Layout */
 
 @media (max-width:1000px){

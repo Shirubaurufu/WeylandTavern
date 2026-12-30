@@ -429,7 +429,9 @@
                 "wendigo",
                 "leshen",
                 "demigod",
-                "demigods"
+                "demigods",
+                "windigos",
+                "wendigos"
             ],
             "keysecondary": [],
             "comment": "Windigo Lore",
@@ -7682,7 +7684,14 @@
         "101": {
             "key": [
                 "okamimimi",
-                "okami"
+                "okami",
+                "wolfgirl",
+                "wolfgirls",
+                "wolf girl",
+                "wolfboy",
+                "wolfboys",
+                "wolf boy",
+                "wolf demihuman"
             ],
             "keysecondary": [],
             "comment": "Okamimimi Lore",
@@ -7834,7 +7843,9 @@
         },
         "103": {
             "key": [
-                "vampire"
+                "vampire",
+                "vampires",
+                "vampirism"
             ],
             "keysecondary": [],
             "comment": "Vampire Lore",
@@ -7982,7 +7993,16 @@
         },
         "105": {
             "key": [
-                "nekomimi"
+                "nekomimi",
+                "neko",
+                "nekos",
+                "catgirl",
+                "catgirls",
+                "cat girl",
+                "catboy",
+                "catboys",
+                "cat boy",
+                "cat demihuman"
             ],
             "keysecondary": [],
             "comment": "Nekomimi Lore",
@@ -8130,7 +8150,14 @@
         },
         "107": {
             "key": [
-                "makohire"
+                "makohire",
+                "sharkgirl",
+                "sharkgirls",
+                "shark girl",
+                "sharkboy",
+                "sharkboys",
+                "shark boy",
+                "shark demihuman"
             ],
             "keysecondary": [],
             "comment": "Makohire Lore",
@@ -8278,7 +8305,14 @@
         },
         "109": {
             "key": [
-                "shachihire"
+                "shachihire",
+                "orcagirl",
+                "orcagirls",
+                "orca girl",
+                "orcaboy",
+                "orcaboys",
+                "orca boy",
+                "orca demihuman"
             ],
             "keysecondary": [],
             "comment": "Shachihire Lore",
@@ -8426,7 +8460,14 @@
         },
         "111": {
             "key": [
-                "kitsune"
+                "kitsune",
+                "foxgirl",
+                "foxgirls",
+                "fox girl",
+                "foxboy",
+                "foxboys",
+                "fox boy",
+                "fox demihuman"
             ],
             "keysecondary": [],
             "comment": "Kitsune Lore",
@@ -8574,7 +8615,15 @@
         },
         "113": {
             "key": [
-                "Washimi"
+                "Washimi",
+                "washimimi",
+                "raccoongirl",
+                "raccoongirls",
+                "raccoon girl",
+                "raccoonboy",
+                "raccoonboys",
+                "raccoon boy",
+                "raccoon demihuman"
             ],
             "keysecondary": [],
             "comment": "Washimi Lore",
@@ -8731,7 +8780,17 @@
         },
         "115": {
             "key": [
-                "draconid"
+                "draconid",
+                "draconids",
+                "dragonfolk",
+                "drakekin",
+                "dragongirl",
+                "dragongirls",
+                "dragon girl",
+                "dragonboy",
+                "dragonboys",
+                "dragon boy",
+                "dragon demihuman"
             ],
             "keysecondary": [],
             "comment": "Draconid Lore",
@@ -8886,7 +8945,8 @@
                 "demons",
                 "demonids",
                 "sucubi",
-                "incubi"
+                "incubi",
+                "succubi"
             ],
             "keysecondary": [],
             "comment": "Demonid Lore",
@@ -9036,7 +9096,11 @@
             "key": [
                 "nezumimi",
                 "mouse",
-                "nezu"
+                "nezu",
+                "mousegirl",
+                "mousegirls",
+                "mouseboy",
+                "mouseboys"
             ],
             "keysecondary": [],
             "comment": "Nezumimi Lore",
@@ -10666,7 +10730,21 @@
         },
         "140": {
             "key": [
-                "inumimi"
+                "inumimi",
+                "/\\binus?\\b/i",
+                "doggirl",
+                "doggirls",
+                "dog girl",
+                "dogboy",
+                "dogboys",
+                "dog boy",
+                "dog demihuman",
+                "puppygirl",
+                "puppygirls",
+                "puppy girl",
+                "puppyboy",
+                "puppyboys",
+                "puppy boy"
             ],
             "keysecondary": [],
             "comment": "Inumimi Lore",
@@ -15823,7 +15901,13 @@
                 "gorgon",
                 "Egypt",
                 "Egyptian",
-                "snake"
+                "snake",
+                "lamias",
+                "gorgons",
+                "snakegirl",
+                "snakegirls",
+                "snakeboy",
+                "snakeboys"
             ],
             "keysecondary": [],
             "comment": "Lamia/Gorgon Lore",
@@ -19671,7 +19755,11 @@
                 "owl demihuman",
                 "fukumi",
                 "owlgirl",
-                "owlboy"
+                "owlboy",
+                "owlgirls",
+                "owl girl",
+                "owlboys",
+                "owl boy"
             ],
             "keysecondary": [],
             "comment": "Fukuroumimi Lore",

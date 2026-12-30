@@ -354,6 +354,11 @@ export function saveCharacter(look, name = '') {
         bytes.push(0xff);
         writeColor('horns');
     }
+    // Same trick for a second eye colour: 0xfe cannot begin a UTF-8 name either, and matching eyes write nothing.
+    if (r.oddEyes === true && r.colors.eye2) {
+        bytes.push(0xfe);
+        writeColor('eye2');
+    }
     const label = String(name || '').trim();
     check(label.length <= 64 && !/[\x00-\x1f\x7f]/.test(label));
     bytes.push(...new TextEncoder().encode(label));
@@ -390,6 +395,12 @@ export function loadCharacter(value) {
         check(i + 4 <= end && itemById('ears', r.ears)?.isHorns);
         r.hornLink = false;
         r.colors.horns = '#' + Array.from(bytes.subarray(i + 1, i + 4), v => v.toString(16).padStart(2, '0')).join('');
+        i += 4;
+    }
+    if (bytes[i] === 0xfe && i < end) {
+        check(i + 4 <= end);
+        r.oddEyes = true;
+        r.colors.eye2 = '#' + Array.from(bytes.subarray(i + 1, i + 4), v => v.toString(16).padStart(2, '0')).join('');
         i += 4;
     }
     let name = '';

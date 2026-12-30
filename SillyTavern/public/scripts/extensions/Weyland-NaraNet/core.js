@@ -18,7 +18,11 @@ export const DAY_MS = 24 * HOUR_MS;
 // "google/", so a player's own key never matches.
 export const NEON_CAP = 30;
 export const isNeonModel = id => /^gemini-4-neon(\b|$)/i.test(String(id || '').trim());
-export const isCappedGeminiModel = id => /^gemini-/i.test(String(id || '').trim());
+// 3.6 Flash and 3.8 Flash came off the cap on 2026-12-30 (Lucky): HelixMind doesn't count them on the shared gemini group
+// any more, checked with live messages that day. Named one by one, so a new Flash stays capped until somebody checks it.
+const UNSHARED_GEMINI = /^gemini-3\.[68]-flash$/i;
+export const isHelixGeminiModel = id => /^gemini-/i.test(String(id || '').trim());
+export const isCappedGeminiModel = id => isHelixGeminiModel(id) && !UNSHARED_GEMINI.test(String(id).trim());
 export const isSonnet45Model = id => /^claude-sonnet-4-5(\b|$)/i.test(String(id || '').trim());
 export const isHelixUrl = url => /helixmind\.online|helix\.kenshere\.com/i.test(String(url || ''));
 
@@ -68,8 +72,9 @@ export function isTaskModelRestricted(task, key, ownHelixKey = false) {
     if (task !== 'copycat' && task !== 'phone' && task !== 'pawxai') return false;
     const { src, id } = splitModelKey(key);
     if (src !== 'hm') return false;
-    // Every HelixMind Gemini model since 2026-12-13: they all draw on the one shared gemini pool (see isCappedGeminiModel).
-    return isCappedGeminiModel(id) || isSonnet45Model(id);
+    // Every HelixMind Gemini model since 2026-12-13. The two uncapped Flash ones too (Lucky, 2026-12-30): they still count on
+    // the account's 12,000 a day, and side apps send enough requests to use that up.
+    return isHelixGeminiModel(id) || isSonnet45Model(id);
 }
 
 /**

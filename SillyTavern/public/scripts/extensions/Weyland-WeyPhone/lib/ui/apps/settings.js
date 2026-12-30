@@ -5,6 +5,7 @@ import { TETHER_CONTEXT_MESSAGE_OPTIONS } from '../../roleplayTether.js';
 import { communityContactsSummaryMarkup } from './communityContacts.js';
 import { defaultControlMarkup } from './clock.js';
 import { getDefaultTimeMode } from '../../clockStorage.js';
+import { PHONE_SCALE, normalizePhoneScale } from '../../phoneScale.js';
 import { WEYLAND_MODEL_DEFAULTS as MODEL_DEFAULTS } from '../../../../../weyland-model-defaults.js';
 export { MODEL_DEFAULTS };
 
@@ -414,9 +415,14 @@ export function renderSettingsScreen(container, { settings, currentLiveModel, lo
     // sets the default for new timers and alarms), where players stopped finding it. It is now in both
     // places as the SAME control (clock.js defaultControlMarkup, one setting), so either route works.
     const timeMode = getDefaultTimeMode(settings);
+    const phoneScale = normalizePhoneScale(settings.ui?.phoneScale);
     const phoneSection = `
 <div class="wp-settings-section wp-settings-phone">
     <div class="wp-settings-section-title">Phone &amp; Clock</div>
+    <label class="wp-settings-field wp-settings-field-column wp-phone-scale-field">
+        <span>Phone size <output id="wp-phone-scale-value">${phoneScale}%</output></span>
+        <input id="wp-settings-phone-scale" type="range" min="${PHONE_SCALE.min}" max="${PHONE_SCALE.max}" step="${PHONE_SCALE.step}" value="${phoneScale}" />
+    </label>
     <div class="wp-settings-field wp-settings-field-column wp-settings-timesource">
         ${defaultControlMarkup(timeMode)}
         <div class="wp-settings-hint"><b>Real</b> uses your device's clock. <b>Roleplay</b> follows the time in your current scene's header (and real time when a scene has none).</div>

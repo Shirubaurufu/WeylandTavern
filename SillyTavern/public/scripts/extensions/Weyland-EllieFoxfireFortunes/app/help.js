@@ -123,6 +123,7 @@
             title: 'Settings',
             sections: [
                 { h: 'Hide trigger warnings', p: ['A folded fortune lists its trigger warnings, and sometimes those are a spoiler. With this on, they stay hidden until you reveal the fortune.'] },
+                { h: 'Music only while open', p: ['The music pauses when you switch to another app or tab, and picks up again when you come back.'] },
                 { h: 'Keep out of my stories', p: ['Tap anything you never want in a fortune, or add your own. It stays out even on the darkest settings.', 'The one exception is your own slip: if you ask for it in your own words, you get it.'] },
                 { h: 'Model', p: ['Which model writes your fortunes, plus a backup that is tried once if the first one fails. Changes count from your next reading.'] },
                 { h: 'Reset settings', p: ['Puts your settings and switches back to how they started, turns the sound back on, and blows the candles out so you get the opening again. Your cards, your slip and your fortunes are not touched.'] },

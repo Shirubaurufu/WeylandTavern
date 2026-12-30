@@ -249,7 +249,7 @@ test('wired in quick-reply-ext OnRequestReady and WeyPhone index.js', () => {
 
 test('intimacy keywords fire regardless of mode for exactly 10 assistant replies without substring false positives', () => {
     const allKeywords = [
-        'sexuality', 'pussy', 'pussies', 'cunt', 'cunts', 'penis', 'penises',
+        'sexuality', 'sexually', 'sexual preference', 'sexual preferences', 'pussy', 'pussies', 'cunt', 'cunts', 'penis', 'penises',
         'cock', 'cocks', 'cum', 'cums', 'cumming', 'fetish', 'fetishes',
         'dildo', 'dildos', 'vibrator', 'vibrators', 'kink', 'kinks', 'kinky',
     ];
@@ -258,6 +258,10 @@ test('intimacy keywords fire regardless of mode for exactly 10 assistant replies
         assert.equal(hasIntimacyKeyword(`*${kw.toUpperCase()}*`), true, `expected emphasized "${kw}" to match`);
     }
     assert.equal(hasIntimacyKeyword('<i>kinky</i> stuff'), true);
+
+    // Questions to the narrator are often worded this way (2026-12-30)
+    assert.equal(hasIntimacyKeyword("[OOC: Hey Lauren, what is Marnie into sexually?]"), true);
+    assert.equal(hasIntimacyKeyword('She is asexual and reported the sexual harassment.'), false);
 
     // False-positive guards: substrings and scene sheets must never trigger
     assert.equal(hasIntimacyKeyword('Pass the cucumber, document, scum, cocktail, peacock, cockpit, kinked hose.'), false);

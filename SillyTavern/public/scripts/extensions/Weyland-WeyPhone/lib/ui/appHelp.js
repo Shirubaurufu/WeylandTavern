@@ -101,7 +101,7 @@ const APP_HELP = {
     },
     mien: {
         intro: 'A pocket expression gallery for the character in your active chat.',
-        bullets: ['Choose among every installed outfit available for the character.', 'Browsing leaves your chat unchanged. Tap the portrait for a full-screen preview.', 'Tap Wear to tell the model which outfit to use in this chat. Tap Keep on to keep it even when the story changes outfits.', 'Bonus outfits need Paw Patrol Plus to wear; without it only their neutral face opens.', 'Tap Set in chat to show one expression until the next character message.', 'If local sprites are missing, Mien checks each Registrar outfit gallery.'],
+        bullets: ['Choose among every installed outfit available for the character.', 'Browsing leaves your chat unchanged. Tap the portrait for a full-screen preview.', 'Tap Wear to tell the model which outfit to use in this chat. Tap Keep on to keep it even when the story changes outfits.', 'Everyone can look through bonus outfits. Putting one in the chat needs Paw Patrol Plus: tap Plus outfit to enter this month’s key. It counts everywhere in WeyTav until the next month starts.', 'Tap Set in chat to show one expression until the next character message.', 'If local sprites are missing, Mien checks each Registrar outfit gallery.'],
     },
     clock: {
         intro: 'A simple clock with timers and alarms.',

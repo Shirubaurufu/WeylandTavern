@@ -23,6 +23,30 @@ const STDirectory = path.join(WTDirectory, "SillyTavern");
 // CWD (launched "as administrator", Windows defaults CWD to System32).
 process.chdir(WTDirectory);
 
+// --- in-app restart ------------------------------------------------------------
+// When a player presses Restart inside Weyland Tavern, the server exits with
+// RESTART_CODE. The launcher passes that code up to this small supervisor, which runs
+// the launcher again from disk (so a freshly updated launcher is used).
+// The supervisor never reads the keyboard: only the launcher it runs does.
+const RESTART_CODE = 75;
+
+if (process.env.WT_LAUNCHER_ROLE !== 'launcher') {
+  let status = RESTART_CODE;
+  for (let first = true; status === RESTART_CODE; first = false) {
+    const run = spawnSync(process.execPath, [__filename, ...process.argv.slice(2)], {
+      stdio: 'inherit',
+      env: { ...process.env, WT_LAUNCHER_ROLE: 'launcher', WT_AUTO_RESTART: first ? '0' : '1' },
+    });
+    status = run.status ?? 1;
+  }
+  process.exit(status);
+}
+
+// After an in-app restart nobody is watching this window, so never stop to ask.
+const AUTO_RESTART = process.env.WT_AUTO_RESTART === '1';
+/** How the update went on an in-app restart: '', 'updated' or 'failed'. Shown in the app. */
+let updateResult = '';
+
 const tty = process.stdout.isTTY;
 const esc = (code) => (tty ? `\x1b[${code}m` : '');
 
@@ -97,11 +121,21 @@ function killPid(pid) {
   }
 }
 
-function serverReady() {
+/** The port the server will use: the "port:" line in config.yaml, or 8000 when it is not set. */
+function readServerPort() {
+  try {
+    const config = fs.readFileSync(path.join(STDirectory, 'config.yaml'), 'utf8');
+    return Number(/^port:[ \t]*(\d+)/m.exec(config)?.[1]) || 8000;
+  } catch {
+    return 8000;
+  }
+}
+
+function serverReady(port) {
   return new Promise((resolve) => {
     const req = http.request({
       host: '127.0.0.1',
-      port: 8000,
+      port,
       path: '/csrf-token',
       method: 'GET',
       timeout: 1000,
@@ -182,9 +216,46 @@ function printDivider() {
 
 // --- git update check ---------------------------------------------------------
 
+/**
+ * Update step for an in-app restart. Fast-forward only: it either updates cleanly or
+ * changes nothing at all. Conflicts wait for the next normal launch, where the player can choose.
+ */
+function applyUpdateUnattended() {
+  log(`  ${DIM}*${R}  ${GRY}Applying update...${R}`);
+  // npm rewrites this file's line endings, which would block updates that change it.
+  // Put it back, but only when line endings are the only difference.
+  const lockfile = 'SillyTavern/package-lock.json';
+  if (git('diff', '--quiet', '--ignore-cr-at-eol', '--', lockfile) !== null) {
+    git('checkout', '--', lockfile);
+  }
+  const pull = spawnSync('git', ['pull', '--ff-only'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  });
+  try {
+    fs.writeFileSync(path.join(STDirectory, 'WTUpdate.log'), (pull.stdout || '') + (pull.stderr || ''));
+  } catch {}
+  if (!pull.error && pull.status === 0) {
+    updateResult = 'updated';
+    log(`  ${GRN}+${R}  ${GRN}Update applied successfully.${R}`);
+    return;
+  }
+  updateResult = 'failed';
+  log(`  ${AMB}!${R}  ${GRY}Could not update - starting the current version instead.${R}`);
+  log(`     ${DIM}Log saved to: SillyTavern${path.sep}WTUpdate.log${R}`);
+}
+
 async function gitUpdateCheck() {
+  // Development copies only: never pull over local work.
+  if (process.env.WT_SKIP_UPDATE === '1') {
+    log(`  ${DIM}*${R}  ${GRY}Update check skipped (WT_SKIP_UPDATE).${R}`);
+    return;
+  }
+
   if (spawnSync('git', ['--version'], { stdio: 'ignore' }).error) {
     log(`  ${AMB}!${R}  ${GRY}Git is not installed - cannot check for updates.${R}`);
+    if (AUTO_RESTART) return;
     log(`     ${DIM}Please install git manually to receive the latest updates.${R}`);
     if (!(await yesNo('Continue without update checking?', 'Y'))) process.exit(0);
     return;
@@ -196,11 +267,20 @@ async function gitUpdateCheck() {
   log(`  ${DIM}*${R}  ${GRY}Checking for Weyland Tavern updates...${R}`);
   log('');
 
-  git('fetch');
+  if (AUTO_RESTART) {
+    spawnSync('git', ['fetch'], { stdio: 'ignore', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+  } else {
+    git('fetch');
+  }
   const newVersion = (branch && git('rev-parse', '--short', `origin/${branch}`)) || 'unknown';
 
   if (currentVersion === newVersion) {
     log(`  ${GRN}+${R}  ${GRY}Weyland Tavern is up to date.${R}  ${DIM}(version ${currentVersion})${R}`);
+    return;
+  }
+
+  if (AUTO_RESTART) {
+    applyUpdateUnattended();
     return;
   }
 
@@ -299,23 +379,40 @@ async function main() {
   log(`  ${DIM}*${R}  ${GRY}Starting the Weyland Tavern server...${R}`);
   log('');
 
-  // Close any stale server still holding port 8000 (e.g. orphaned from a previous session)
-  const stalePid = findPidOnPort(8000);
+  const port = readServerPort();
+
+  // Close any stale server still holding our port (e.g. orphaned from a previous session)
+  const stalePid = findPidOnPort(port);
   if (stalePid) {
     killPid(stalePid);
     await sleep(2000);
   }
 
+  // After an in-app restart the player's page refreshes itself, so don't open a second tab.
+  const restartArgs = AUTO_RESTART ? ['--browserLaunchEnabled', 'false'] : [];
+
   // Start the SillyTavern server (extra launcher args pass through)
   const server = spawn(
     process.execPath,
-    ['server.js', '--listen', 'true', '--listen-host', '0.0.0.0', '--listen-port', '8000', ...process.argv.slice(2)],
+    ['server.js', '--listen', 'true', '--listen-host', '0.0.0.0', '--listen-port', String(port), ...process.argv.slice(2), ...restartArgs],
     {
       cwd: STDirectory,
       stdio: 'ignore',
-      env: { ...process.env, NODE_ENV: 'production' },
+      // WT_CAN_RESTART tells the server that this launcher can restart it.
+      env: { ...process.env, NODE_ENV: 'production', WT_CAN_RESTART: '1', WT_UPDATE_RESULT: updateResult },
     }
   );
+  let serverGone = false;
+  const serverExit = new Promise((resolve) => {
+    const done = (code) => { serverGone = true; resolve(code); };
+    server.once('exit', done);
+    server.once('error', () => done(null));
+  });
+  const restartIfRequested = (code) => {
+    if (code !== RESTART_CODE) return;
+    rl.close();
+    process.exit(RESTART_CODE);
+  };
 
   // Wait until the server is actually listening before declaring it active.
   // On the very first launch, SillyTavern downloads extra components
@@ -327,18 +424,27 @@ async function main() {
   log('');
 
   let up = false;
-  for (let tick = 0; tick < 300 && !up; tick++) {
-    up = await serverReady();
+  for (let tick = 0; tick < 300 && !up && !serverGone; tick++) {
+    up = await serverReady(port);
     if (!up) {
       await sleep(2000);
     }
+  }
+
+  if (serverGone) {
+    restartIfRequested(await serverExit);
+    log(`  ${WINE}x${R}  ${WINE}The server stopped unexpectedly while starting.${R}`);
+    log(`     ${DIM}Run this launcher again - if it keeps happening, contact support.${R}`);
+    await waitEnter();
+    rl.close();
+    process.exit(1);
   }
 
   if (up) {
     log(boxTop());
     log(boxLine(''));
     log(boxLine(`     ${GRN}●${R}  ${BLD}${GRY}WEYLAND TAVERN IS NOW ACTIVE${R}`));
-    log(boxLine(`        ${DIM}Server running on${R} ${PINK}localhost:8000${R}`));
+    log(boxLine(`        ${DIM}Server running on${R} ${PINK}localhost:${port}${R}`));
     log(boxLine(''));
     log(boxBottom());
     log('');
@@ -353,12 +459,22 @@ async function main() {
     log('');
   }
 
-  await waitEnter('Press Enter to shut down and close Weyland Tavern...');
+  const enterPressed = waitEnter('Press Enter to shut down and close Weyland Tavern...');
+  await Promise.race([enterPressed, serverExit]);
+  if (serverGone) {
+    restartIfRequested(await serverExit);
+    log('');
+    log(`  ${WINE}x${R}  ${WINE}The server stopped unexpectedly.${R}`);
+    log(`     ${DIM}Press Enter to close, then run this launcher again.${R}`);
+    await enterPressed;
+    rl.close();
+    process.exit(1);
+  }
 
   log('');
   log(`  ${DIM}*${R}  ${GRY}Shutting down the Weyland Tavern server... see you soon~${R}`);
   killPid(server.pid);
-  const leftover = findPidOnPort(8000);
+  const leftover = findPidOnPort(port);
   if (leftover) killPid(leftover);
   rl.close();
   process.exit(0);

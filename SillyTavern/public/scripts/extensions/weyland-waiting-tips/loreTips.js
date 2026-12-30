@@ -20,6 +20,16 @@ export const LORE_TIPS = [
     },
 ];
 
+// Tips in the Google Sheet that Lucky doesn't want shown. Dropped from every catalog, a player's saved copy included. The wording
+// is checked too, so the same line under a new Key stays out.
+const RETIRED_KEYS = new Set(['aquan-anatomy']);
+const RETIRED_TEXT = /varied and exotic internal anatomy/i;
+
+/** The catalog without the retired tips. */
+export function withoutRetiredTips(list) {
+    return list.filter(t => !RETIRED_KEYS.has(String(t.Key).trim().toLowerCase()) && !RETIRED_TEXT.test(String(t.Tip)));
+}
+
 /** The catalog plus every lore tip it doesn't already have (matched by Key). */
 export function withLoreTips(list) {
     const keys = new Set(list.map(t => t.Key));

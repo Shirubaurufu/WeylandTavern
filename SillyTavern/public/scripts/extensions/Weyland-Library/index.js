@@ -119,6 +119,8 @@ function registerPhoneTile() {
         key: KEY, label: 'Library', icon: ICON_URL, accent: '#e3a857', mount: mountApp, unmount: unmountApp,
         // The phone's back button steps back through the Library's own screens first (library.js wlBack).
         back: () => { try { return frame?.contentWindow?.wlBack?.() === true; } catch { return false; } },
+        // Holding it goes straight to the atrium (library.js wlHome).
+        home: () => { try { return frame?.contentWindow?.wlHome?.() === true; } catch { return false; } },
     });
     document.dispatchEvent(new CustomEvent('weyphone:apps-changed'));
 }

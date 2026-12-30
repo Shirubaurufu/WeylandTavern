@@ -358,6 +358,33 @@ function back() {
 // The phone's own back button (../index.js asks this first).
 window.wlBack = back;
 
+// Following "keep reading" from book to book stacks up a Back press for each one, so holding Back skips them all
+// (Lucky, 2026-12-30: "forced to mash the back button to return to library home").
+function home() {
+    const closed = closeOverlays();
+    if (S.stack.length <= 1) return closed;
+    S.stack.length = 1;
+    sound.play('page');
+    show(current(), 'back');
+    return true;
+}
+window.wlHome = home;
+
+const BACK_HOLD_MS = 1000; // the same as the phone's own Back (WeyPhone's wireBackButton)
+function backBtn(label) {
+    let timer = null, held = false;
+    const btn = iconBtn('back', label, () => { if (held) held = false; else back(); });
+    const cancel = () => clearTimeout(timer);
+    btn.addEventListener('pointerdown', e => {
+        cancel();
+        held = false;
+        if (e.button === 0) timer = setTimeout(() => { held = home(); if (held) navigator.vibrate?.(12); }, BACK_HOLD_MS);
+    });
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(name, cancel);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    return btn;
+}
+
 const RENDER = { atrium: renderAtrium, wing: renderWing, reader: renderReader, search: renderSearch, cart: renderCart, card: renderCard, case: renderCase };
 
 async function show(entry, transition = 'fade', from = null) {
@@ -669,7 +696,7 @@ function renderWing(root, { wing: wingId }) {
     const head = h('header', { class: `wing-head${deep ? ' deep' : ''}` },
         deep ? h('div', { class: 'wing-art' }, h('img', { src: 'assets/deep-stacks.avif', alt: '' })) : h('div', { class: 'wing-cloth', 'aria-hidden': 'true' }),
         h('div', { class: 'wing-bar' },
-            iconBtn('back', 'Back to the atrium', back),
+            backBtn('Back to the atrium'),
             h('span', { class: 'wing-plate' }, `${w.floorName}`),
             iconBtn(S.prefs.shelfView === 'spines' ? 'list' : 'shelf', S.prefs.shelfView === 'spines' ? 'Show as cards' : 'Show as shelves', () => { setPref({ shelfView: S.prefs.shelfView === 'spines' ? 'cards' : 'spines' }); show(current(), 'none'); }),
             iconBtn('search', 'Search the catalogue', () => go('search'))),
@@ -764,7 +791,7 @@ function renderCase(root) {
     if (!p.open || !S.card.caseWarned) { root.append(h('p', { class: 'empty' }, 'The case is locked.')); return; }
     root.append(
         h('header', { class: 'case-head' },
-            h('div', { class: 'cart-bar' }, iconBtn('back', 'Back', back), h('span', { class: 'eyebrow' }, 'Third floor, northeast corner · restricted')),
+            h('div', { class: 'cart-bar' }, backBtn('Back'), h('span', { class: 'eyebrow' }, 'Third floor, northeast corner · restricted')),
             h('h2', { class: 'foil' }, 'The Locked Case'),
             h('p', {}, 'Lore the cast does not know. Read carefully, and maybe don\'t mention it in a roleplay unless the story gets there first.')),
         h('div', { class: 'case-body' }, h('div', { class: 'cards' }, S.lib.forbidden.map(b => indexCard(b)))));
@@ -945,7 +972,7 @@ function renderReader(root, { book: id }) {
     };
 
     const bar = h('div', { class: 'reader-bar' },
-        iconBtn('back', 'Back', back),
+        backBtn('Back'),
         h('span', { class: 'rb-title' }, b.title),
         powerBtn,
         iconBtn('type', 'Text settings', () => openSettings('reading')),
@@ -1426,7 +1453,7 @@ function renderSearch(root, { q = S.query } = {}) {
     const input = h('input', { type: 'search', id: 'q', placeholder: 'A place, a people, a word...', value: q, autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Search the catalogue' });
     const results = h('div', { class: 'results', 'aria-live': 'polite' });
     const head = h('header', { class: 'drawer-head' },
-        iconBtn('back', 'Back', back),
+        backBtn('Back'),
         h('label', { class: 'drawer-label' }, h('span', { class: 'drawer-pull', 'aria-hidden': 'true' }), input),
         h('span', { class: 'eyebrow drawer-sub' }, 'Card catalogue · every shelf, every word'));
     root.append(head, results);
@@ -1511,7 +1538,7 @@ function tipText(text) {
 function renderCart(root) {
     const st = tipState();
     const head = h('header', { class: 'cart-head' },
-        h('div', { class: 'cart-bar' }, iconBtn('back', 'Back', back), h('span', { class: 'eyebrow' }, 'Entry hall · by the front desk')),
+        h('div', { class: 'cart-bar' }, backBtn('Back'), h('span', { class: 'eyebrow' }, 'Entry hall · by the front desk')),
         // (Tawny's "Sorted." sticky note was removed, Lucky 2026-11-25.)
         h('div', { class: 'cart-hero' },
             h('div', {}, h('h2', { class: 'foil' }, 'The Returns Cart'), h('p', {}, 'Every tip that can turn up while a reply is on its way. Switch off the ones you are tired of seeing.'))));
@@ -1690,7 +1717,7 @@ function renderCard(root) {
         readIds.length ? readIds.map(id => h('button', { class: 'due-row', onclick: () => openBook(id) }, h('span', { class: 'due-stamp' }, stampDate(S.card.read[id])), h('span', {}, S.lib.byId.get(id).title)))
             : h('p', { class: 'due-empty' }, 'No stamps yet. Read a book to the end and it gets stamped here.'));
 
-    root.append(h('header', { class: 'plain-bar' }, iconBtn('back', 'Back', back), h('span', { class: 'eyebrow' }, 'Your library card'), iconBtn('cog', 'Settings', openSettings)),
+    root.append(h('header', { class: 'plain-bar' }, backBtn('Back'), h('span', { class: 'eyebrow' }, 'Your library card'), iconBtn('cog', 'Settings', openSettings)),
         h('div', { class: 'card-page' }, card, stats, h('div', { class: 'section-label' }, 'Stamped'), due));
     if (!reduced()) card.animate([{ transform: 'rotate(-4deg) translateY(30px)', opacity: 0 }, { transform: 'rotate(-1.2deg)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1.1)', fill: 'forwards' });
 }

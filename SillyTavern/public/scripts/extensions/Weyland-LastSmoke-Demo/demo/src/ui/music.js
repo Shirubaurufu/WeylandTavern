@@ -12,6 +12,7 @@ export class Music {
         this.dir = new URL("../../assets/audio/noir/", import.meta.url).href;
         this.track = null;
         this.ducked = false;
+        this.isAway = false;
     }
     get level() {
         return this.ducked ? DUCKED : LEVEL;
@@ -35,6 +36,7 @@ export class Music {
         this.start(this.track);
     }
     start(track) {
+        if (this.isAway) return;
         track.el.play().then((() => this.fade(track.el, this.level))).catch((() => {
             addEventListener("pointerdown", (() => {
                 if (this.track === track) this.start(track);
@@ -49,6 +51,16 @@ export class Music {
         this.track = null;
         if (!t) return;
         this.fade(t.el, 0, (() => t.el.pause()));
+    }
+    away(on) {
+        if (this.isAway === !!on) return;
+        this.isAway = !!on;
+        const t = this.track;
+        if (!t) return;
+        if (!on) return this.start(t);
+        clearInterval(t.el._fade);
+        t.el.pause();
+        t.el.volume = 0;
     }
     duck(on) {
         this.ducked = !!on;

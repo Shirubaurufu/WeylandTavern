@@ -11,7 +11,7 @@ import { isMobile } from "../../RossAscends-mods.js";
 import { setPersonaLockState } from "../../personas.js";
 import { isSideCharacterShown, updateSideCharacter } from "../Side-Character-Loader/index.js";
 import { costumeTagOf, isReplyPlaceholder, portraitSignature, saysNothingAboutCostume } from "./src/portraitSignature.js";
-import { OUTFIT_PICK_VAR, OUTFIT_STICK_VAR, activeOutfitPick, cardSpriteSets, decideCostume, isCommunityOutfit, isExtraOutfit, isNsfwOutfit, outfitToShow, splitOutfitFolder, staleCostumeVars } from "./src/outfitPick.js";
+import { OUTFIT_PICK_VAR, OUTFIT_STICK_VAR, activeOutfitPick, cardSpriteSets, decideCostume, isCommunityOutfit, isExtraOutfit, isExtraOutfitCode, isNsfwOutfit, outfitToShow, splitOutfitFolder, staleCostumeVars } from "./src/outfitPick.js";
 import { SlashCommandParser } from "../../slash-commands/SlashCommandParser.js";
 import { SlashCommand } from "../../slash-commands/SlashCommand.js";
 import { ARGUMENT_TYPE, SlashCommandArgument } from "../../slash-commands/SlashCommandArgument.js";
@@ -2682,6 +2682,20 @@ async function wearOutfit(folder, { stick = false, card = "" } = {}) {
     await setCostumeAndExpression(character, outfit, undefined, { onCurrentCard: state.duo });
 }
 
+/**
+ * Bonus outfits just unlocked: if the last reply already asked for one ([O1], Chaska's [DSW]), put it on now instead of at the next reply.
+ * An outfit the player picked in Mien stays.
+ */
+async function wearUnlockedOutfit() {
+    try {
+        const lastReply = getLastMessage("char");
+        if (!lastReply?.mes || !lastReply.name || getLocalVariable(OUTFIT_PICK_VAR)) return;
+        if (isExtraOutfitCode(costumeTagOf(lastReply.mes))) await CostumeChangeBot(lastReply, lastReply.name);
+    } catch (error) {
+        console.error("[WQR] Unlocked outfit error:", error);
+    }
+}
+
 /** Mien's "Keep on" switch for the outfit already picked. */
 function setOutfitStick(on) {
     if (on) setLocalVariable(OUTFIT_STICK_VAR, "true");
@@ -3027,4 +3041,6 @@ function registerSlashCommands() {
     globalThis.WeylandDose = { describe: describeDose, start: startDoseAndRebuild, end: endDoseAndRebuild };
     // Mien's Wear / Keep on / Take off (see describeOutfits). describe() is synchronous.
     globalThis.WeylandOutfits = { describe: describeOutfits, wear: wearOutfit, setStick: setOutfitStick, takeOff: takeOffOutfit };
+    // A Paw Patrol key was accepted somewhere (welcomeinfo.js verifyPawPatrolKey).
+    document.addEventListener("weyland:paw-patrol", () => void wearUnlockedOutfit());
 })();

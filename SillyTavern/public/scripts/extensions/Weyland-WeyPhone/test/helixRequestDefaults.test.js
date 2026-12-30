@@ -108,6 +108,24 @@ test('other providers are left exactly as configured', () => {
     assert.deepEqual(applyHelixMindDefaults(null), []);
 });
 
+test('AnonRouter gets the same clean request, with the Additional Parameters WeyTav ships', () => {
+    const shipped = JSON.parse(readFileSync(new URL('../../../../../default/content/settings.json', import.meta.url), 'utf8')).oai_settings.custom_include_body;
+    assert.match(shipped, /stop:/, 'the shipped box still has stop strings, the reason this list exists');
+    for (const custom_url of ['https://api.anonrouter.ai/v1', 'https://API.AnonRouter.ai/v1/', 'https://anonrouter.ai/v1']) {
+        const data = { ...wolfRequest(), custom_url, custom_include_body: shipped };
+        assert.equal(isHelixMindRequest(data), false);
+        applyHelixMindDefaults(data);
+        for (const key of STRIPPED) assert.equal(key in data, false, key);
+        assert.equal(data.custom_include_body.trim(), '- temperature: 0.9');
+        assert.ok(data.custom_exclude_body.includes('- stop'));
+        assert.equal(data.custom_url, custom_url);
+    }
+    for (const custom_url of ['https://notanonrouter.ai/v1', 'https://anonrouter.ai.example.com/v1', 'https://example.com/anonrouter.ai', 'anonrouter.ai/v1']) {
+        const data = { ...wolfRequest(), custom_url };
+        assert.deepEqual(applyHelixMindDefaults(data), [], custom_url);
+    }
+});
+
 test('the defaults match what WeyTav ships', () => {
     const settings = JSON.parse(readFileSync(new URL('../../../../../default/content/settings.json', import.meta.url), 'utf8'));
     const oai = settings.oai_settings ?? settings;

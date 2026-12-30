@@ -400,7 +400,11 @@ body.host-crest .topbar .logo-btn {
     transform: translateY(1px) scale(0.97);
 }
 
-body.typing .tabbar {
+/* Keyboard up: the text gets the screen. Everything here only takes you somewhere else, and it is back the moment the
+   keyboard closes. The name row stays, because Save is in it. */
+body.typing .tabbar,
+body.typing .topbar,
+body.typing .subtabs {
     display: none;
 }
 

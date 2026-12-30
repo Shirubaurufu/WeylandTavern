@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { isLocalOllamaEndpoint } from '../../adj/localOllama.js';
+import { isSupportedProvider, unsupportedProviderMessage } from '../../adj/providers.js';
 import { applyHelixMindDefaults } from '../../weyland-network/helixRequestDefaults.js';
 import { mergeObjectWithYaml } from '../../../../../src/util.js';
 
@@ -10,13 +10,13 @@ const source = readFileSync(new URL('../../adj/index.js', import.meta.url), 'utf
     .replace(/^import .*;\r?\n/gm, '');
 
 function harness() {
-    let sent;
+    let sent = {};
     const originalFetch = async (url, request) => {
         sent = { url, body: request.body ? JSON.parse(request.body) : undefined };
         return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }));
     };
     const context = {
-        window: { fetch: originalFetch }, isLocalOllamaEndpoint,
+        window: { fetch: originalFetch }, isSupportedProvider, unsupportedProviderMessage,
         getGlobalVariable: () => '', substituteParams: text => text,
         power_user: { user_prompt_bias: '' }, Response, Headers, console,
     };
@@ -24,12 +24,13 @@ function harness() {
     vm.runInContext(source, context);
     return {
         async send(endpoint, overrides = {}) {
-            await context.window.fetch('/api/backends/chat-completions/generate', {
+            sent = {};
+            const response = await context.window.fetch('/api/backends/chat-completions/generate', {
                 method: 'POST',
                 body: JSON.stringify({ chat_completion_source: 'custom', custom_url: endpoint,
                     model: 'openai/gpt-5:floor', stream: false, messages: [{ role: 'user', content: 'hello' }], ...overrides }),
             });
-            return sent;
+            return { ...sent, response };
         },
     };
 }
@@ -74,4 +75,45 @@ test('adding OpenRouter does not admit unrelated hosts or lookalike URLs', async
 test('native OpenRouter connection requests continue to bypass the custom endpoint gate', async () => {
     const h = harness();
     assert.ok((await h.send(undefined, { chat_completion_source: 'openrouter' })).body);
+});
+
+// 2026-12-30: AnonRouter was given clean requests (helixRequestDefaults.js) while this gate still emptied them.
+test('AnonRouter passes the gate and leaves with only the essentials, lookalikes do not', async () => {
+    const h = harness();
+    for (const endpoint of ['https://api.anonrouter.ai/v1', 'https://api.anonrouter.ai/v1/']) {
+        const { body } = await h.send(endpoint, { frequency_penalty: 0, stop: ['</think>'], custom_include_body: 'stop:\n- "</think>"' });
+        assert.ok(body, endpoint);
+        applyHelixMindDefaults(body);
+        assert.equal('stop' in body || 'frequency_penalty' in body, false);
+        assert.doesNotMatch(body.custom_include_body, /stop/);
+        assert.match(body.custom_exclude_body, /- stop/);
+        assert.deepEqual(body.messages, [{ role: 'user', content: 'hello' }]);
+    }
+    for (const endpoint of ['http://api.anonrouter.ai/v1', 'https://api.anonrouter.ai.evil.test/v1', 'https://notanonrouter.ai/v1']) {
+        assert.equal((await h.send(endpoint)).body, undefined, endpoint);
+    }
+});
+
+test('NanoGPT, both Z.ai plans and Google AI Studio pass the gate and get clean requests', async () => {
+    const h = harness();
+    for (const endpoint of ['https://nano-gpt.com/api/v1', 'https://api.nano-gpt.com/api/v1', 'https://api.nano-gpt.com/api/subscription/v1',
+        'https://api.z.ai/api/paas/v4', 'https://api.z.ai/api/coding/paas/v4/', 'https://generativelanguage.googleapis.com/v1beta/openai']) {
+        const { body } = await h.send(endpoint, { stop: ['</think>'], top_p: 1 });
+        assert.ok(body, endpoint);
+        applyHelixMindDefaults(body);
+        assert.equal('stop' in body || 'top_p' in body, false, endpoint);
+    }
+    for (const endpoint of ['https://nano-gpt.com.evil.test/api/v1', 'https://api.z.ai.evil.test/api/paas/v4',
+        'https://generativelanguage.googleapis.com.evil.test/v1beta/openai', 'https://notnano-gpt.com/api/v1']) {
+        assert.equal((await h.send(endpoint)).body, undefined, endpoint);
+    }
+});
+
+test('an unsupported provider is never contacted, and the player is told which one it was', async () => {
+    const h = harness();
+    const { body, response } = await h.send('https://api.example.test/v1', { stream: true });
+    assert.equal(body, undefined);
+    assert.equal(response.status, 403);
+    assert.match((await response.json()).error.message, /doesn't support api\.example\.test yet/);
+    assert.match(unsupportedProviderMessage('nonsense'), /doesn't support this provider yet/);
 });

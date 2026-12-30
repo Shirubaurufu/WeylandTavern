@@ -254,3 +254,46 @@ test('while mixing, the capped Gemini route comes back once the key turns out to
     assert.equal(route().naraNetCap, undefined);
     assert.equal(route().extendedCooldownUntil, null);
 });
+
+test('an outdated HMKey still gets the plan\u2019s model list, through WeyTav\u2019s server', async () => {
+    const { api, context } = install({ core: ['hm:glm-5'], primary: 'hm:glm-5' });
+    context.fetch = async (url, opts) => {
+        if (String(url).includes('/helix-usage')) return { ok: true, json: async () => ({ used: 1, limit: 100, allowedModels: ['glm-5', 'claude-sonnet-4-5', 'gemini-3.1-pro'] }) };
+        if (opts?.headers?.Authorization) return { ok: false, status: 401 };
+        return { ok: true, json: async () => ({ data: [{ id: 'claude-sonnet-4-5', display_name: 'Claude Sonnet 4.5' }, { id: 'not-on-the-plan' }] }) };
+    };
+    assert.equal(await api.loadHM(), 3);
+    const { models, hmLoaded } = api.snapshot();
+    assert.equal(hmLoaded, true);
+    assert.equal(models['hm:claude-sonnet-4-5'].name, 'Claude Sonnet 4.5');
+    assert.ok(models['hm:gemini-3.1-pro'] && !models['hm:not-on-the-plan']);
+});
+test('nothing reachable: the picks stay and the app knows the list is missing', async () => {
+    const { api, context } = install({ core: ['hm:glm-5'], primary: 'hm:glm-5' });
+    context.fetch = async () => { throw new Error('offline'); };
+    assert.equal(await api.loadHM(), 0);
+    assert.equal(api.snapshot().hmLoaded, false);
+    assert.deepEqual([...api.snapshot().core], ['hm:glm-5']);
+});
+test('turning NaraNet off stops its mixing, and turning it back on starts the same mix again', () => {
+    const { api, settings } = install({ core: ['hm:glm-5', 'hm:b'], primary: 'hm:glm-5', mix: { on: true, mode: 'random', weights: { 'hm:glm-5': 50, 'hm:b': 50 } } });
+    const router = () => settings['Weyland-Router'];
+    api.setEngine('naranet');
+    assert.equal(router().enabled, true);
+    api.setEngine('classic');
+    assert.equal(router().enabled, false);
+    api.setEngine('naranet');
+    assert.equal(router().enabled, true);
+    assert.equal(router().pool.length, 2);
+});
+test('uninstalling NaraNet stops its mixing, but leaves a Router the player runs themselves alone', () => {
+    for (const [engine, after] of [['naranet', false], ['classic', true]]) {
+        const { context, settings, eventSource } = install({ engine, core: ['hm:glm-5'], primary: 'hm:glm-5' });
+        settings['Weyland-Router'] = { enabled: true, pool: [], routingMode: 'random' };
+        context.event_types.APP_READY && eventSource.emit(context.event_types.APP_READY);
+        context.watchInstall();
+        context.isAppInstalled = () => false;
+        context.watchInstall();
+        assert.equal(settings['Weyland-Router'].enabled, after, engine);
+    }
+});

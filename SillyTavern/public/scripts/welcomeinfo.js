@@ -283,14 +283,19 @@ function getPawPatrolEnrollmentState(ctx) {
 }
 
 /**
- * The one place a monthly Paw Patrol key is checked. The home screen and first-time setup (/wtverifykey) both come through
- * here; setup used to carry its own copy of the comparison, which is how the copies drifted apart.
+ * The one place a monthly Paw Patrol key is checked. The home screen, first-time setup (/wtverifykey), Mien's Plus outfit
+ * button and the Downloader's key box all come through here; setup used to carry its own copy of the comparison, which is
+ * how the copies drifted apart.
  * A key that unlocks Plus or Platinum is also handed to the Downloader, whose own password box takes the same text, so Alpha
- * and Beta characters show up without typing it twice.
+ * and Beta characters show up without typing it twice. The Downloader has already done that itself: it passes downloader: false.
+ * When the tier changes, 'weyland:paw-patrol' fires on document so whatever is on screen can catch up (this panel, Mien, the
+ * portrait in the open chat).
+ * 'already' = this month's key for a tier that is on already.
  * @param {string} rawKey
- * @returns {Promise<{ outcome: 'empty' | 'wrong' | 'plus' | 'platinum' | 'admin', downloaderUnlocked: boolean }>}
+ * @param {{ downloader?: boolean }} [options]
+ * @returns {Promise<{ outcome: 'empty' | 'wrong' | 'already' | 'plus' | 'platinum' | 'admin', downloaderUnlocked: boolean }>}
  */
-async function verifyPawPatrolKey(rawKey) {
+export async function verifyPawPatrolKey(rawKey, { downloader = true } = {}) {
     const ctx = SillyTavern.getContext();
     const key = typeof rawKey === 'string' ? rawKey.trim() : '';
     if (!key) {
@@ -298,9 +303,21 @@ async function verifyPawPatrolKey(rawKey) {
     }
 
     const before = getPawPatrolEnrollmentState(ctx);
+    // The command below calls these "wrong": it skips everything on Platinum, and on Plus the Plus key changes nothing.
+    // The Downloader's box is typed into by players who are verified already, so it has to know the difference.
+    const isMonthly = name => String(ctx.variables.global.get(name) ?? '') === key;
+    if ((before.plus && isMonthly('A7b~3C9$Dq')) || (before.platinum && isMonthly('9$DqA7b~3C'))) {
+        return { outcome: 'already', downloaderUnlocked: downloader && await unlockDownloaderWithKey(key) };
+    }
+
     await ctx.executeSlashCommandsWithOptions('/flushvar answer');
     ctx.variables.local.set('answer', key);
-    await ctx.executeSlashCommandsWithOptions(PP_VERIFY_COMMAND);
+    try {
+        await ctx.executeSlashCommandsWithOptions(PP_VERIFY_COMMAND);
+    } finally {
+        // Mien asks for the key inside a chat, where a chat variable is saved into the chat file. Don't leave the key there.
+        await ctx.executeSlashCommandsWithOptions('/flushvar answer');
+    }
     const after = getPawPatrolEnrollmentState(ctx);
 
     let outcome = 'wrong';
@@ -311,7 +328,8 @@ async function verifyPawPatrolKey(rawKey) {
     }
 
     // The admin override is not a monthly password, so the CDN would only answer 404
-    const downloaderUnlocked = (outcome === 'plus' || outcome === 'platinum') && await unlockDownloaderWithKey(key);
+    const downloaderUnlocked = downloader && (outcome === 'plus' || outcome === 'platinum') && await unlockDownloaderWithKey(key);
+    if (outcome !== 'wrong') document.dispatchEvent(new CustomEvent('weyland:paw-patrol', { detail: { outcome } }));
     return { outcome, downloaderUnlocked };
 }
 
@@ -323,7 +341,11 @@ SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     ],
     helpString: 'Checks a monthly Paw Patrol key and unlocks that tier. Returns wt-pass-plus, wt-pass-platinum, wt-pass-admin, wt-pass-wrong or wt-pass-empty.',
     callback: async (_args, value) => {
-        const { outcome, downloaderUnlocked } = await verifyPawPatrolKey(String(value ?? ''));
+        const result = await verifyPawPatrolKey(String(value ?? ''));
+        const { downloaderUnlocked } = result;
+        // Setup only knows the tier names, so a key that is on already answers with the tier it belongs to
+        const outcome = result.outcome !== 'already' ? result.outcome
+            : getPawPatrolEnrollmentState(SillyTavern.getContext()).platinum ? 'platinum' : 'plus';
         // First-time setup only sees the outcome text, so the Downloader result is reported here (the home screen does the same)
         if (downloaderUnlocked) {
             toastr.info(`${outcome === 'platinum' ? 'Alpha and Beta' : 'Beta'} characters are unlocked in the Character Downloader.`);
@@ -376,6 +398,12 @@ function updatePawPatrolLoginUI(welcomePanel) {
     }
 }
 
+// A key entered in Mien or the Downloader while the home screen is showing behind it
+document.addEventListener('weyland:paw-patrol', () => {
+    const welcomePanel = document.querySelector('.welcomePanel');
+    if (welcomePanel) updatePawPatrolLoginUI(welcomePanel);
+});
+
 async function applyPawPatrolKeyFromInput(welcomePanel, input, mode) {
     const ctx = SillyTavern?.getContext?.();
     if (!ctx) {
@@ -407,6 +435,8 @@ async function applyPawPatrolKeyFromInput(welcomePanel, input, mode) {
             toastr.success('Paw Patrol Platinum Verified!');
         } else if (outcome === 'plus') {
             toastr.success('Paw Patrol Plus Verified!');
+        } else if (outcome === 'already') {
+            toastr.info('That key is already active.');
         } else {
             toastr.error('Incorrect Paw Patrol Key');
         }

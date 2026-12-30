@@ -846,7 +846,8 @@ function openLook(id) {
         const box = el?.closest('.mds-scroll');
         if (!el || !box) return;
         const at = el.getBoundingClientRect(), view = box.getBoundingClientRect();
-        if (at.top < view.top || at.bottom > view.bottom) box.scrollBy({ top: Math.min(at.top - view.top, Math.max(at.bottom - view.bottom, at.top - view.top)), behavior: calm ? 'auto' : 'smooth' });
+        const zoomed = view.width / box.offsetWidth || 1; // rects are screen pixels, scrolling is not (WeyPhone's Phone size setting)
+        if (at.top < view.top || at.bottom > view.bottom) box.scrollBy({ top: Math.min(at.top - view.top, Math.max(at.bottom - view.bottom, at.top - view.top)) / zoomed, behavior: calm ? 'auto' : 'smooth' });
     }, calm ? 0 : 560);
 }
 

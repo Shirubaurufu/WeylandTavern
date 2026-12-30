@@ -1,6 +1,6 @@
 import { eventSource, event_types } from '../../events.js';
 import { saveSettingsDebounced } from '../../../script.js';
-import { withLoreTips } from './loreTips.js';
+import { withLoreTips, withoutRetiredTips } from './loreTips.js';
 
 const MODULE_NAME = 'weyland-waiting-tips';
 const TIPS_URL = 'https://script.google.com/macros/s/AKfycbwpE1-CvlWJfRxqK0-QjZFL74WuDyuHttrT4t9Bprou_iCw4_PqVBGZ4zwfwNbLqqK7/exec';
@@ -742,7 +742,7 @@ function wireOverlayEvents() {
 /** @returns {boolean} true when the data held real tips (false = fell back to the built-in three). */
 function applyTipsCatalog(data) {
     tipsCatalog = Array.isArray(data)
-        ? data.filter((t) => t && t.Key && t.Tip)
+        ? withoutRetiredTips(data.filter((t) => t && t.Key && t.Tip))
         : [];
     // Lore tips (loreTips.js) ride along with every catalog, so the short Weyland facts that used to be Library books
     // are never lost when the feed is down. They are added after the emptiness check, so they never make a failed feed
