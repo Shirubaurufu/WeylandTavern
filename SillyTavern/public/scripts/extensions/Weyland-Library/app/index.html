@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Weyland Library</title>
+<!-- Fonts are bundled (assets/fonts, declared in library.css) or already on the install: no request leaves it. -->
+<link rel="stylesheet" href="library.css?v=entry-switch-1">
+<link rel="stylesheet" href="strengthScale.css">
+</head>
+<body>
+<div id="app" data-screen="atrium">
+  <!-- Every screen is drawn by library.js into #stage. -->
+  <main id="stage"></main>
+
+  <!-- Tawny's peek (#peek) is built inside the atrium painting by library.js now, so she only ever appears there. -->
+
+  <!-- The elevator between floors. -->
+  <div id="lift" hidden aria-hidden="true">
+    <div class="lift-door l"></div>
+    <div class="lift-door r"></div>
+    <div class="lift-dial"><span class="lift-floor">G</span><span class="lift-name"></span></div>
+  </div>
+
+  <div id="sheet" hidden></div>
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+
+  <div id="loading">
+    <div class="load-mark">
+      <span class="eyebrow">Weyland University</span>
+      <span class="foil load-title">Library</span>
+      <span class="load-bar"><i></i></span>
+      <span class="load-note">Fetching the books from the stacks...</span>
+    </div>
+  </div>
+</div>
+<script type="module" src="library.js?v=entry-switch-1"></script>
+</body>
+</html>
