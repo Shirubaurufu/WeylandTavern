@@ -560,7 +560,7 @@ body.wtd #chat .swipe_right {
 }
 body.wtd #chat .swipe_left:hover,
 body.wtd #chat .swipe_right:hover { color: var(--wtd-head); }
-body.wtd #chat .swipes-counter { color: var(--wtd-muted); font-size: 12px; }
+body.wtd #chat .swipes-counter { color: var(--wtd-soft); font-size: 12px; }
 
 /* Desktop: the swipe controls sit under the reply as  < 2/3 >  instead of at the sides. */
 @media (min-width: 901px) {
@@ -1886,3 +1886,13 @@ body.wtd :is(.wtd-btn-small, .wtd-btn-grey) { color: var(--wtd-btn-text); }
 }
 /* Heartbeats are written in dark red, which disappears on dark themes. */
 body.wtd #chat .mes_text [style*="color: darkred"] { color: color-mix(in srgb, #ff2a2a 58%, var(--wtd-text)) !important; }
+
+/* Hide Chat Avatars, when the player turned it on themselves (keep.js) */
+body.mds-hide.wtd #chat .mes .mesAvatarWrapper .avatar.avatar { display: none !important; }
+body.mds-hide.no-tokenCount.no-timer.no-mesIDDisplay.wtd #chat .mes .mesAvatarWrapper { display: none !important; }
+@media (min-width: 901px) {
+  body.mds-hide.no-tokenCount.no-timer.no-mesIDDisplay.wtd #chat#chat .mes .swipe_left { left: 16px !important; }
+  body.mds-hide.no-tokenCount.no-timer.no-mesIDDisplay.wtd #chat#chat .mes .swipeRightBlock { left: 54px !important; }
+  body.mds-hide.no-tokenCount.no-timer.no-mesIDDisplay.wtd #chat#chat .mes .swipe_left[style*="none"] + .swipeRightBlock, body.mds-hide.no-tokenCount.no-timer.no-mesIDDisplay.wtd #chat#chat .mes:not(:has(.swipe_left:not([style*="none"]))) .swipeRightBlock { left: 16px !important; }
+}
+@media (max-width: 900px) { body.mds-hide.wtd #chat#chat .last_mes:not([is_user="true"]) { padding-bottom: 40px !important; } }

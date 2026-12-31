@@ -1,5 +1,5 @@
 /* Mika's Design Studio. Its own rules are scoped to .mds-app; themes bring their styles in their .weytheme files. */
-@import url("app.css?v=0.13.10");
+@import url("app.css?v=0.14.0");
 
 /* Nunito and Unbounded (SIL Open Font License, see fonts/). */
 @font-face {
@@ -102,8 +102,44 @@ dialog.popup.mds-menu .weyland-menu.weyland-menu { color: inherit !important; }
 dialog.popup .menu_button.mds-menu-key.mds-menu-key { color: #ff8c66 !important; border-color: transparent !important; border-image: none !important; box-shadow: none !important; }
 body.mds-light dialog.popup.mds-menu::before { background-image: linear-gradient(90deg, #a81f1f, #c4452f 50%, #a81f1f) !important; }
 
-/* WeyPhone is dark on every look, so its titles stay light on light ones. */
-body.mds-light #wp-panel { --SmartThemeBodyColor: #f2edef; }
+/* WT fades small print, help icons and its service status for its own dark red. Every other look gets them at a strength that can be read. */
+body.mds-dressed :where(small:not(#wp-panel *, #wt-modal-overlay *, #wbv-modal-overlay *)) { opacity: .88; }
+body.mds-dressed :where(.opacity50p:not(#wp-panel *, #wt-modal-overlay *, #wbv-modal-overlay *)) { opacity: .8; }
+body.mds-dressed:not(.mds-light) .wst-rm-api-aggregate-status--ok .wst-rm-api-aggregate-status__text { color: #a5ecbc; }
+body.mds-dressed:not(.mds-light) .wst-rm-api-aggregate-status--amber .wst-rm-api-aggregate-status__text { color: #fdc48a; }
+body.mds-dressed:not(.mds-light) .wst-rm-api-aggregate-status--red .wst-rm-api-aggregate-status__text { color: #fdb4b4; }
+body.mds-dressed:not(.mds-light) .wst-rm-api-aggregate-status--unknown .wst-rm-api-aggregate-status__text { color: #d3dce8; }
+body.mds-dressed .drawer-icon:where(.closedIcon:not(:hover)) { opacity: .7; }
+body.mds-dressed .wlm-progress-label { color: rgba(244, 230, 234, .55); }
+body.mds-dressed :where(.note-link-span:not(#wp-panel *)) { opacity: .85; }
+body.mds-dressed :where(.nice-link) { opacity: .8; }
+body.mds-light :where(.note-link-span:not(#wp-panel *)) { color: inherit; }
+body.mds-light input[type="checkbox"]:not(:checked):where(:not(#wp-panel *, #wt-modal-overlay *, #wbv-modal-overlay *)) { border-color: color-mix(in srgb, var(--SmartThemeBodyColor) 55%, transparent); }
+body.mds-dressed :is(.mes_button, .extraMesButtons > div):where(:not(:hover)) { opacity: .7; }
+body.mds-dressed:not(.mds-light) .custom-muse-collar:where(:not([data-c="Monitoring Only"], [data-c="Malfunctioning"], [data-c="Inactive"], [data-c="Evening"])) { --muse-state: #f06464; }
+/* WT ships its own copy of Aesthetica Light and updates to the theme never reach it, so its gray bubbles and pale orange are fixed here. */
+body.mds-aesthetica-light { --SmartThemeQuoteColor: #a35c00; --SmartThemeEmColor: #5f6368; }
+body.mds-aesthetica-light:not(.wtd) #chat .mes:not(.selected) { background-color: rgb(255 255 255 / .88) !important; }
+body.mds-dressed .last_mes .swipes-counter { opacity: 1 !important; }
+body.mds-dressed :is(#lm_button_panel_pin_div, #rm_button_panel_pin_div, #WI_button_panel_pin_div) { opacity: .8; }
+body.mds-aesthetica-light .fav_on { color: #9c6f00 !important; }
+body.mds-light .select2-container .select2-selection .select2-selection__choice { background-color: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent) !important; color: var(--SmartThemeBodyColor) !important; }
+body.mds-aesthetica-light .custom-message-mode { filter: brightness(.72) saturate(1.2); }
+body.mds-light .select2-container .select2-selection__choice :is(.select2-selection__choice__display, .select2-selection__choice__remove) { background-color: transparent !important; color: var(--SmartThemeBodyColor) !important; }
+body.mds-dressed #rm_button_selected_ch { opacity: .85; }
+body.mds-dressed:not(.mds-light) :where(.custom-message-mode) { filter: brightness(1.2); }
+body.mds-dressed.wtd #chat .last_mes :is(.swipe_left, .swipe_right):not(:hover) { opacity: 1 !important; text-shadow: none !important; }
+body.mds-dressed .wst-rm-api-aggregate-status__link { color: inherit; }
+body.mds-light #openai_settings [data-cc-toggle="true"] > .icon-supported { color: #2f7a1f; }
+
+/* On the parchment itself, links, small print and WT's plain Okay and Cancel buttons need dark letters on every look. */
+body.mds-dressed dialog.popup.mds-parchment.mds-parchment .weyland-menu :is(small, a) { color: #5a1414 !important; opacity: 1 !important; }
+body.mds-dressed dialog.popup.mds-parchment.mds-parchment :is(.popup-button-ok, .popup-button-cancel) { color: #ffe3d6 !important; background: #3a0f0f !important; border: 1px solid #7c2a24 !important; }
+
+/* WeyPhone, the character downloader and the image board look the same on every look (see shield.js). These are the colors and the font of WT's original Weyland theme. */
+body:is(.mds-dressed, .wtd) :is(#wp-panel, #wt-modal-overlay, #wbv-modal-overlay) { --black30a: rgba(0, 0, 0, 0.3); --black50a: rgba(0, 0, 0, 0.5); --black60a: rgba(0, 0, 0, 0.6); --black70a: rgba(0, 0, 0, 0.7); --black90a: rgba(0, 0, 0, 0.9); --black100: rgba(0, 0, 0, 1); --white20a: rgba(255, 255, 255, 0.2); --white30a: rgba(255, 255, 255, 0.3); --white50a: rgba(255, 255, 255, 0.5); --white60a: rgba(255, 255, 255, 0.6); --white70a: rgba(255, 255, 255, 0.7); --white100: rgba(255, 255, 255, 1); --grey10: rgb(25, 25, 25); --grey30: rgb(75, 75, 75); --grey50: rgb(125, 125, 125); --grey5020a: rgba(125, 125, 125, 0.2); --grey5050a: rgba(125, 125, 125, 0.5); --grey70: rgb(175, 175, 175); --grey75: rgb(190, 190, 190); --grey30a: rgba(50, 50, 50, 0.3); --grey7070a: rgba(175, 175, 175, 0.7); --fullred: rgba(255, 0, 0, 1); --crimson70a: rgba(100, 0, 0, 0.7); --crimson-hover: rgba(150, 50, 50, 0.5); --okGreen70a: rgba(0, 100, 0, 0.7); --cobalt30a: rgba(100, 100, 255, 0.3); --greyCAIbg: rgb(36, 36, 37); --ivory: rgb(220, 220, 210); --golden: rgb(248, 211, 0); --warning: rgba(255, 0, 0, 0.9); --active: rgb(88, 182, 0); --preferred: rgb(244, 67, 54); --interactable-outline-color: var(--white100); --interactable-outline-color-faint: var(--white20a); --reasoning-body-color: var(--SmartThemeEmColor); --reasoning-em-color: color-mix(in srgb, var(--SmartThemeEmColor) 67%, var(--SmartThemeBlurTintColor) 33%); --reasoning-saturation: 0.5; --SmartThemeBodyColor: rgba(170, 63, 63, 1); --SmartThemeEmColor: rgba(145, 145, 145, 1); --SmartThemeUnderlineColor: rgba(146, 85, 175, 1); --SmartThemeQuoteColor: rgba(198, 116, 18, 1); --SmartThemeBlurTintColor: rgba(23, 23, 23, 1); --SmartThemeChatTintColor: rgba(0, 0, 0, 0.8); --SmartThemeUserMesBlurTintColor: rgba(30, 30, 30, 0.9); --SmartThemeBotMesBlurTintColor: rgba(30, 30, 30, 0.9); --SmartThemeBlurStrength: calc(var(--blurStrength) * 1px); --SmartThemeShadowColor: rgba(0, 0, 0, 1); --SmartThemeBorderColor: rgba(0, 0, 0, 0.5); --SmartThemeCheckboxBgColorR: 170; --SmartThemeCheckboxBgColorG: 63; --SmartThemeCheckboxBgColorB: 63; --SmartThemeCheckboxTickColorValue: calc(((((var(--SmartThemeCheckboxBgColorR) * 299) + (var(--SmartThemeCheckboxBgColorG) * 587) + (var(--SmartThemeCheckboxBgColorB) * 114)) / 1000) - 128) * -1000); --SmartThemeCheckboxTickColor: rgb(var(--SmartThemeCheckboxTickColorValue), var(--SmartThemeCheckboxTickColorValue), var(--SmartThemeCheckboxTickColorValue)); --fontScale: 1; --mainFontSize: calc(var(--fontScale) * 15px); --mainFontFamily: "Noto Sans", sans-serif; --monoFontFamily: 'Noto Sans Mono', 'Courier New', Consolas, monospace; --blurStrength: 10; --shadowWidth: 5; }
+:where(body:is(.mds-dressed, .wtd) :is(#wp-panel, #wt-modal-overlay, #wbv-modal-overlay)) { font-family: "Noto Sans", sans-serif; color: rgba(170, 63, 63, 1); letter-spacing: normal; word-spacing: normal; font-weight: 400; font-style: normal; text-transform: none; text-shadow: 0 0 5px #000; image-rendering: auto; cursor: auto; scrollbar-color: auto; color-scheme: only light; }
+body:is(.mds-dressed, .wtd) :is(#wp-panel, #wt-modal-overlay, #wbv-modal-overlay) :not(.mds-app, .mds-app *) { backdrop-filter: none !important; }
 
 /* WeyPhone has one name for each app. The home screen shows the short one, and the WeyStore gets the full name here. */
 #wp-panel .wp-ws-p-design-studio .wp-ws-wordmark { display: block; font-family: Unbounded, Nunito, system-ui, sans-serif; font-size: 20px; font-weight: 700; line-height: 1.08; letter-spacing: -0.055em; color: #fff; text-shadow: 0 1px 8px #0009; }
