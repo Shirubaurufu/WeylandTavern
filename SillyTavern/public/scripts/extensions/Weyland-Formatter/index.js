@@ -699,6 +699,8 @@ async function formatMessage(messageId, mes = undefined) {
     }
     const preparation = extractPrivatePreparation(originalMessage, text => findPreparationReplyHeader(text, characterName));
     originalMessage = preparation.text;
+    // For the support report: did we run on the last reply, and did we find a sheet in it. Never any message text.
+    window.weylandFormatterStatus = { ...window.weylandFormatterStatus, last: { id: messageId, at: Date.now(), sheetRemoved: Boolean(preparation.reasoning) } };
     let reason = settings?.experimental && chat[messageId].extra.reasoning ? `${chat[messageId].extra.reasoning}\n\n---\n\n` : "";
     if (settings?.experimental && preparation.reasoning) reason += preparation.reasoning;
 
@@ -934,6 +936,8 @@ async function formatOutgoingMessages(data) {
     eventSource.on(event_types.CHAT_COMPLETION_PROMPT_READY, formatOutgoingMessages);
     eventSource.on(event_types.MESSAGE_RECEIVED, formatNewMessage);
     eventSource.on(event_types.MESSAGE_EDITED, formatMessage);
+    // Set only after the hooks are in, so a Formatter that crashed while loading reads as "did not load" in the support report.
+    window.weylandFormatterStatus = { ...window.weylandFormatterStatus, ready: true };
     eventSource.on(event_types.CHAT_CHANGED, () => {
         if (settings.experimental)
             showExperimentalWarning();

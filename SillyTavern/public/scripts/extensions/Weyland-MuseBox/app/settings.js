@@ -38,7 +38,7 @@ export function renderSettings(ctx) {
     // Ask Muse and Puppet each have their own model (Lucky, 2026-12-17); both rows share one builder.
     const modelRow = (task, label) => {
         const pref = currentModelPref(task);
-        const info = host.modelInfo?.(pref) || { label: 'Live chat', routed: '' };
+        const info = host.modelInfo?.(pref, task) || { label: 'Live chat', routed: '' };
         return el(
             'div',
             { class: 'setting-row' },
@@ -57,7 +57,7 @@ export function renderSettings(ctx) {
                             } catch (err) {
                                 toast(err.message || 'Could not save model', 'err');
                             }
-                        });
+                        }, task, () => ctx.render());
                     },
                 },
                 icon('cpu', 13),

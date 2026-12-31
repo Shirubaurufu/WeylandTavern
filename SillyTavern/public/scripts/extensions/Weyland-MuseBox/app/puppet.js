@@ -178,7 +178,7 @@ export function renderPuppet(ctx) {
 
     const modelLabel = el('span', {});
     const updateModelLabel = () => {
-        const info = host.modelInfo?.(chosenModel) || { label: 'Live chat', routed: '' };
+        const info = host.modelInfo?.(chosenModel, 'puppet') || { label: 'Live chat', routed: '' };
         modelLabel.textContent = info.routed ? `NaraNet: ${info.routed}` : info.label;
     };
     updateModelLabel();
@@ -195,7 +195,7 @@ export function renderPuppet(ctx) {
                     try {
                         await saveModelPref('puppet', val);
                     } catch {}
-                });
+                }, 'puppet', updateModelLabel);
             },
         },
         icon('cpu', 13),
@@ -218,7 +218,7 @@ export function renderPuppet(ctx) {
                 direction.trim(),
                 { length: lengthOpt, tone: toneOpt },
             );
-            const result = await host.generate(prompt, chosenModel, fallbackModelFor('puppet', chosenModel));
+            const result = await host.generate(prompt, chosenModel, fallbackModelFor('puppet', chosenModel), null, 'puppet');
             draftText = result;
             draftChatId = latestChat.id;
             playSfx('reply');

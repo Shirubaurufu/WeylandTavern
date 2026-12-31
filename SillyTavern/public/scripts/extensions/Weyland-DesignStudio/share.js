@@ -4,10 +4,10 @@
 // WT's real chat is never touched. lib/modern-screenshot.mjs (MIT) turns the copy into a picture, and the scene is painted behind it.
 // Nothing leaves the browser.
 
-import { paletteFrom } from './layouts/discord/palette.js?v=0.14.0';
+import { paletteFrom } from './layouts/discord/palette.js?v=0.14.6';
 import { saveSettings } from '/script.js';
-import { settings } from './packs.js?v=0.14.0';
-import { hide } from './hide.js?v=0.14.0';
+import { settings } from './packs.js?v=0.14.6';
+import { hide } from './hide.js?v=0.14.6';
 
 const DOTS = '...';
 const MARGIN = 28;
@@ -171,7 +171,7 @@ const blurOf = (style) => Number(String(style.backdropFilter || style.webkitBack
 
 /** @returns {Promise<Blob>} the finished PNG */
 export async function picture(mes, part, want) {
-    const { domToCanvas } = await import('./lib/modern-screenshot.mjs?v=0.14.0');
+    const { domToCanvas } = await import('./lib/modern-screenshot.mjs?v=0.14.6');
     const s = await stage(mes, part, want);
     try {
         const box = s.sheld.getBoundingClientRect(), view = s.doc.defaultView;

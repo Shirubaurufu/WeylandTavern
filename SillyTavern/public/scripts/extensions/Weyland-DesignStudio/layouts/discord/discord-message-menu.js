@@ -1,4 +1,4 @@
-// Message menu for the Discord layout: right-click a message on desktop, long-press it on a phone.
+// Message menu for the Discorgi layout: right-click a message on desktop, long-press it on a phone.
 // Every item runs WT's own button or option for that message, so behaviour (confirm popups, swipes,
 // branches, checkpoints) stays exactly WT's. The one new piece is "Prompt and tokens", a readable version
 // of WT's prompt itemization for that reply.

@@ -1,4 +1,4 @@
-// Weyland UI Switch: one control that picks the layout. Streamlined, Full UI, or Discord style.
+// Weyland UI Switch: one control that picks the layout. Streamlined, Full UI, or Discorgi style.
 //
 // Why this exists: Streamlined UI (extensions/streamlined-ui, on by default) is an ordinary extension, so
 // leaving it meant opening the settings menu, scrolling to "Manage extensions" and switching the extension
@@ -12,8 +12,8 @@
 // How the choice is stored:
 //   Streamlined  = streamlined-ui enabled (ST's own extension_settings.disabledExtensions).
 //   Full UI      = streamlined-ui disabled, extension_settings.weylandUiLayout not 'discord'.
-//   Discord style = streamlined-ui disabled, extension_settings.weylandUiLayout === 'discord'.
-// The Discord layout is a look in Mika's Design Studio and reads the same two settings.
+//   Discorgi style = streamlined-ui disabled, extension_settings.weylandUiLayout === 'discord'.
+// The Discorgi layout is a look in Mika's Design Studio and reads the same two settings.
 // Every switch saves the settings and reloads, exactly like ticking an extension in "Manage extensions".
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
@@ -23,12 +23,12 @@ import { isAppInstalled } from '../Weyland-WeyPhone/lib/weystore.js';
 import { disableExtension, enableExtension, extension_settings, extensionNames } from '../../extensions.js';
 
 const STREAMLINED = 'streamlined-ui';
-// The Discord layout is part of the Design Studio; the older separate extension still counts.
+// The Discorgi layout is part of the Design Studio; the older separate extension still counts.
 const STUDIO = ['Weyland-DesignStudio', 'third-party/Weyland-DesignStudio'];
 const DISCORD = ['weyland-discord-ui'];
 const LAYOUT_KEY = 'weylandUiLayout';
 const CONTROL_ID = 'weyland_ui_switch';
-// Full UI and Discord style: the header row of the Extensions menu ("Extensions", "Manage extensions", ...).
+// Full UI and Discorgi style: the header row of the Extensions menu ("Extensions", "Manage extensions", ...).
 const EXTENSIONS_HEADER_ROW = '#rm_extensions_block .extensions_block > .alignitemscenter';
 // Streamlined UI has no Extensions menu of its own: it folds extensions and user settings into the single
 // Settings panel (#rm_api_block, the gear in the top bar), so the control goes at the very top of that panel.
@@ -38,7 +38,7 @@ const ROW_ID = 'weyland_ui_switch_row';
 const LAYOUTS = [
     { id: 'streamlined', icon: 'fa-wand-magic-sparkles', label: 'Streamlined', title: 'The simpler Weyland layout' },
     { id: 'full', icon: 'fa-table-columns', label: 'Full UI', title: 'All of the SillyTavern menus' },
-    { id: 'discord', icon: 'fa-comments', label: 'Discord', title: 'Characters on the left, chats as channels, members on the right' },
+    { id: 'discord', icon: 'fa-comments', label: 'Discorgi', title: 'Characters on the left, chats as channels, members on the right' },
 ];
 
 function streamlinedEnabled() {
@@ -52,7 +52,7 @@ export function currentLayout() {
 }
 
 function availableLayouts() {
-    // Offer Discord style only when its extension is installed and not switched off by hand, and the player has the
+    // Offer Discorgi style only when its extension is installed and not switched off by hand, and the player has the
     // Design Studio on their phone (it ships off). Whoever is in it already always sees it.
     const on = (name) => extensionNames.includes(name) && !extension_settings.disabledExtensions.includes(name);
     const discordReady = currentLayout() === 'discord' || DISCORD.some(on)
@@ -69,7 +69,7 @@ async function switchTo(next) {
     } else if (now === 'streamlined') {
         await disableExtension(STREAMLINED); // saves and reloads
     } else {
-        // Full UI and Discord style differ only in our own setting.
+        // Full UI and Discorgi style differ only in our own setting.
         await saveSettings();
         location.reload();
     }

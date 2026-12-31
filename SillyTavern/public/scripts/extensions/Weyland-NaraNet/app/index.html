@@ -37,6 +37,9 @@
             <button class="icon-btn" id="openTasks" aria-label="Control Other Apps" title="Control Other Apps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h5v12h5M12 12h5"/><rect x="2" y="3" width="5" height="6" rx="1.5"/><rect x="17" y="9" width="5" height="6" rx="1.5"/><rect x="17" y="17" width="5" height="5" rx="1.5"/></svg></button>
             <button class="icon-btn" id="openSettings" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
           </div>
+          <button type="button" class="chrome-pill power-pill" id="powerBtn" role="switch" aria-checked="true" aria-label="NaraNet" title="Turn off NaraNet">
+            <i class="fa-solid fa-power-off" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
       <div class="mast-status">
@@ -60,7 +63,6 @@
     <section class="screen" id="s-home" role="tabpanel" aria-labelledby="t-home">
       <div class="banner" id="banner" role="status" hidden></div>
       <div class="card setup-card" id="setupCard"></div>
-      <div class="card glass classic-note"><b>The classic Router is in charge</b><p>Only one router runs at a time, so NaraNet isn’t picking models right now.</p><button class="btn quick magenta" data-classic="off">Use NaraNet instead</button></div>
       <div class="notice warn dropped-notice" id="droppedNotice" hidden></div>
       <div id="mapWrap">
         <div class="topo-head">
@@ -93,7 +95,6 @@
 
     <!-- MIX -->
     <section class="screen" id="s-mix" role="tabpanel" aria-labelledby="t-mix" hidden>
-      <div class="card glass classic-note"><b>The classic Router is in charge</b><p>Mixing here is paused while it runs.</p><button class="btn quick magenta" data-classic="off">Use NaraNet instead</button></div>
       <div class="card glass setup-note"><b>Connect a key first</b><p>Mixing needs models to mix. Set up a key on the Network tab.</p><button class="btn quick ghost" data-gohome="1">Go to Network</button></div>
       <div class="card glass mix-invite mix-switch-card" id="mixCard">
         <div class="switch-row">

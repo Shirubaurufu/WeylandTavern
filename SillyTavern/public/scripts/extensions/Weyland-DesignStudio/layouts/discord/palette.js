@@ -1,8 +1,8 @@
-// The Discord layout in the colors of whatever theme is on.
+// The Discorgi layout in the colors of whatever theme is on.
 // The layout only draws with its own --wtd-* colors. This works them out from WT's theme colors, keeps the text readable,
 // and writes them as "body.wtd { ... }". A theme that wants more say sets its own in "html body.wtd { ... }", which wins.
 
-/** extension_settings key: true keeps Discord's own grays whatever theme is on. */
+/** extension_settings key: true keeps Discorgi's own grays whatever theme is on. */
 export const CLASSIC_KEY = 'weylandDiscordClassic';
 
 const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
@@ -45,14 +45,14 @@ export function paletteFrom(read) {
     };
 }
 
-/** Discord's own dark colors and typeface, the same as at the top of discord.css. */
+/** Discorgi's own dark colors and typeface, the same as at the top of discord.css. */
 const CLASSIC = `--wtd-rail: #1e1f22; --wtd-side: #2b2d31; --wtd-chat: #313338; --wtd-user: #232428; --wtd-hover: #35373c; --wtd-active: #404249; --wtd-line: #3f4147; --wtd-input: #383a40; --wtd-text: #dbdee1; --wtd-soft: #b5bac1; --wtd-muted: #949ba4; --wtd-head: #f2f3f5; --wtd-accent: #5865f2; --wtd-green: #23a559; --wtd-pop: #111214; --wtd-edge: #26272b; --wtd-btn: #4e5058; --wtd-btn-hover: #6d6f78; --wtd-btn-text: #ffffff; --wtd-link: #00a8fc; --wtd-quote: #ffd866; --wtd-em: #aeadad; --wtd-under: #ab9df2; --SmartThemeQuoteColor: #ffd866; --SmartThemeEmColor: #aeadad; --SmartThemeUnderlineColor: #ab9df2; --wt-header-font: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;`;
 
 const style = document.createElement('style');
 style.id = 'wtd-palette';
 let classic = () => false;
 export function applyPalette() {
-    // Looks can bring their own colors in "html body.wtd", so Discord's grays need a stronger rule to win.
+    // Looks can bring their own colors in "html body.wtd", so Discorgi's grays need a stronger rule to win.
     if (classic()) { style.textContent = `html body.wtd.wtd.wtd { ${CLASSIC} }`; return; }
     const at = getComputedStyle(document.documentElement);
     const colors = paletteFrom((name) => at.getPropertyValue(`--SmartTheme${name}`).trim());

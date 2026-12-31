@@ -1,4 +1,4 @@
-// The composer's "+" menu for the Discord layout. It replaces WT's options menu (the bars icon) and the
+// The composer's "+" menu for the Discorgi layout. It replaces WT's options menu (the bars icon) and the
 // extensions wand with one grouped menu. Every item clicks WT's own option or extension entry, so any
 // confirmation or popup is still WT's. Items only appear when WT has them (an extension can be off).
 //

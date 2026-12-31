@@ -377,19 +377,32 @@ export function closeModal() {
 }
 
 // ===== Reusable Model Picker Modal (honors NaraNet routing + live chat default) =====
-export function openModelPicker(currentModel, onPick) {
-    const info = host.modelInfo?.(currentModel) || { live: '', routed: '', label: 'Live chat model' };
+export function openModelPicker(currentModel, onPick, task = 'muse', onRelease = null) {
+    const info = host.modelInfo?.(currentModel, task) || { live: '', routed: '', label: 'Live chat model' };
     const list = [...new Set([...(host.models?.(currentModel) || []), ...(currentModel ? [currentModel] : [])])];
     const body = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
 
+    // While NaraNet picks this model, a pick made here would do nothing, so the list is swapped for a way to take it back.
     if (info.routed) {
         body.append(
+            el('div', { class: 'notice-pill ok' }, `NaraNet picked ${info.routed}`),
             el(
-                'div',
-                { class: 'notice-pill ok' },
-                `NaraNet is routing MuseBox to ${info.routed}`,
+                'button',
+                {
+                    class: 'btn btn-primary',
+                    onClick: () => {
+                        playSfx('tap');
+                        host.clearRoute?.(task);
+                        onRelease?.();
+                        closeModal();
+                        openModelPicker(currentModel, onPick, task, onRelease);
+                    },
+                },
+                'Undo',
             ),
         );
+        openModal('Choose model', body);
+        return;
     }
 
     const makeOption = (val, label, tag = '') => {

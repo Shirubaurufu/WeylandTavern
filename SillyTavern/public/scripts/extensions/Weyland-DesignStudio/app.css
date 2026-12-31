@@ -56,9 +56,9 @@
 .mds-app .mds-looks { position: relative; z-index: 1; }
 .mds-app .mds-look { position: relative; margin: -5px 0; }
 .mds-app .mds-ribbon { position: relative; z-index: 2; display: flex; align-items: center; width: 100%; height: 72px; padding: 0 22px; text-align: left; transition: height 0.5s; }
-.mds-app .mds-strip, .mds-app .mds-patch { position: absolute; background: linear-gradient(90deg, #0a1224c4 45%, #0a122440 90%), var(--scene) 50% 58% / cover, var(--paint); }
+.mds-app .mds-strip, .mds-app .mds-patch { position: absolute; background: linear-gradient(90deg, #0a1224c4 45%, #0a122466 72%, #0a122499 88%), var(--scene) 50% 58% / cover, var(--paint); }
 .mds-app .mds-strip { inset: 0; -webkit-mask: var(--ribbon) center / 100% 100%; mask: var(--ribbon) center / 100% 100%; transition: opacity 0.3s 0.2s; }
-.mds-app .mds-name { position: relative; flex: 1; min-width: 0; color: #fff; opacity: 0.74; font-size: 16px; font-weight: 500; line-height: 1.1; letter-spacing: -0.045em; transform-origin: 0 50%; transition: scale 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s; }
+.mds-app .mds-name { position: relative; flex: 1; min-width: 0; color: #fff; opacity: 0.92; font-size: 16px; font-weight: 500; line-height: 1.1; letter-spacing: -0.045em; transform-origin: 0 50%; transition: scale 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s; }
 .mds-app .mds-ribbon:hover .mds-name { opacity: 1; }
 .mds-app .mds-tick { position: relative; display: none; align-items: center; gap: 6px; color: #fff; font-size: 14px; font-weight: 800; }
 .mds-app .mds-tick:not(:empty) { display: flex; }
@@ -85,6 +85,8 @@
     transition: opacity 0.25s;
 }
 .mds-app .is-open .mds-patch { opacity: 1; -webkit-mask-position: 50% 50%, 0 0; mask-position: 50% 50%, 0 0; transition: opacity 0.1s, mask-position 0.9s cubic-bezier(0.3, 0.6, 0.2, 1), -webkit-mask-position 0.9s cubic-bezier(0.3, 0.6, 0.2, 1); }
+/* The brushed edge can dip under a name and show the page, so names carry a soft shadow of their own. */
+.mds-app .mds-look .mds-name { text-shadow: 0 0 2px #0a1224b3, 0 1px 5px #0a122499, 0 0 12px #0a122480; }
 .mds-app .is-open .mds-strip { opacity: 0; }
 .mds-app .is-open .mds-ribbon { height: 78px; padding-top: 8px; cursor: default; }
 .mds-app .is-open .mds-name { opacity: 1; scale: 1.42; font-weight: 700; flex: none; max-width: 70%; white-space: nowrap; }
@@ -115,7 +117,7 @@
 .mds-app .mds-versions.mds-long button { min-width: 0; padding: 4px 6px; font-size: 11px; line-height: 1.25; }
 .mds-app .mds-versions.mds-many { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; border-radius: 18px; }
 .mds-app .mds-versions.mds-many button { min-width: 0; min-height: 32px; padding: 2px; border-radius: 14px; font-size: 10.5px; }
-.mds-app .mds-versions button[aria-checked="true"] { background: var(--paint); color: #10151f; font-weight: 700; }
+.mds-app .mds-versions button[aria-checked="true"] { background: var(--paint); color: var(--on, #10151f); font-weight: 700; }
 .mds-app .mds-act { display: flex; gap: 10px; }
 .mds-app .mds-use { flex: 1; min-height: 50px; border-radius: 25px; background: #fff; color: #10151f; font-size: 15px; font-weight: 700; letter-spacing: -0.04em; text-align: center; }
 .mds-app .mds-use:disabled { background: #0a1224c7; color: #fff; cursor: default; opacity: 1; }
@@ -127,7 +129,7 @@
 .mds-app .mds-nav { position: relative; z-index: 2; flex: none; display: flex; justify-content: center; gap: 10px; padding: 6px 18px 8px; }
 .mds-app .mds-nav button { position: relative; isolation: isolate; flex: 1; max-width: 190px; min-height: 48px; font-size: 13px; font-weight: 500; letter-spacing: -0.03em; text-align: center; }
 .mds-app .mds-nav button::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--mds-paint); -webkit-mask: var(--daub) center / 100% 100%; mask: var(--daub) center / 100% 100%; clip-path: inset(0 100% 0 0); transition: clip-path 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
-.mds-app .mds-nav button[aria-current] { color: #10151f; font-weight: 700; }
+.mds-app .mds-nav button[aria-current] { color: var(--mds-on, #10151f); font-weight: 700; }
 .mds-app .mds-nav button[aria-current]::before { clip-path: inset(0); }
 .mds-app .mds-nav.has-news button:last-child::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: #ff6b5e; vertical-align: 2px; }
 .mds-app .mds-more { display: block; min-height: 48px; margin: 18px auto 0; padding: 0 24px; border-radius: 24px; background: var(--mds-ink); color: var(--mds-paper); font-weight: 800; }
@@ -173,7 +175,7 @@
 .mds-app .mds-ask { display: flex; gap: 10px; }
 .mds-app .mds-ask .mds-btn { flex: 1; min-height: 48px; }
 .mds-app .mds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 18px; border-radius: 24px; background: var(--k3); color: var(--t); font-weight: 800; }
-.mds-app .mds-go { background: var(--mds-paint); color: #10151f; }
+.mds-app .mds-go { background: var(--mds-paint); color: var(--mds-on, #10151f); }
 
 @media (prefers-reduced-motion: reduce) { .mds-app *, .mds-app *::before { transition: none !important; } }
 

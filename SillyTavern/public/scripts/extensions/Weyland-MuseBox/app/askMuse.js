@@ -863,7 +863,7 @@ export function renderAskMuse(
     // Inline model pill + Private Notes attach pill
     const modelLabel = el('span', {});
     const updateModelPill = () => {
-        const info = host.modelInfo?.(chosenModel) || { label: 'Live chat', routed: '' };
+        const info = host.modelInfo?.(chosenModel, 'muse') || { label: 'Live chat', routed: '' };
         modelLabel.textContent = info.routed ? `NaraNet: ${info.routed}` : info.label;
     };
 
@@ -879,7 +879,7 @@ export function renderAskMuse(
                     try {
                         await saveModelPref('muse', val);
                     } catch {}
-                });
+                }, 'muse', updateModelPill);
             },
         },
         icon('cpu', 13),
@@ -999,7 +999,7 @@ export function renderAskMuse(
                 last = text;
                 latestText = text;
                 if (!streamRaf) streamRaf = requestAnimationFrame(flushStream);
-            });
+            }, 'muse');
             cancelAnimationFrame(streamRaf);
             streamRaf = 0;
             if (!shell.isConnected) return;
