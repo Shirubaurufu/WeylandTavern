@@ -4,7 +4,9 @@ const picture = (el) => getComputedStyle(el).backgroundImage;
 
 function fit(dialog) {
     if (!dialog.querySelector('.weyland-menu')) return;
-    dialog.classList.toggle('mds-menu', !picture(dialog).includes('/Menu_Body'));
+    const parchment = picture(dialog).includes('/Menu_Body');
+    dialog.classList.toggle('mds-menu', !parchment);
+    dialog.classList.toggle('mds-parchment', parchment);
     dialog.querySelectorAll('.menu_button.result-control').forEach((el) => el.classList.toggle('mds-menu-key', picture(el).includes('/Menu_Button')));
 }
 

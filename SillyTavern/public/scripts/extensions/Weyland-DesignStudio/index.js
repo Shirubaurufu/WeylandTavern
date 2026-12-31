@@ -5,7 +5,9 @@
 //   own.js      a theme's own HTML on the page, with layout.js deciding what is allowed in it
 //   format.js   the rules of the .weytheme format, shared with the packing tool
 //   share.js    pictures of messages, made with lib/modern-screenshot.mjs
+//   fonts.js    fonts a look asks for: added by the player, installed on the device, or the look's own backup
 //   faces.js    centers square pictures in round avatars
+//   keep.js     keeps the player's own Hide Chat Avatars and message numbers when the theme changes
 //   hide.js     hides names and faces in those pictures
 //   rivals.js   other UI extensions that would clash with a look
 //   layouts/    layouts every theme can wear: Discord
@@ -16,16 +18,17 @@
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
 import { extension_settings, extensionNames } from '/scripts/extensions.js';
-import { registerApp } from './app.js?v=0.13.10';
+import { registerApp } from './app.js?v=0.14.0';
 import { eventSource, event_types } from '/script.js';
 import { power_user } from '/scripts/power-user.js';
-import { isAppInstalled } from '../Weyland-WeyPhone/lib/weystore.js';
-import { remove, settings, startAll } from './packs.js?v=0.13.10';
-import { startLayout } from './layouts/discord/pack.js?v=0.13.10';
-import { discordLayoutActive } from './layouts/discord/discord.js?v=0.13.10';
-import { watch } from './own.js?v=0.13.10';
-import { startSharing } from './share.js?v=0.13.10';
-import { centerFaces } from './faces.js?v=0.13.10';
+import { isAppInstalled } from '../Weyland-WeyPhone/lib/weystore.js?v=0.14.0';
+import { remove, settings, startAll } from './packs.js?v=0.14.0';
+import { startLayout } from './layouts/discord/pack.js?v=0.14.0';
+import { discordLayoutActive } from './layouts/discord/discord.js?v=0.14.0';
+import { watch } from './own.js?v=0.14.0';
+import { startSharing } from './share.js?v=0.14.0';
+import { centerFaces } from './faces.js?v=0.14.0';
+import { keepChoices } from './keep.js?v=0.14.0';
 
 // Its earlier names. Two copies would run the same theme code twice.
 const OLD = ['Weyland-WeyTheme', 'weyland-discord-ui', 'weyland-discord-layout', 'weyland-crossing'];
@@ -53,6 +56,7 @@ function init() {
         startLayout();
         startSharing();
         centerFaces();
+        keepChoices();
         if (settings().packs.discord) eventSource.on(event_types.APP_READY, () => { if (settings().packs.discord) remove('discord'); });
         return startAll();
     };

@@ -2,10 +2,10 @@
     "name": "Weyland-DesignStudio",
     "display_name": "Mika's Design Studio",
     "description": "Themes and layouts for WeylandTavern, in an app on your WeyPhone. Get new looks from the store, or add your own .weytheme files.",
-    "version": "0.13.10",
+    "version": "0.14.0",
     "author": "fdigl",
     "loading_order": 1001,
-    "js": "index.js?v=0.13.10",
-    "css": "style.css?v=0.13.10",
+    "js": "index.js?v=0.14.0",
+    "css": "style.css?v=0.14.0",
     "optional": false
 }
