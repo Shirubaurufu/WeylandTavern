@@ -3,15 +3,15 @@
 import { extension_settings } from '/scripts/extensions.js';
 import { saveSettingsDebounced } from '/script.js';
 import { power_user } from '/scripts/power-user.js';
-import { applyTextColors, discordLayoutActive, PLAIN_TEXT_KEY, startDiscordLayout } from './discord.js?v=0.13.10';
-import { applyPalette, CLASSIC_KEY, watchPalette } from './palette.js?v=0.13.10';
+import { applyTextColors, discordLayoutActive, PLAIN_TEXT_KEY, startDiscordLayout } from './discord.js?v=0.14.0';
+import { applyPalette, CLASSIC_KEY, watchPalette } from './palette.js?v=0.14.0';
 
 /** The Discord look already is Discord's own colors, in dark or light, so the switch for them has nothing to do there. */
 const ownColors = () => /^Discord( Full| Lite)?( Light)?$/.test(power_user.theme);
 
 export async function startLayout() {
     if (discordLayoutActive()) {
-        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('discord.css?v=0.13.10', import.meta.url).href });
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('discord.css?v=0.14.0', import.meta.url).href });
         const loaded = new Promise((done) => { sheet.onload = done; sheet.onerror = done; });
         document.head.append(sheet);
         await loaded;

@@ -6,14 +6,17 @@
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
+import { noticeChoice } from './keep.js?v=0.14.0';
 import { getRequestHeaders, saveSettings } from '/script.js';
 import { disableExtension, enableExtension, extension_settings, extensionNames } from '/scripts/extensions.js';
 import { power_user } from '/scripts/power-user.js';
-import { about, compareVersions, STUDIO } from './format.js?v=0.13.10';
-import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.13.10';
-import { rivals, rivalName } from './rivals.js?v=0.13.10';
-import { watchMenus } from './menus.js?v=0.13.10';
-import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.13.10';
+import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.14.0';
+import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.14.0';
+import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.14.0';
+import { rivals, rivalName } from './rivals.js?v=0.14.0';
+import { watchMenus } from './menus.js?v=0.14.0';
+import { watchThemes } from './shield.js?v=0.14.0';
+import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.14.0';
 
 /** The shelf that ships with this app. It is used when the public store can't be reached. */
 const SHELF = new URL(`store/catalog.json?v=${STUDIO}`, import.meta.url).href;
@@ -121,10 +124,14 @@ const hasTheme = (name) => installedThemes().includes(name);
 const hidesBehind = () => /\.\w+-vn\b/.test(power_user.custom_css || '');
 /** Whether the look has light boxes. It goes by the background, because WT's own Weyland theme has dark red text on black. */
 const isLight = () => { const [r, g, b] = (String(power_user.blur_tint_color || '').match(/[\d.]+/g) || [0, 0, 0]).map(Number); return r * 0.3 + g * 0.59 + b * 0.11 >= 128; };
+/** Whether one of the Studio's looks is on, other than WT's original. */
+const isDressed = () => power_user.theme !== DEFAULT_THEME && Object.values(settings().packs).some((pack) => Object.values(pack.themes || {}).includes(power_user.theme));
 const room = () => {
     document.body.classList.toggle('mds-room', settings().room !== false);
     document.body.classList.toggle('mds-behind', settings().behind !== false && hidesBehind());
     document.body.classList.toggle('mds-light', isLight());
+    document.body.classList.toggle('mds-dressed', isDressed());
+    document.body.classList.toggle('mds-aesthetica-light', /^Aesthetica( Full)? Light$/.test(power_user.theme));
 };
 /** WT writes the look's CSS into one style element, whichever way the look was picked. */
 function watchLook() {
@@ -668,6 +675,45 @@ const row = (id, o) => (o.type === 'choice'
     : `<label class="mds-row"><span>${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span>
         <input type="checkbox" role="switch" data-pack="${esc(id)}" data-opt="${esc(o.key)}" ${o.value ? 'checked' : ''}></label>`);
 
+/** What happened to the last font files, shown in the Fonts section until Options closes. */
+let fontNote = '';
+/** The font that the picked files are for, or '' to sort them by name. */
+let fontFor = '';
+function fontsHtml() {
+    const all = fontLooks(), spare = spareFonts();
+    const bin = (key, name) => `<button type="button" class="mds-mini" data-font-remove="${esc(key)}" aria-label="Remove your ${esc(name)} files"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>`;
+    const one = (f) => {
+        const key = fontKey(f.name), now = fontState(f);
+        return `<div class="mds-row mds-font" data-state="${now.state}"><span><b style="font-family:${esc(now.stack)} !important">${esc(f.name)}</b>${f.use ? `<small>${esc(f.use)}</small>` : ''}<small>${esc(now.text)}</small></span>
+            ${now.state === 'added' ? bin(key, f.name) : ''}<button type="button" class="mds-mini" data-font="${esc(key)}" aria-label="Add files for ${esc(f.name)}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div>`;
+    };
+    return `${all.length ? `<h3>Fonts</h3><div class="mds-list"><button type="button" class="mds-row" data-font=""><span>Add font files<small>Pick as many as you like and I'll sort them. They're saved in your WT, so all your devices get them</small></span><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div>
+        <p class="mds-fontnote" role="status">${esc(fontNote)}</p>` : ''}
+        ${all.map((l) => `<h3>Fonts in ${esc(l.name)}</h3><div class="mds-list">${l.fonts.map(one).join('')}</div>`).join('')}
+        ${spare.length ? `<h3>Fonts your looks don't use</h3><div class="mds-list">${spare.map((f) => `<div class="mds-row mds-font"><span><b>${esc(f.name)}</b><small>${esc(f.text)}</small></span>${bin(f.key, f.name)}</div>`).join('')}</div>` : ''}`;
+}
+/** Adds font files, for one font or sorted by name, and says what became of them. */
+async function takeFonts(files, key = '') {
+    if (!files.length || busy) return;
+    busy = true;
+    sheet = 'options';
+    fontNote = 'one sec...';
+    render();
+    try {
+        const { done, lost, bad } = await addFonts(files, key);
+        fontNote = [
+            done.length && `Added ${listOf(done)}. Your other devices get ${done.length > 1 ? 'them' : 'it'} the next time WT loads there.`,
+            lost.length && `I couldn't tell what ${listOf(lost)} ${lost.length > 1 ? 'are' : 'is'} for. Use the plus next to the right font.`,
+            ...bad.map((b) => `${b}.`),
+        ].filter(Boolean).join(' ');
+    } catch (error) {
+        console.error('[Design Studio] Could not add the fonts', error);
+        fontNote = 'That didn\'t work. Check your connection and try again.';
+    }
+    busy = false;
+    render();
+}
+
 function optionsHtml() {
     const more = extras().map(([id, hooks]) => {
         let o = null;
@@ -680,6 +726,7 @@ function optionsHtml() {
     return `<h3>Layout</h3><div class="mds-list" role="radiogroup" aria-label="Layout">${LAYOUTS.map((l) => `
             <button type="button" class="mds-row mds-choice" role="radio" aria-checked="${l.id === currentLayout()}" data-layout-pick="${l.id}"><span>${l.label}<small>${l.note}</small></span></button>`).join('')}</div>
         ${more}
+        ${fontsHtml()}
         ${others.length ? `<h3>Your other themes</h3><div class="mds-list"><label class="mds-row mds-stack"><span>Use a theme from WT's own list</span>
             <select data-other><option value="">${mine.has(now) ? 'Pick one' : esc(now)}</option>${others.filter((n) => n !== now).map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label></div>` : ''}
         <h3>Import files</h3><div class="mds-list"><button type="button" class="mds-row" data-file><span>Add a .weytheme file<small>From Mika, you "Lucky" tester ;D</small></span><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div>`;
@@ -694,6 +741,7 @@ function newsHtml(look, since = '0.0.0') {
 function aboutHtml(look) {
     const line = [`Version ${look.version}`, look.updated && niceDate(look.updated), `by ${look.author}`, look.license].filter(Boolean).join(', ');
     return `<p>${esc(look.description || look.summary || '')}</p><p class="mds-fine">${esc(line)}</p>
+        ${look.fonts?.length ? `<h3>Fonts</h3><p>It looks best with ${esc(listOf(look.fonts.map((f) => f.name)))}. If you have them, add the files under Options. It has its own fonts for everyone else.</p>` : ''}
         ${look.tags?.length ? `<p class="mds-tags">${look.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : ''}${newsHtml(look)}
         ${look.credits?.length ? `<h3>Credits</h3><ul class="mds-credits">${look.credits.map((c) => `<li>${esc(c.name)}${c.by ? ` by ${esc(c.by)}` : ''}${c.license ? `<small>${esc(c.license)}</small>` : ''}</li>`).join('')}</ul>` : ''}`;
 }
@@ -747,7 +795,7 @@ function frame() {
         <div class="mds-looks"></div>
     </div>
     <nav class="mds-nav" style="--daub:url('${asset('art/daub.webp')}')"><button type="button" data-page="mine">My looks</button><button type="button" data-page="store">Store</button></nav>
-    <input type="file" accept=".weytheme" hidden><div class="mds-over"></div>`;
+    <input type="file" accept=".weytheme" hidden><input type="file" data-fonts accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/octet-stream" multiple hidden><div class="mds-over"></div>`;
 }
 
 const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
@@ -893,8 +941,10 @@ async function onClick(event) {
     else if ('clash' in d) { const list = clashes(); if (list.length) askClash(list); }
     else if ('check' in d) await updateAll({ byHand: true });
     else if ('reload' in d) askReload();
-    else if ('options' in d) ask('options');
-    else if ('file' in d) /** @type {HTMLInputElement} */ (root.querySelector('input[type="file"]')).click();
+    else if ('options' in d) { fontNote = ''; ask('options'); }
+    else if ('font' in d) { fontFor = d.font; /** @type {HTMLInputElement} */ (root.querySelector('input[data-fonts]')).click(); }
+    else if ('fontRemove' in d) { fontNote = ''; await removeFont(d.fontRemove); render(); }
+    else if ('file' in d) /** @type {HTMLInputElement} */ (root.querySelector('input[accept=".weytheme"]')).click();
     else if ('undo' in d) await wear(previous, { undo: true });
     else if ('remove' in d) {
         ask({ title: `Remove ${look.name}?`, text: 'WT saves your settings and reloads. You can get it again any time. Themes you changed yourself stay in WT\'s list.', action: 'Remove', run: () => takeDown(look) });
@@ -925,6 +975,7 @@ async function onClick(event) {
 
 function onChange(event) {
     const el = /** @type {HTMLInputElement} */ (event.target);
+    if ('fonts' in el.dataset) { const files = [...el.files]; el.value = ''; takeFonts(files, fontFor); return; }
     if (el.type === 'file') { sheet = null; addFile(el.files[0]); el.value = ''; return; }
     if ('other' in el.dataset) { if (el.value) { sheet = null; wear(el.value); } return; }
     const { pack, opt } = el.dataset;
@@ -934,11 +985,12 @@ function onChange(event) {
 }
 
 function onDrop(event) {
-    const file = [...(event.dataTransfer?.files || [])].find((f) => f.name.endsWith('.weytheme'));
-    if (event.type === 'dragover' ? !event.dataTransfer?.types?.includes('Files') : !file) return;
+    const files = [...(event.dataTransfer?.files || [])], file = files.find((f) => f.name.endsWith('.weytheme'));
+    const fonts = fontLooks().length ? files.filter((f) => /\.(ttf|otf|woff2?)$/i.test(f.name)) : [];
+    if (event.type === 'dragover' ? !event.dataTransfer?.types?.includes('Files') : !file && !fonts.length) return;
     event.preventDefault();
     event.stopPropagation(); // WT imports dropped files as characters
-    if (event.type === 'drop') addFile(file);
+    if (event.type === 'drop') { if (file) addFile(file); else takeFonts(fonts); }
 }
 
 // ---------------------------------------------------------------- the phone
@@ -999,6 +1051,7 @@ function wakeUp(start, old) {
         const begin = async () => {
             await ready;
             while (!installedThemes().length) await wait(500);
+            noticeChoice();
             const again = settings().wearAgain;
             if (again) {
                 delete settings().wearAgain;
@@ -1015,6 +1068,7 @@ function wakeUp(start, old) {
     room();
     watchLook();
     watchMenus();
+    watchThemes();
 }
 
 export function registerApp(start, old = [], now = true) {

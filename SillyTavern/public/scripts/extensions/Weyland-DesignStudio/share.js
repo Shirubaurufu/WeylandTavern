@@ -4,10 +4,10 @@
 // WT's real chat is never touched. lib/modern-screenshot.mjs (MIT) turns the copy into a picture, and the scene is painted behind it.
 // Nothing leaves the browser.
 
-import { paletteFrom } from './layouts/discord/palette.js?v=0.13.10';
+import { paletteFrom } from './layouts/discord/palette.js?v=0.14.0';
 import { saveSettings } from '/script.js';
-import { settings } from './packs.js?v=0.13.10';
-import { hide } from './hide.js?v=0.13.10';
+import { settings } from './packs.js?v=0.14.0';
+import { hide } from './hide.js?v=0.14.0';
 
 const DOTS = '...';
 const MARGIN = 28;
@@ -143,7 +143,7 @@ async function stage(mes, part, { header, user, char }) {
     await pseudoPictures(doc, sheld);
     // Fonts only start loading once something is laid out, and sizes taken before that would be the fallback font's.
     void sheld.offsetHeight;
-    await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 4000))]);
+    await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 8000))]);
     await Promise.all([...doc.images].map((i) => i.decode().catch(() => {})));
     // The library pins every box to its size here. A row that fits now must not wrap over a fraction of a pixel.
     for (const el of copy.querySelectorAll(`${HEADER}, :is(${HEADER}) *, .ch_name, .name_text`)) {
@@ -171,7 +171,7 @@ const blurOf = (style) => Number(String(style.backdropFilter || style.webkitBack
 
 /** @returns {Promise<Blob>} the finished PNG */
 export async function picture(mes, part, want) {
-    const { domToCanvas } = await import('./lib/modern-screenshot.mjs?v=0.13.10');
+    const { domToCanvas } = await import('./lib/modern-screenshot.mjs?v=0.14.0');
     const s = await stage(mes, part, want);
     try {
         const box = s.sheld.getBoundingClientRect(), view = s.doc.defaultView;

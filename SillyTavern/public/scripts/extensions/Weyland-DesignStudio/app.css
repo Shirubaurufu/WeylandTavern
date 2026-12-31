@@ -157,6 +157,13 @@
 .mds-app .mds-choice::after { content: ""; flex: none; width: 20px; height: 20px; border: 2px solid var(--t2); border-radius: 50%; }
 .mds-app .mds-choice[aria-checked="true"]::after { border: 6px solid var(--red); background: #fff; }
 
+/* Fonts a look asks for */
+.mds-app .mds-font { cursor: default; }
+.mds-app .mds-font b { display: block; font-size: 17px; font-weight: 400; letter-spacing: 0; line-height: 1.3; }
+.mds-app .mds-mini { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--k3); color: var(--t); font-size: 15px; text-align: center; }
+.mds-app .mds-sheet .mds-fontnote { margin: 8px 2px 0; font-size: 13px; }
+.mds-app .mds-fontnote:empty { display: none; }
+
 /* Sheets stay inside the phone */
 .mds-app .mds-scrim { position: absolute; z-index: 4; inset: 0; background: #06080ea6; }
 .mds-app .mds-sheet { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; max-height: 88%; overflow: hidden auto; padding: 18px 16px; border-radius: 24px 24px 0 0; background: var(--k2); color: var(--t); }

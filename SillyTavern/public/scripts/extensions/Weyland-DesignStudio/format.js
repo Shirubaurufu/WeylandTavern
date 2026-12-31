@@ -3,13 +3,18 @@
 
 export const FORMAT = 1;
 /** This Design Studio's version, the same as in manifest.json. A look can ask for a newer one with "needs". */
-export const STUDIO = '0.13.10';
+export const STUDIO = '0.14.0';
 export const MAX_FILES = 2000;
 export const MAX_BYTES = 300 * 1024 * 1024;
 export const LAYOUT_IDS = ['streamlined', 'full', 'discord'];
 
 const TEXT = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const COLOR = /^#[0-9a-f]{6}$/i;
+
+/** A font's short name, for its CSS variable and its saved files: "Handel Gothic" is handel-gothic. */
+export const fontKey = (name) => String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const FAMILY = (v) => TEXT(v, 60) && !/["\\;{}<>\n]/.test(v);
+const FAMILIES = (v) => v === undefined || FAMILY(v) || (Array.isArray(v) && v.length > 0 && v.length <= 12 && v.every(FAMILY));
 
 /** A path inside the archive: relative, forward slashes, no way out. */
 export const isInside = (path) => typeof path === 'string' && !!path && !/^[/\\]|\\|:|^\.\.?(\/|$)|\/\.\.?(\/|$)|[\0-\x1f]/.test(path);
@@ -66,6 +71,21 @@ export function checkManifest(m, has) {
         if (new Set(sets.map((v) => `${v.set}/${v.color}`)).size !== sets.length) bad.push('Two versions share a set and a color');
         if (new Set(m.versions.map((v) => v?.label)).size !== m.versions.length) bad.push('Two versions share a label');
     }
+    if (m.fonts !== undefined) {
+        if (!Array.isArray(m.fonts) || !m.fonts.length || m.fonts.length > 24) bad.push('"fonts" must list 1 to 24 fonts');
+        else {
+            for (const f of m.fonts) {
+                if (!FAMILY(f?.name) || !fontKey(f.name)) { bad.push('Every font needs a "name" of up to 60 characters, with letters or numbers from A to Z in it'); continue; }
+                if (!FAMILIES(f.also)) bad.push(`${f.name}'s "also" must list other names it is installed under`);
+                if (!FAMILIES(f.backup)) bad.push(`${f.name}'s "backup" must name a font family from your CSS`);
+                else if ([f.name, f.also].flat().some((n) => n && [f.backup].flat().includes(n))) bad.push(`${f.name}'s "backup" needs a family name of its own, or the installed font is never used`);
+                if (f.generic !== undefined && !['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui'].includes(f.generic)) bad.push(`${f.name}'s "generic" must be serif, sans-serif, monospace, cursive, fantasy or system-ui`);
+                if (f.use !== undefined && !TEXT(f.use, 60)) bad.push(`${f.name}'s "use" is longer than 60 characters`);
+            }
+            if (new Set(m.fonts.map((f) => fontKey(f?.name))).size !== m.fonts.length) bad.push('Two fonts share a name');
+            if (compareVersions(m.needs || '0', '0.14.0') < 0) bad.push('A look with "fonts" must say "needs": "0.14.0" or newer');
+        }
+    }
     if (m.styles !== undefined && !Array.isArray(m.styles)) bad.push('"styles" must be a list');
     else for (const s of m.styles || []) file(s, 'A style');
     if (m.script !== undefined) file(m.script, 'The script');
@@ -80,7 +100,7 @@ export function hostsIn(css) {
 }
 
 /** Everything about a look that is not a file, for the store's catalog and the app's About sheet. */
-export const about = (m) => Object.fromEntries(['needs', 'description', 'updated', 'license', 'tags', 'changes', 'credits'].filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
+export const about = (m) => Object.fromEntries(['needs', 'description', 'updated', 'license', 'tags', 'changes', 'credits', 'fonts'].filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
 
 /** Compares versions: above 0 when a is newer. */
 export function compareVersions(a, b) {
