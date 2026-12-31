@@ -96,6 +96,31 @@ test('model health is the player’s own replies', () => {
     assert.equal(strip.length, 24); assert.equal(strip.at(-1), 'y');
 });
 
+test('support report spots a scene sheet that is still showing, and quotes only its markers', () => {
+    const chat = [
+        { mes: 'greeting' }, { is_user: true, mes: 'SCENE SHEET' },
+        { mes: '¦¦ SCENE SHEET ¦¦\n\nPRIVATE PLAN\n\n¦¦ END OF SCENE SHEET ¦¦\n\nPRIVATE STORY' },
+        { mes: 'She taped the scene sheet to the wall.\n\n*She waves.*' },
+        { mes: '<analysis>\nPRIVATE PLAN' },
+    ];
+    const r = core.findShownSheets(chat);
+    assert.equal(r.checked, 4);
+    assert.deepEqual(r.hits, [{ n: 5, lines: ['<analysis>'] }, { n: 3, lines: ['¦¦ SCENE SHEET ¦¦', '¦¦ END OF SCENE SHEET ¦¦'] }]);
+    assert.doesNotMatch(JSON.stringify(r), /PRIVATE/);
+    assert.deepEqual(core.findShownSheets([]), { checked: 0, hits: [] });
+});
+
+test('support flags cover the Formatter, its toggles, streaming and an old Quick Reply version', () => {
+    const say = d => core.diagFlags(d).map(x => x.join(': ')).join(' | ');
+    const good = { state: 'running', enabled: true, experimental: false, sheets: { checked: 10, hits: [] } };
+    assert.equal(say({ formatter: good, stream: false, qr: { ok: true, behind: false } }), '');
+    assert.match(say({ formatter: { ...good, state: 'did not load' } }), /bad: The Formatter did not load/);
+    assert.match(say({ formatter: { ...good, enabled: false } }), /warn: Formatting is switched off/);
+    assert.match(say({ formatter: { ...good, experimental: true }, stream: true }), /Experimental mode is on.*Streaming is on/);
+    assert.match(say({ formatter: { ...good, sheets: { checked: 10, hits: [{ n: 3, lines: [] }] } } }), /bad: The scene sheet is showing in 1 of the last 10/);
+    assert.match(say({ qr: { ok: true, behind: true, promptBuilt: false, version: '20261118', cardVersion: '20261229' } }), /bad: The card \(20261229\) is newer/);
+});
+
 test('support flags name the likely cause first (Lucky’s memory example)', () => {
     const f = core.diagFlags({
         ctx: 24576, reply: 1200,
@@ -170,12 +195,17 @@ test('What runs where blocks HelixMind Sonnet 4.5 and Neon for Copycat, PawXai, 
     // every HelixMind Gemini shares the pool since 2026-12-13, so all of them are kept out of the side apps
     assert.equal(core.isTaskModelRestricted('phone', 'hm:gemini-4-hydrogen'), true);
     assert.equal(core.isTaskModelRestricted('copycat', 'hm:gemini-3.6-flash'), true);
-    assert.equal(core.isTaskModelRestricted('phone', 'hm:gemini-3.8-flash'), true);
+    // 3.8 Flash isn't on the shared pool, so every side app may use it (Lucky, 2026-12-31)
+    for (const task of ['phone', 'copycat', 'pawxai', 'muse', 'puppet']) assert.equal(core.isTaskModelRestricted(task, 'hm:gemini-3.8-flash'), false, task);
     assert.equal(core.isTaskModelRestricted('phone', 'hm:gemma-4-31b-it'), false);
     assert.equal(core.isTaskModelRestricted('pawxai', 'hm:claude-sonnet-4-5'), true);
     assert.equal(core.isTaskModelRestricted('copycat', 'hm:claude-sonnet-5'), false);
     assert.equal(core.isTaskModelRestricted('copycat', 'or:google/gemini-4-neon'), false);
     assert.equal(core.isTaskModelRestricted('foxfire', 'hm:claude-sonnet-4-5'), false);
+    // MuseBox's two (2026-12-31)
+    assert.equal(core.isTaskModelRestricted('muse', 'hm:gemini-4-neon'), true);
+    assert.equal(core.isTaskModelRestricted('puppet', 'hm:claude-sonnet-4-5'), true);
+    assert.equal(core.isTaskModelRestricted('puppet', 'or:z-ai/glm-5.3:free'), false);
 });
 
 test('Message Hacker recognizes free OpenRouter models and flags Lucky’s 5 recommended picks', () => {
@@ -508,4 +538,26 @@ test('GLM 5 is marked shaky for the last 10 minutes of the hour, and nothing els
         assert.equal(core.hourlyDipEnds(model, at('19:00:00')), null);
     }
     for (const model of ['claude-sonnet-5', 'gemini-helium', 'glm-5.2', '', undefined]) assert.equal(core.hourlyDipEnds(model, at('18:55:00')), null);
+});
+
+test('OpenRouter provider rules only touch OpenRouter requests, and say what they do in a few words', () => {
+    const map = { 'google-vertex': 'only', anthropic: 'only', deepinfra: 'never', junk: 'maybe' };
+    const body = { chat_completion_source: 'openrouter', model: 'x/y', provider: ['Google'] };
+    assert.equal(core.applyProviderRules(body, map), true);
+    assert.deepEqual(body.provider_only, ['anthropic', 'google-vertex']);
+    assert.deepEqual(body.provider_ignore, ['deepinfra']);
+    assert.deepEqual(body.provider, ['Google']);
+    const hm = { chat_completion_source: 'custom' };
+    assert.equal(core.applyProviderRules(hm, map), false);
+    assert.deepEqual(hm, { chat_completion_source: 'custom' });
+    const clean = { chat_completion_source: 'openrouter' };
+    assert.equal(core.applyProviderRules(clean, {}), false);
+    assert.equal('provider_only' in clean, false);
+    assert.equal(core.providerSummary({}), '');
+    assert.equal(core.providerSummary({}, undefined, false), 'no fallback providers');
+    assert.equal(core.applyProviderRules(clean, {}, false), true);
+    assert.deepEqual(clean, { chat_completion_source: 'openrouter', provider_no_fallbacks: true });
+    assert.equal(core.applyProviderRules(hm, {}, false), false);
+    assert.equal(core.providerSummary(map, s => s.toUpperCase()), 'only ANTHROPIC, GOOGLE-VERTEX, never DEEPINFRA');
+    assert.equal(core.providerSummary({ a: 'never', b: 'never', c: 'never' }), 'never 3');
 });

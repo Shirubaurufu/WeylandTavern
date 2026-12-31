@@ -1,4 +1,4 @@
-/* Weyland Discord Layout. Everything is scoped to body.wtd, which is only set when the layout is picked,
+/* Weyland Discorgi Layout. Everything is scoped to body.wtd, which is only set when the layout is picked,
    so loading this file in the other layouts changes nothing. */
 
 body.wtd {
@@ -499,7 +499,7 @@ body.wtd #chat .mes_text {
     padding-top: 2px;
 }
 /* Text types are colored like Aesthetica (gold speech, grey thoughts, violet underline). The Extensions
-   toggle "Color quotes, thoughts and underlined text" turns this off for plain Discord text. */
+   toggle "Color quotes, thoughts and underlined text" turns this off for plain Discorgi text. */
 body.wtd:not(.wtd-plain-text) #chat {
     --SmartThemeEmColor: var(--wtd-em);
     --SmartThemeQuoteColor: var(--wtd-quote);
@@ -669,7 +669,7 @@ body.wtd #leftSendForm > div:hover,
 body.wtd #rightSendForm > div:hover { color: var(--wtd-head); }
 body.wtd #qr--bar { background: transparent; border: none; }
 
-/* WT's quick replies float above the message box, anchored to its right edge, like Discord's text formatting bar.
+/* WT's quick replies float above the message box, anchored to its right edge, like Discorgi's text formatting bar.
    They sit in a strip above the box (the form's top padding), so they never cover the last message. */
 body.wtd #form_sheld { padding-top: 46px; position: relative; }
 body.wtd #send_form { position: static !important; }
@@ -1126,9 +1126,9 @@ body.wtd #chat .mes .mes_edit_buttons .menu_button:hover { background: var(--wtd
 
 /* ------------------------------------------------------------------ composer "+" menu */
 
-/* WT's options button becomes Discord's round "+"; its wand menu is folded into the same menu. */
+/* WT's options button becomes Discorgi's round "+"; its wand menu is folded into the same menu. */
 body.wtd #extensionsMenuButton { display: none !important; }
-/* Like Discord's: a plain glyph with no backing, and a rounded square behind it only on hover. */
+/* Like Discorgi's: a plain glyph with no backing, and a rounded square behind it only on hover. */
 body.wtd #options_button,
 body.wtd #send_but {
     width: 36px !important;
@@ -1662,7 +1662,7 @@ body.wtd .welcomePanel #hm-tracker .hm-clear-button { box-shadow: none !importan
 body.wtd .welcomePanel #hm-tracker .hm-clear-button:hover,
 body.wtd .welcomePanel #cancel-tracker-key:hover { background: var(--wtd-btn-hover); }
 
-/* Section headings, small and uppercase like Discord's. */
+/* Section headings, small and uppercase like Discorgi's. */
 body.wtd .welcomePanel .recentChatsTitle,
 body.wtd .welcomePanel .welcomeInfoButtons::before {
     font-size: 12px;
@@ -1782,7 +1782,7 @@ body.wtd #chat .custom-message-header, body.wtd #chat .custom-muse-strip { paddi
 
 /* ------------------------------------------------------------------ character profile (right column) */
 
-/* A one-on-one chat shows the character's profile in the right column, like a Discord DM. In a group, picking a
+/* A one-on-one chat shows the character's profile in the right column, like a Discorgi DM. In a group, picking a
    member shows theirs, with a way back to the list. */
 body.wtd.wtd-profile-open:not(.wtd-home) { --wtd-members-w: 340px; }
 body.wtd.wtd-profile-open #wtd-members { padding: 0 0 20px; background: var(--wtd-side); }
@@ -1837,7 +1837,7 @@ body.wtd.wtd-profile-open #wtd-members .wtd-member { margin: 0 8px; }
 /* ------------------------------------------------------------------ guide pages (Character Info and others) */
 
 /* WT opens these full screen with an inline-styled bar on top. Its bar takes the theme's text color as its
-   background, which leaves the white "Back" label unreadable. Here it matches the Discord top bar. */
+   background, which leaves the white "Back" label unreadable. Here it matches the Discorgi top bar. */
 body.wtd [id$="IframeOverlay"] { background: var(--wtd-chat) !important; }
 body.wtd [id$="IframeOverlay"] > div:first-child {
     height: var(--wtd-top-h);

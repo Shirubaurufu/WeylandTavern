@@ -3,7 +3,7 @@
 
 export const FORMAT = 1;
 /** This Design Studio's version, the same as in manifest.json. A look can ask for a newer one with "needs". */
-export const STUDIO = '0.14.0';
+export const STUDIO = '0.14.6';
 export const MAX_FILES = 2000;
 export const MAX_BYTES = 300 * 1024 * 1024;
 export const LAYOUT_IDS = ['streamlined', 'full', 'discord'];
@@ -58,6 +58,7 @@ export function checkManifest(m, has) {
             if (!name) { bad.push('Every version needs a "label" of up to 16 characters'); continue; }
             if (!v.theme === !v.layout) bad.push(`${name} needs either a "theme" or a "layout"`);
             if (v.theme) file(v.theme, `${name}'s theme`);
+            if (v.was !== undefined && !(v.theme && TEXT(v.was, 80))) bad.push(`${name}'s "was" must be the name its theme had before`);
             if (v.layout && !LAYOUT_IDS.includes(v.layout)) bad.push(`${name} has an unknown layout`);
             if (v.layouts !== undefined && (!Array.isArray(v.layouts) || !v.layouts.length || v.layouts.some((l) => !LAYOUT_IDS.includes(l)))) bad.push(`${name}'s "layouts" must list streamlined, full or discord`);
             if (v.html !== undefined) { file(v.html, `${name}'s HTML`); if (v.layout) bad.push(`${name} is a WT layout, so it cannot have its own HTML`); }

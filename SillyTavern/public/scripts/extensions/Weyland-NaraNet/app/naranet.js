@@ -32,7 +32,7 @@ let snap = liveSnap;
 let usage = null;            // the player's own HelixMind numbers (async)
 let flags = null;            // support flags (async)
 const ui = {
-    ext: { tab: 'or', view: 'main', q: '', freeOnly: false, reqOpen: false, fetching: false, fetched: '', url: '', replacing: false },
+    ext: { tab: 'or', view: 'main', q: '', freeOnly: false, pq: '', provTop: [], provTried: false, reqOpen: false, fetching: false, fetched: '', url: '', replacing: false },
     hacker: { open: false, view: 'vn', step: 0, hadKeyAtStart: false, enteredNewKey: false, keyErr: '', keyBusy: false, q: '' },
     logFilter: 'all',
     logClearArmed: false,
@@ -233,10 +233,16 @@ function mapIds() {
     if (tourMap) return [...tourMap];
     const base = coreIds();
     const filter = snap.mapFilter || 'all';
-    if (filter === 'hm') return base.filter(k => splitKey(k).src === 'hm');
+    // The model in use stays on the map whatever the filter says. With HM on and an OpenRouter Gemini live, the orb said
+    // "LOADED Gemini 3.1 Pro" over HelixMind's Gemini 3.1 Pro, and it read as if that one was loaded (secondshadow, 2026-12-31).
+    const withLive = list => {
+        const on = snap.mix.on ? '' : activePrimaryKey();
+        return !list.length || !on || list.includes(on) ? list : [...list.slice(0, 5), on];
+    };
+    if (filter === 'hm') return withLive(base.filter(k => splitKey(k).src === 'hm'));
     if (filter === 'ext') {
         const merged = [...new Set([...base.filter(k => splitKey(k).src !== 'hm'), ...extAddedKeys()])];
-        return merged.slice(0, 6);
+        return withLive(merged.slice(0, 6));
     }
     // 'all' always shows every core model (both HelixMind and OpenRouter/external)!
     return base;
@@ -283,7 +289,7 @@ let presetTimer = 0;
 function renderPresetPill() {
     const pill = $('#presetPill');
     if (!pill) return;
-    pill.hidden = !!tourMix || !snap.inCharge || needsSetup();
+    pill.hidden = !!tourMix || needsSetup();
     if (pill.hidden) return;
     const n = (presetPending ?? snap.preset ?? 0);
     pill.textContent = `Preset ${n + 1}`;
@@ -370,7 +376,7 @@ function renderTopo() {
         const w = mixing ? (mode === 'priority' ? (inPlay ? 3.2 : 1.2) : 1.5 + 5.5 * ((pool[p.id] || 0) / total)) : (isLive ? 3.8 : 1.2);
         const d = `M${cx},${cy} L${p.x},${p.y}`;
         svg += `<path class="${cls}" stroke-width="${w.toFixed(1)}" d="${d}"/>`;
-        if (isLive && !reduced && snap.look.motion === 'full') {
+        if (isLive && powered() && !reduced && snap.look.motion === 'full') {
             const n = mixing ? (mode === 'priority' ? 2 : Math.max(1, Math.round(3 * (pool[p.id] || 0) / total))) : 3;
             for (let k = 0; k < n; k++) {
                 const dur = (1.6 + k * 0.15).toFixed(2);
@@ -384,7 +390,7 @@ function renderTopo() {
     const dead = mixing ? activeMixIds.every(blocked) : (primary ? blocked(primary) : true);
     const hub = mixing
         ? `<small>MIXING</small><strong>${activeMixIds.filter(id => !blocked(id)).length} models</strong>`
-        : `<small>${dead ? 'PAUSED' : 'LOADED'}</small><strong>${esc(primary ? M(primary).name : 'None')}</strong>`;
+        : `<small>${dead ? 'PAUSED' : 'LOADED'}</small><strong>${esc(primary ? M(primary).name : 'None')}</strong>${primary ? srcBadge(M(primary).src, showAllBadges) : ''}`;
 
     let html = svg + `<div class="hub${dead ? ' dead' : ''}"><span class="core"></span><div>${hub}</div></div>`;
     const prioOrder = core.orderCoreKeys(activeMixIds, snap.mix.order);
@@ -575,7 +581,7 @@ function renderBanner() {
     const up = coreIds().filter(k => stOf(k) !== 'red' && !blocked(k)).length;
     if (offLive) { liveEl.className = 'live-pill warn'; $('#liveText').textContent = 'Check connection'; return; }
     if (!hasAnyRoute()) { liveEl.className = 'live-pill idle'; $('#liveText').textContent = needsSetup() ? 'Not connected' : 'No active routes'; return; }
-    if (!snap.inCharge) { liveEl.className = 'live-pill idle'; $('#liveText').textContent = 'Classic Router active'; return; }
+    if (!snap.inCharge) { liveEl.className = 'live-pill idle'; $('#liveText').textContent = 'NaraNet is off'; return; }
     if (inc?.kind === 'blackout') { liveEl.className = 'live-pill bad'; $('#liveText').textContent = 'HelixMind offline'; return; }
     if (inc?.kind === 'long-outage') { liveEl.className = 'live-pill bad'; $('#liveText').textContent = 'Extended outage'; return; }
     if (inc?.kind === 'backend') { liveEl.className = 'live-pill warn'; $('#liveText').textContent = 'Backend trouble'; return; }
@@ -1000,6 +1006,8 @@ const TASK_ROWS = [
     ['pawxai', 'PawXai', 'fa-wand-magic-sparkles', 'PawXai'],
     ['ltm', 'Memories (LTM)', 'fa-brain', 'LTM'],
     ['foxfire', 'Foxfire Fortunes', 'fa-fire', 'Foxfire'],
+    ['muse', 'Ask Muse (MuseBox)', 'fa-palette', 'Ask Muse'],
+    ['puppet', 'Puppet (MuseBox)', 'fa-masks-theater', 'Puppet'],
 ];
 function renderTasks() {
     // Supports cross-provider routing: HelixMind models + any saved OpenRouter / Claude / Custom models
@@ -1051,7 +1059,7 @@ function renderTasks() {
     </select>
     <small class="ovr${v === 'app' ? '' : ' on'}">${paused ? 'Unavailable. Using the app’s own setting for now.' : v === 'app' ? n + ' picks its own model.' : (v !== 'same' && splitKey(v).src === 'or' ? 'Runs via your OpenRouter key (0 HelixMind messages).' : 'Overrides the app’s own model setting.')}</small></div></div>`;
     }).join('')
-        + (snap.inCharge ? '' : '<div class="notice">The classic Router is in charge, so these choices wait until NaraNet is back in charge.</div>');
+        ;
 }
 
 let coreDraft = null;
@@ -1101,6 +1109,7 @@ function extHelp() {
         + '<dt>The tabs</dt><dd>One per provider you can bring your own key for. A green dot means a key is saved, a grey one means it’s saved but switched off.</dd>'
         + '<dt>The switches up top</dt><dd>One per connected provider, next to the title. Off hides that provider’s models from your map, your core models, your mix and Message Hacker, so the lists stay short. Nothing is deleted: switch it back on and it all comes back.</dd>'
         + '<dt>Your models</dt><dd>Models you add here appear on your Network tab and can be mixed right alongside HelixMind models. Use the HM / OR toggle above the map to switch views or hide external models anytime.</dd>'
+        + '<dt>The cog</dt><dd>Advanced settings, where you choose your providers. OpenRouter passes your message to one of the companies that run your model. <b>Only</b> keeps it to the ones you pick, <b>Never</b> skips the ones you pick. If none of the companies left run your model, the message fails.</dd>'
         + '<dt>Requests</dt><dd>Every OpenRouter request NaraNet saw and what it cost, newest first. Counted on this device.</dd>'
         + '<dt>Mixing across providers</dt><dd>NaraNet creates a connection profile for your external provider automatically so mixing HelixMind and OpenRouter works right away.</dd>'
         + '<dt>Custom URL</dt><dd>Paste your provider’s address and key, then fetch its models. Some you can use:'
@@ -1130,6 +1139,33 @@ function extPicker() {
                     : '<button type="button" class="mini" data-add="' + esc(key) + '">Add</button>') + '</div>';
         }).join('') || '<div class="emptyline">No models match.</div>')
         + (list.length > 50 ? '<div class="emptyline">' + (list.length - 50) + ' more, keep typing to narrow it down</div>' : '') + '</div>';
+}
+const provName = slug => nn.orProviderList().find(p => p.slug === slug)?.name || slug;
+/** The cog on the OpenRouter screen. What's behind it is for the few players who know what a provider is (Lucky, 2026-12-31:
+ *  "its over my head"). It turns green while a rule is on, so one set weeks ago isn't forgotten when a model stops answering. */
+function advCog() {
+    const rules = core.providerSummary(snap.ext.orProviders, provName, snap.ext.orFallbacks);
+    const label = 'Advanced settings' + (rules ? ': ' + rules : '');
+    return '<button type="button" class="mini adv-cog' + (rules ? ' is-on' : '') + '" data-extview="prov" aria-label="' + esc(label) + '" title="' + esc(label) + '"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>';
+}
+/** Advanced settings: OpenRouter's providers, each with Only / Never. The ones that already had a rule when the screen opened come first,
+ *  and stay put while tapping (ui.ext.provTop), so a row never jumps away from under a finger. */
+function extProviders() {
+    const e = ui.ext, map = snap.ext.orProviders || {}, live = nn.orProviderList(), q = e.pq.toLowerCase();
+    // A provider OpenRouter dropped keeps its row, or its rule could never be taken off again.
+    const all = [...Object.keys(map).filter(s => !live.some(p => p.slug === s)).map(s => ({ slug: s, name: s })), ...live];
+    const top = p => e.provTop.includes(p.slug) ? 0 : 1;
+    const list = all.filter(p => !q || (p.name + ' ' + p.slug).toLowerCase().includes(q)).sort((a, b) => top(a) - top(b));
+    const btn = (p, mode, label) => '<button type="button" class="' + mode + '" aria-pressed="' + (map[p.slug] === mode) + '" aria-label="' + label + ' ' + esc(p.name) + '" data-provrule="' + mode + '" data-slug="' + esc(p.slug) + '">' + label + '</button>';
+    return '<button type="button" class="back" data-extview="main"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> OpenRouter</button>'
+        + '<h3 class="adv-title">Advanced settings</h3>'
+        + '<div class="row adv-row"><span class="grow"><b>Allow fallback providers</b></span><button type="button" class="check" role="switch" aria-checked="' + (snap.ext.orFallbacks !== false) + '" aria-label="Allow fallback providers" data-orfallbacks="1"></button></div>'
+        + '<h4>Providers</h4>'
+        + '<div class="prov-find"><input class="field" id="extSearch" placeholder="' + (live.length ? 'Search ' + live.length + ' providers' : 'Search providers') + '" aria-label="Search providers" value="' + esc(e.pq) + '" autocomplete="off">'
+        + '<button type="button" class="mini" data-provclear="1"' + (Object.keys(map).length ? '' : ' disabled') + '>Clear</button></div>'
+        + '<div class="pick-list prov-list">' + (list.map(p => '<div class="prov-row"><b>' + esc(p.name) + '</b><span class="prov-rule" role="group" aria-label="' + esc(p.name) + '">'
+            + btn(p, 'only', 'Only') + btn(p, 'never', 'Never') + '</span></div>').join('')
+            || '<div class="emptyline">' + (live.length ? 'No providers match.' : e.provTried ? 'OpenRouter’s list didn’t load. Try again in a minute.' : 'Loading OpenRouter’s list...') + '</div>') + '</div>';
 }
 // The tour's OpenRouter screen: a connected account with made-up numbers, so the player sees what the screen
 // looks like once it's set up (Lucky, 2026-12-08), whatever their own install has. Nothing here is real or saved.
@@ -1185,7 +1221,7 @@ function extMain() {
         if (core.isHelixUrl(snap.ext.customUrl)) h += '<div class="hm-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>This is HelixMind. Your Weyland key already covers it, so its models are on the Network tab. Add others from here if your key allows them.</span></div>';
     } else {
         h += '<h4>Account</h4><div class="row"><span class="grow"><b>Key saved</b><small>' + (key.tail ? 'ends ' + esc(key.tail) : '') + (key.label ? ', ' + esc(key.label) : '') + '</small></span>'
-            + '<button type="button" class="mini" data-replacekey="1">Replace</button></div>';
+            + '<button type="button" class="mini" data-replacekey="1">Replace</button>' + (src === 'or' ? advCog() : '') + '</div>';
         if (e.replacing) h += '<input class="field" id="extKey" type="password" placeholder="Paste the new key" aria-label="New key" autocomplete="off"><button type="button" class="btn magenta" data-connect="' + src + '" style="width:100%;margin-top:8px">Save key</button>';
         if (src === 'or') {
             const cr = snap.ext.orCredits;
@@ -1303,7 +1339,9 @@ function renderExt() {
         + (on ? (srcOff(extSrcOf(k)) && !tourMix ? '<span class="on-dot is-off" title="connected, switched off"></span>' : '<span class="on-dot" title="connected"></span>') : '') + '</button>').join('');
     $('#provSeg').hidden = e.view === 'help';
     $('#provOns').innerHTML = provChips();
-    updatePicker($('#extBody'), e.view === 'help' ? extHelp() : e.view === 'pick' ? extPicker() : extMain(), '#extSearch');
+    const provAt = $('#extBody .prov-list')?.scrollTop || 0;   // a tap on Only / Never redraws the list: keep the player's place in it
+    updatePicker($('#extBody'), e.view === 'help' ? extHelp() : e.view === 'pick' ? extPicker() : e.view === 'prov' && e.tab === 'or' ? extProviders() : extMain(), '#extSearch');
+    if (provAt && $('#extBody .prov-list')) $('#extBody .prov-list').scrollTop = provAt;
 }
 
 // ---------- Settings ----------
@@ -1350,11 +1388,9 @@ function renderSettings() {
         ? '<div class="row"><span class="grow"><b>Key saved</b><small>Messages and models come from this key</small></span><button type="button" class="mini" data-hmchange="1">Replace</button></div>' + (ui.hmChange ? keyRow('hmKeySet', 'set') : '')
         : keyRow('hmKeySet', 'set'))
         + '<h4>Router</h4>'
-        + (!snap.inCharge
-            ? '<p class="fine" style="margin:0 0 8px">The classic Router is in charge, so NaraNet isn’t picking models.</p><button type="button" class="btn magenta" data-classic="off" style="width:100%">Use NaraNet instead</button>'
-            : '<p class="fine" style="margin:0 0 8px">Only one router runs at a time. NaraNet is in charge, and it runs the classic Router for you when you mix.</p>'
+        + ('<p class="fine" style="margin:0 0 8px">Only one router runs at a time. NaraNet runs the classic Router for you when you mix.</p>'
               + sw('data-routerbtn="1"', snap.routerOpensNN, 'Router button opens NaraNet', 'The Router button in API Connections')
-              + '<button type="button" class="btn ghost wide" data-classic="on" style="margin-top:8px">Switch back to the classic Router</button>')
+              + '<button type="button" class="btn ghost wide" data-classic="on" style="margin-top:8px">Turn off NaraNet</button>')
         // Off by default (Lucky, 2026-12-08). While it's on, SillyTavern's own panel is one tap away right here.
         + '<h4>Plug icon</h4>'
         + sw('data-plugbtn="1"', !!snap.plugOpensNN, 'Plug icon opens NaraNet', 'The plug at the top of the screen opens this app instead of API Connections')
@@ -1469,7 +1505,9 @@ function renderNara() {
         if (sheet.id === 'tasksVeil') { desiredArt = 'switchboard'; desiredEl = sheet.querySelector('.sheet'); }
         else if (sheet.id === 'capVeil') { desiredArt = 'unplug'; desiredEl = sheet.querySelector('.sheet'); }
     } else {
-        const p = naraPlan();
+        // Switched off: she naps in her blanket in whatever spot she'd be in on this tab (Lucky, 2026-12-31).
+        const plan = naraPlan();
+        const p = powered() ? plan : ['community-limit', plan?.[1] || '#hero', plan?.[2] || 'right'];
         const el = p && $(p[1]);
         if (el && el.getClientRects().length) { desiredArt = p[0]; desiredEl = el; desiredPos = p[2] || 'right'; }
     }
@@ -1632,7 +1670,7 @@ function renderHacker() {
               <div class="hk-m-name">${esc(m.name)}${isRec ? '<span class="rec-star"><i class="fa-solid fa-star" aria-hidden="true"></i> Recommended</span>' : ''}${core.freeModelNote(m) ? infoBubble(core.freeModelNote(m)) : m.id === 'openrouter/free' ? infoBubble('router') : ''}</div>
               <div class="hk-m-id">${esc(m.id)}</div>
             </div>
-            <button type="button" class="hk-all-btn" data-hkall="${esc(key)}">Use for all 5</button>
+            <button type="button" class="hk-all-btn" data-hkall="${esc(key)}">Use for all ${TASK_ROWS.length}</button>
           </div>
           <div class="hk-assign-row">${pills}</div>
         </div>`;
@@ -1653,12 +1691,12 @@ function renderHacker() {
         + '<button type="button" class="hk-exit" id="hkExit" aria-label="Exit Message Hacker"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>'
         + '</div></div>'
         + '<div class="hk-picker">'
-        + '<p class="hk-intro">Assign any free OpenRouter model below to run Texts, Copycat, PawXai, LTM Memories, or Foxfire without spending HelixMind messages.</p>'
+        + '<p class="hk-intro">Assign any free OpenRouter model below to run Texts, Copycat, PawXai, LTM Memories, Foxfire, or MuseBox without spending HelixMind messages.</p>'
         + noKeyWarn + orOffWarn
         + '<div class="hk-apps-bar">' + appSummary + '</div>'
         + '<div class="hk-search-row">'
         + '<input class="field" id="hkSearch" placeholder="Search ' + freeModels.length + ' free OpenRouter models" aria-label="Search free models" value="' + esc(ui.hacker.q) + '" autocomplete="off">'
-        + '<button type="button" class="hk-reset" id="hkResetAll" title="Reset all 5 apps back to their own default settings">Reset all</button>'
+        + '<button type="button" class="hk-reset" id="hkResetAll" title="Reset every app back to its own default setting">Reset all</button>'
         + '</div>'
         + (!allOr.length ? '<div class="emptyline" style="color:var(--lav-dim)">Loading OpenRouter\'s free models...</div>' : '')
         + (rec.length ? '<div class="hk-sec"><i class="fa-solid fa-star" aria-hidden="true"></i> Nara\'s Recommended Free Picks</div>' + rec.map(m => modelCard(m, true)).join('') : '')
@@ -1797,6 +1835,35 @@ async function connectHM(input, err) {
     err.textContent = KEY_MESSAGES[status] || KEY_MESSAGES.failed;
 }
 
+// ---------- power ----------
+const powered = () => !!tourMix || snap.inCharge;   // the tour always runs on a lit screen
+/** On/off for the whole app: the header's power button and Settings both come through here. */
+function setPower(on) {
+    if (!on) closeSheets();
+    nn.setEngine(on ? 'naranet' : 'classic');
+    if (!on) toast('Your model comes from API Connections now');
+}
+let wasPowered = null;
+let wakeTimer = 0;
+/** Dark and still while it's off, with only the power button working; a flicker when the power comes back. */
+function syncPower(phone) {
+    const on = powered();
+    if (on === wasPowered) return;
+    const back = on && wasPowered === false;
+    wasPowered = on;
+    phone.classList.toggle('off', !on);
+    // inert, not just pointer-events: the keyboard and screen readers shouldn't reach what's switched off either.
+    for (const el of phone.querySelectorAll('.mast-side.left, .mast-btns, .mast-status, .tabs, .screen')) el.inert = !on;
+    const btn = $('#powerBtn');
+    btn.setAttribute('aria-checked', String(on));
+    btn.title = on ? 'Turn off NaraNet' : 'Turn on NaraNet';
+    clearTimeout(wakeTimer);
+    phone.classList.toggle('waking', back && !reduced && snap.look.motion === 'full');
+    if (back) wakeTimer = setTimeout(() => phone.classList.remove('waking'), 1150);
+    syncHostOverlay();
+    window.bgGo?.();
+}
+
 // ---------- draw everything ----------
 function renderAll() {
     const setup = !tourMix && needsSetup();
@@ -1806,7 +1873,7 @@ function renderAll() {
     phone.dataset.surface = snap.look.dark ? 'dark' : 'light';
     phone.classList.toggle('setup', setup);
     phone.classList.toggle('nokey', !tourMix && !snap.hasKey);
-    phone.classList.toggle('classic', !tourMix && !snap.inCharge && !setup);
+    syncPower(phone);
     if (setup && !$('#hmKeyIn')) renderSetup();
     renderSrcBar();
     renderPresetPill();
@@ -1864,7 +1931,7 @@ function syncHostOverlay() {
     // Layout height, not getBoundingClientRect: the sheet is still mid slide-in when this runs.
     const statusH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nn-status-h')) || 30;
     const reachesLogo = open.some(v => { const s = v.querySelector('.sheet'); return s && v.clientHeight - s.offsetHeight < statusH + 56; });
-    nn.setOverlayState(reachesLogo ? 'full' : open.length ? 'sheet' : 'none');
+    nn.setOverlayState(reachesLogo ? 'full' : open.length ? 'sheet' : powered() ? 'none' : 'off');
 }
 function openSheet(veil, focusEl) { closeSheets(); veil.hidden = false; syncHostOverlay(); renderNara(); focusEl?.focus(); }
 function closeSheets() { ui.logClearArmed = false; ui.reqClearArmed = false; for (const v of document.querySelectorAll('.sheet-veil')) v.hidden = true; syncHostOverlay(); renderNara(); }
@@ -1902,7 +1969,7 @@ async function pickModel(key, force = false) {
         return;
     }
     const res = await nn.pick(key);
-    if (!res.ok && res.reason === 'classic') toast('The classic Router is in charge. Switch in Settings.');
+    if (!res.ok && res.reason === 'classic') toast('NaraNet is off');
     else if (res.ok) toast('Switched to ' + M(key).name);
 }
 
@@ -1996,17 +2063,18 @@ document.addEventListener('click', async e => {
         const key = t.dataset.hkall;
         const patch = Object.fromEntries(TASK_ROWS.map(([k]) => [k, key]));
         nn.setTasksBulk(patch);
-        toast('All 5 apps set to ' + M(key).name + ' (free!)');
+        toast('All ' + TASK_ROWS.length + ' set to ' + M(key).name + (/\bfree\b/i.test(M(key).name) ? '!' : ' (free!)'));
         return;
     }
     if (t.id === 'hkResetAll') {
         const patch = Object.fromEntries(TASK_ROWS.map(([k]) => [k, 'app']));
         nn.setTasksBulk(patch);
-        toast('Reset all 5 apps to their own settings');
+        toast('All apps reset to their own settings');
         return;
     }
 
     if (t.id === 'liveLine') { selectTab($('#t-status')); return; }
+    if (t.id === 'powerBtn') { if (!tourMix) setPower(!snap.inCharge); return; }
     if (t.id === 'openPromptOSCC') { nn.openPromptOSCourseCorrection(); return; }
     if (t.id === 'openPromptOS') { nn.openPromptOS(); return; }
     if (t.id === 'topoOpenSet') { $('#openSettings').click(); return; }
@@ -2043,7 +2111,7 @@ document.addEventListener('click', async e => {
         return;
     }
     if (t.id === 'routerSwitch' || t.id === 'routerSwitch2') {
-        if (!snap.inCharge) { toast('The classic Router is in charge. Switch in Settings.'); return; }
+        if (!snap.inCharge) { toast('NaraNet is off'); return; }
         await mixPatch({ on: !snap.mix.on });
     }
     if (t.dataset.mode) await mixPatch({ mode: t.dataset.mode, order: core.orderCoreKeys(coreIds(), snap.mix.order) });
@@ -2157,6 +2225,17 @@ document.addEventListener('click', async e => {
         renderExt();
         if (t.dataset.prov === 'or') nn.loadOR().then(refreshExt);
     }
+    if (t.dataset.extview === 'prov') {
+        Object.assign(ui.ext, { pq: '', provTop: Object.keys(snap.ext.orProviders || {}), provTried: false });
+        nn.loadORProviders().then(() => { ui.ext.provTried = true; refreshExt(); });
+    }
+    if (t.dataset.provrule) {
+        const { slug, provrule } = t.dataset;
+        nn.setORProvider(slug, snap.ext.orProviders[slug] === provrule ? '' : provrule);
+        return;
+    }
+    if (t.dataset.orfallbacks) { nn.setORFallbacks(snap.ext.orFallbacks === false); return; }
+    if (t.dataset.provclear) { nn.clearORProviders(); return; }
     if (t.dataset.extview) { ui.ext.view = t.dataset.extview; renderExt(); if (t.dataset.extview === 'pick') $('#extSearch')?.focus(); }
     if (t.id === 'extHelp') { ui.ext.view = ui.ext.view === 'help' ? 'main' : 'help'; renderExt(); }
     if (t.dataset.fetch || t.dataset.refetch) {
@@ -2191,7 +2270,7 @@ document.addEventListener('click', async e => {
     if (t.dataset.routerbtn) nn.setRouterOpensNN(!snap.routerOpensNN);
     if (t.dataset.plugbtn) nn.setPlugOpensNN(!snap.plugOpensNN);
     if (t.dataset.apipanel) nn.openApiPanel();
-    if (t.dataset.classic) { nn.setEngine(t.dataset.classic === 'on' ? 'classic' : 'naranet'); toast(t.dataset.classic === 'on' ? 'The classic Router is in charge now' : 'NaraNet is in charge again'); }
+    if (t.dataset.classic) setPower(false);
     if (t.dataset.hmconnect) { const id = t.dataset.hmconnect === 'set' ? 'hmKeySet' : 'hmKeyIn'; connectHM($('#' + id), $('#' + id + 'Err')); }
     if (t.dataset.hmchange) { ui.hmChange = !ui.hmChange; renderSettings(); }
     if (t.dataset.gohome) selectTab($('#t-home'));
@@ -2225,7 +2304,7 @@ document.addEventListener('click', async e => {
     if (t.id === 'openTasks') { renderTasks(); openSheet($('#tasksVeil'), $('#closeTasks')); }
     if (t.id === 'editCore' || t.dataset.opencore) openCoreSheet();
     if (t.id === 'resetAllTasks') {
-        nn.setTasksBulk({ copycat: 'app', pawxai: 'app', foxfire: 'app', ltm: 'app', phone: 'app' });
+        nn.setTasksBulk(Object.fromEntries(TASK_ROWS.map(([k]) => [k, 'app'])));
         renderTasks();
         toast('All apps reset to their own settings');
         return;
@@ -2242,7 +2321,7 @@ let weightTimer = 0;
 document.addEventListener('input', e => {
     if (e.target.id === 'hmKeyIn' || e.target.id === 'hmKeySet') $('#' + e.target.id + 'Err').textContent = '';
     if (e.target.id === 'hkSearch') { ui.hacker.q = e.target.value; renderHacker(); }
-    if (e.target.id === 'extSearch') { ui.ext.q = e.target.value; renderExt(); }
+    if (e.target.id === 'extSearch') { ui.ext[ui.ext.view === 'prov' ? 'pq' : 'q'] = e.target.value; renderExt(); }
     if (e.target.id === 'extUrl') ui.ext.url = e.target.value;
     if (e.target.dataset.ccshift) ccSlide(e.target, false);
     if (e.target.dataset.weight && tourMix) {
@@ -2299,7 +2378,7 @@ document.addEventListener('change', e => {
     }
     size();
     addEventListener('resize', size);
-    const go = () => { cancelAnimationFrame(raf); if (reduced || snap.look.motion !== 'full') { last = 0; frame(1e9); cancelAnimationFrame(raf); return; } if (!document.hidden) raf = requestAnimationFrame(frame); };
+    const go = () => { cancelAnimationFrame(raf); if (reduced || snap.look.motion !== 'full' || !powered()) { last = 0; frame(1e9); cancelAnimationFrame(raf); return; } if (!document.hidden) raf = requestAnimationFrame(frame); };
     window.bgGo = go;
     document.addEventListener('visibilitychange', go);
     go();

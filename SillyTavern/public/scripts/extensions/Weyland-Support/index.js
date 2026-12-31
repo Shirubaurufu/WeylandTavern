@@ -215,6 +215,8 @@ async function buildSupportReport(tokenSnapshots) {
     const disabled = (extension_settings?.disabledExtensions || [])
         .map(x => String(x).replace(/^third-party\//, ''))
         .filter(n => /weyland|weyphone|helix|registrar|quick-reply-ext|naranet/i.test(n));
+    const fmt = extension_settings?.['Weyland-Formatter'] || {};
+    const onOff = x => (x ? 'on' : 'off');
 
     return [
         `WEYLAND SUPPORT REPORT  ${new Date().toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`,
@@ -228,6 +230,8 @@ async function buildSupportReport(tokenSnapshots) {
         pad('Global lorebooks', (selected_world_info || []).join(', ') || 'none'),
         pad('Vector Storage', vecStr),
         pad('Disabled Weyland', disabled.length ? disabled.join(', ') : 'none'),
+        pad('Formatter', `${window.weylandFormatterStatus?.ready ? 'running' : 'not running'}, formatting ${onOff(fmt.enabled !== false)}, debug ${onOff(fmt.debug)}, Experimental ${onOff(fmt.experimental)}`),
+        pad('Quick Replies', `${onOff(extension_settings?.quickReplyV2?.isEnabled !== false)}, Weyland set ${globalThis.quickReplyApi?.getSetByName?.('Weyland') ? 'loaded' : 'missing'}`),
         '',
         tokenBlock,
     ].join('\n');

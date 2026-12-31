@@ -180,7 +180,30 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .mast-side.left .chrome-pill .ext-dot { margin-left: auto; }
 /* Scoped to .mast-side.left so it outranks .chrome-pill's own position: relative further down. */
 .mast-side.left .pos-pill { position: absolute; top: calc(100% + 4px); left: 0; justify-content: center; padding: 0 6px; letter-spacing: .02em; }
-.mast-side.right { justify-self: end; display: flex; align-items: center; position: relative; z-index: 2; }
+.mast-side.right { justify-self: end; align-self: start; display: flex; align-items: center; position: relative; z-index: 2; }
+/* The power button (Lucky, 2026-12-31) hangs under the two buttons the way PromptOS hangs under EXT.
+   Centered under them at 85% of their width: at full width the plug on the logo's tail overlapped it.
+   Lit = NaraNet is on. */
+.mast-side.right .power-pill { position: absolute; top: calc(100% + 4px); left: 7.5%; right: 7.5%; justify-content: center; padding: 0; }
+.mast-side.right .power-pill i { font-size: 15px; color: #ff5eb2; filter: drop-shadow(0 0 6px var(--magenta)); transition: color .2s ease, filter .2s ease; }
+/* Off: a standby light. It's the one lit thing on a dark screen. */
+.power-pill[aria-checked="false"] {
+  border-color: rgba(255, 94, 178, 0.6); background: rgba(24, 9, 30, 0.95);
+  box-shadow: 0 0 16px -3px var(--magenta), inset 0 0 12px -5px var(--magenta);
+  animation: standby 3.4s ease-in-out infinite;
+}
+@keyframes standby { 50% { box-shadow: 0 0 7px -3px var(--magenta), inset 0 0 6px -5px var(--magenta); } }
+/* On: the same quiet plum as a connected EXT (Lucky, 2026-12-31: "a little less poppy"). The glow is for when it's off. */
+.power-pill[aria-checked="true"] {
+  border-color: rgba(234, 66, 158, 0.45);
+  background: linear-gradient(180deg, rgba(84, 30, 82, 0.76), rgba(40, 16, 52, 0.86));
+}
+.mast-side.right .power-pill[aria-checked="true"] i { color: var(--cream); filter: none; }
+/* A touch screen keeps :hover after the tap, which left a bright outline on it until the next tap somewhere else. */
+@media (hover: none) {
+  .mast-side.right .power-pill:hover:not(:active) { transform: none; }
+  .power-pill[aria-checked="true"]:hover { border-color: rgba(234, 66, 158, 0.45); }
+}
 .mast-btns { display: flex; align-items: center; gap: 6px; }
 
 /* Unified glass chrome buttons (EXT + Tasks + Settings share exact height, radius, glass feel) */
@@ -981,6 +1004,23 @@ button.sat:active:not([aria-disabled="true"]) { transform: translate(-50%, -50%)
 .flex-toggle { flex: none; }
 .flex-toggle[aria-checked="true"] { background: #2aa76d; box-shadow: 0 0 0 3px rgba(42, 167, 109, 0.22); }
 .phone[data-surface="dark"] .flex-toggle[aria-checked="true"] { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24); }
+/* OpenRouter's Advanced settings: a cog beside Replace, then the provider list. */
+.adv-cog { min-width: 44px; margin-left: -4px; color: var(--ink-2); }
+.adv-cog.is-on { border-color: #2aa76d; color: #1f8f5b; }
+.sheet .adv-title { font-size: 16px; margin: 0; }
+.sheet .adv-title + h4 { margin-top: 10px; }
+.prov-find { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.prov-find .field { flex: 1; min-width: 0; }
+.prov-find .mini { min-height: 44px; flex: none; }
+.prov-find .mini:disabled { opacity: .45; cursor: default; }
+.prov-list { max-height: max(240px, calc(100dvh - 362px)); }
+.adv-row { border-top: 0; padding: 6px 0 4px; }
+.prov-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 2px 7px 0; border-top: 1px solid var(--paper-2); }
+.prov-row b { font-size: 13.5px; min-width: 0; overflow-wrap: anywhere; }
+.prov-rule { display: grid; grid-template-columns: 58px 58px; gap: 5px; flex: none; }
+.prov-rule button { min-height: 36px; border-radius: 10px; border: 1.5px solid var(--paper-2); background: transparent; color: var(--ink-2); font: 700 12.5px var(--sans); cursor: pointer; }
+.prov-rule .only[aria-pressed="true"] { background: #1f8f5b; border-color: #1f8f5b; color: #fff; }
+.prov-rule .never[aria-pressed="true"] { background: #c93352; border-color: #c93352; color: #fff; }
 .flex-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(158, 114, 255, 0.22); }
 .flex-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .flex-opt {
@@ -1047,7 +1087,7 @@ button.sat:active:not([aria-disabled="true"]) { transform: translate(-50%, -50%)
 /* Toast */
 .toast {
   position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  transform: translate(-50%, 20px); max-width: calc(100% - 28px); text-align: center;
+  transform: translate(-50%, 20px); width: max-content; max-width: calc(100% - 28px); text-align: center;
   background: rgba(24, 12, 34, 0.96); color: var(--cream); border: 1px solid rgba(255, 139, 200, 0.35);
   padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
@@ -1164,12 +1204,30 @@ svg.ic { width: 1em; height: 1em; flex: none; vertical-align: -.125em; }
 .keys i.r { background: var(--st-red); }
 .keys i.n { background: #cdc7dc; }
 
-/* Classic Router banner */
-.classic-note { display: none; }
-.phone.classic .classic-note { display: block; }
-.phone.classic .classic-note p { margin: 4px 0 10px; font-size: 13px; color: var(--lav-dim); line-height: 1.45; }
-.phone.classic .classic-note b { color: var(--cream); font-size: 15px; }
-.phone.classic #topo, .phone.classic #hero, .phone.classic #mixCard, .phone.classic #poolCard, .phone.classic #ccCard { opacity: .4; pointer-events: none; filter: saturate(.5); }
+/* ---------- Switched off (Lucky, 2026-12-31) ----------
+   Like a device with the power out: everything goes dark and stops moving, and only the power button keeps a light on.
+   Turning it on flickers the lights back up (.waking, set for a second by renderAll). The logo that WeyPhone draws over
+   the app does the same through setOverlayState (index.js). The filter sits on these parts and not on .app or .mast,
+   because a filter on a parent would darken the button too. */
+.phone :is(.bg, .mast-side.left, .wordmark, .mast-btns, .mast-status, .tabs, .screen) { transition: filter .3s ease; }
+.phone.off :is(.bg, .mast-side.left, .wordmark, .mast-btns, .mast-status, .tabs, .screen) { filter: brightness(.26) saturate(.45); }
+/* .screen's own children are left out: they fade in when a tab opens, and "none" there would replay that on power-up. */
+.phone.off .app :not(.power-pill, .power-pill *, .screen > *),
+.phone.off .app :not(.power-pill, .power-pill *, .screen > *)::before,
+.phone.off .app :not(.power-pill, .power-pill *, .screen > *)::after,
+.phone.off .mix-invite, .phone.off .mix-invite::before { animation: none !important; }
+.phone.waking :is(.bg, .mast-side.left, .wordmark, .mast-btns, .mast-status, .tabs, .screen) { animation: powerBack .95s linear both; }
+.phone.waking .tabs { animation-delay: .05s; }
+.phone.waking .screen { animation-delay: .11s; }
+/* Two flashes in a second, no more: three or more can trigger seizures (WCAG 2.3.1). */
+@keyframes powerBack {
+  0% { filter: brightness(.26) saturate(.45); }
+  7% { filter: brightness(.95) saturate(.9); }
+  13%, 30% { filter: brightness(.3) saturate(.5); }
+  37% { filter: brightness(1.14) saturate(1.1); }
+  46%, 56% { filter: brightness(.56) saturate(.75); }
+  100% { filter: brightness(1) saturate(1); }
+}
 
 /* Neon cap line & sheet */
 .neonline { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; margin-top: 12px; font-size: 12.5px; color: var(--ink-2); }
@@ -1417,6 +1475,8 @@ svg.ic { width: 1em; height: 1em; flex: none; vertical-align: -.125em; }
   background: rgba(36, 17, 54, 0.9); border: 1px solid var(--line-soft); border-radius: 12px;
   padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
 }
+/* An odd last one fills its row instead of leaving a hole beside it. */
+.hk-app-pill:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .hk-app-pill.is-free { border-color: rgba(91, 224, 158, 0.45); background: rgba(24, 48, 42, 0.55); }
 .hk-app-pill .ap-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--cream); }
 .hk-app-pill .ap-top i { color: var(--magenta-soft); font-size: 11px; }

@@ -76,6 +76,20 @@ test('disabled and withdrawn models cannot become live through picks, presets or
     assert.equal(api.routeFor('ltm').model, 'one');
 });
 
+test('MuseBox gets separate models for Ask Muse and Puppet, and can take either one back', () => {
+    const { api } = install({ core: ['hm:glm-5', 'or:one'], primary: 'hm:glm-5', tasks: {} });
+    assert.equal(api.routeFor('muse'), null);
+    assert.equal(api.routeFor('puppet'), null);
+    api.setTask('puppet', 'or:one');
+    assert.equal(api.routeFor('puppet').source, 'openrouter');
+    assert.equal(api.routeFor('muse'), null);
+    api.setTasksBulk({ muse: 'or:one' });
+    assert.equal(api.routeFor('muse').model, 'one');
+    api.clearTaskOverride('puppet');
+    assert.equal(api.routeFor('puppet'), null);
+    assert.equal(api.routeFor('muse').model, 'one');
+});
+
 test('a paused priority model stays paused after replacement in another preset', async () => {
     const { api, settings } = install({
         core: ['hm:glm-5', 'or:a:free'], primary: 'hm:glm-5',
@@ -285,6 +299,29 @@ test('turning NaraNet off stops its mixing, and turning it back on starts the sa
     api.setEngine('naranet');
     assert.equal(router().enabled, true);
     assert.equal(router().pool.length, 2);
+});
+test('turning NaraNet off leaves the live model alone, and nothing NaraNet-side stays active', async () => {
+    const { api, context } = install({ core: ['hm:glm-5', 'hm:b'], primary: 'hm:glm-5' });
+    await api.pick('hm:b');
+    const before = JSON.stringify(api.snapshot().live);
+    api.setEngine('classic');
+    assert.equal(JSON.stringify(api.snapshot().live), before);
+    assert.equal(api.snapshot().inCharge, false);
+    assert.equal((await api.pick('hm:glm-5')).ok, false);
+    api.setEngine('naranet');
+    assert.equal(api.snapshot().inCharge, true);
+    assert.equal(api.snapshot().primary, 'hm:b');
+});
+test('Only / Never providers are saved, cleared one at a time, and survive turning NaraNet off', () => {
+    const { api } = install({ core: ['hm:glm-5'], primary: 'hm:glm-5' });
+    api.setORProvider('google-vertex', 'only');
+    api.setORProvider('deepinfra', 'never');
+    api.setEngine('classic');
+    assert.equal(JSON.stringify(api.snapshot().ext.orProviders), JSON.stringify({ 'google-vertex': 'only', deepinfra: 'never' }));
+    api.setORProvider('google-vertex', '');
+    assert.equal(JSON.stringify(api.snapshot().ext.orProviders), JSON.stringify({ deepinfra: 'never' }));
+    api.clearORProviders();
+    assert.equal(JSON.stringify(api.snapshot().ext.orProviders), '{}');
 });
 test('uninstalling NaraNet stops its mixing, but leaves a Router the player runs themselves alone', () => {
     for (const [engine, after] of [['naranet', false], ['classic', true]]) {

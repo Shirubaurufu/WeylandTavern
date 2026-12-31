@@ -6,17 +6,17 @@
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
-import { noticeChoice } from './keep.js?v=0.14.0';
-import { getRequestHeaders, saveSettings } from '/script.js';
+import { noticeChoice } from './keep.js?v=0.14.6';
+import { event_types, eventSource, getRequestHeaders, saveSettings } from '/script.js';
 import { disableExtension, enableExtension, extension_settings, extensionNames } from '/scripts/extensions.js';
 import { power_user } from '/scripts/power-user.js';
-import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.14.0';
-import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.14.0';
-import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.14.0';
-import { rivals, rivalName } from './rivals.js?v=0.14.0';
-import { watchMenus } from './menus.js?v=0.14.0';
-import { watchThemes } from './shield.js?v=0.14.0';
-import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.14.0';
+import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.14.6';
+import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.14.6';
+import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.14.6';
+import { rivals, rivalName } from './rivals.js?v=0.14.6';
+import { watchMenus } from './menus.js?v=0.14.6';
+import { watchThemes } from './shield.js?v=0.14.6';
+import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.14.6';
 
 /** The shelf that ships with this app. It is used when the public store can't be reached. */
 const SHELF = new URL(`store/catalog.json?v=${STUDIO}`, import.meta.url).href;
@@ -48,7 +48,7 @@ const LINES = {
 const LAYOUTS = [
     { id: 'streamlined', label: 'Streamlined', note: 'The simpler Weyland layout.' },
     { id: 'full', label: 'Full UI', note: 'All of the SillyTavern menus.' },
-    { id: 'discord', label: 'Discord', note: 'Characters on the left, chats as channels, members on the right, in your theme\'s colors.' },
+    { id: 'discord', label: 'Discorgi', note: 'Characters on the left, chats as channels, members on the right, in your theme\'s colors.' },
 ];
 
 /** WT's own look, which is always here. */
@@ -119,16 +119,19 @@ const hasTheme = (name) => installedThemes().includes(name);
 
 // ---------------------------------------------------------------- looks
 
-/** Extras with options: Discord's, and those of installed packs. */
+/** Extras with options: Discorgi's, and those of installed packs. */
 /** Looks with a scene view for phones used to leave expressions out of their full screen chat. Their CSS tells them apart. */
 const hidesBehind = () => /\.\w+-vn\b/.test(power_user.custom_css || '');
 /** Whether the look has light boxes. It goes by the background, because WT's own Weyland theme has dark red text on black. */
 const isLight = () => { const [r, g, b] = (String(power_user.blur_tint_color || '').match(/[\d.]+/g) || [0, 0, 0]).map(Number); return r * 0.3 + g * 0.59 + b * 0.11 >= 128; };
 /** Whether one of the Studio's looks is on, other than WT's original. */
 const isDressed = () => power_user.theme !== DEFAULT_THEME && Object.values(settings().packs).some((pack) => Object.values(pack.themes || {}).includes(power_user.theme));
+/** Looks that show a big picture on the newest message mark it with a class of their own, like wf-now. Their CSS tells which. */
+const bigArt = () => String(power_user.custom_css || '').match(/\.mes\.(wf|af|df|fr|ca|el|pa|ps|so)-now\b/)?.[1];
 const room = () => {
     document.body.classList.toggle('mds-room', settings().room !== false);
     document.body.classList.toggle('mds-behind', settings().behind !== false && hidesBehind());
+    document.body.dataset.mdsSmall = (settings().small === true && bigArt()) || '';
     document.body.classList.toggle('mds-light', isLight());
     document.body.classList.toggle('mds-dressed', isDressed());
     document.body.classList.toggle('mds-aesthetica-light', /^Aesthetica( Full)? Light$/.test(power_user.theme));
@@ -142,8 +145,9 @@ const roomHooks = {
     options: () => ({ title: 'Characters', items: [
         { key: 'room', type: 'switch', label: 'Make room for two', note: 'On wide screens the chat gets narrower while a second character is there', value: settings().room !== false },
         { key: 'behind', type: 'switch', label: 'Expressions behind the chat', note: 'On phones, characters stand behind the text in the full screen chat', value: settings().behind !== false },
+        { key: 'small', type: 'switch', label: 'Smaller character pictures', note: 'The newest message gets the same picture size as the ones above it', value: settings().small === true },
     ] }),
-    setOption(key, value) { if (key === 'room' || key === 'behind') { settings()[key] = !!value; saveSettings(); room(); } },
+    setOption(key, value) { if (['room', 'behind', 'small'].includes(key)) { settings()[key] = !!value; saveSettings(); room(); } },
 };
 const updateHooks = {
     options: () => ({ title: 'Updates', items: [{ key: 'auto', type: 'switch', label: 'Update my looks automatically', note: 'Checks the store once a day. New versions show up the next time WT loads', value: settings().autoUpdate !== false }] }),
@@ -456,6 +460,35 @@ async function untouched(mine) {
     return known === (known.startsWith('all:') ? await fingerprint(mine) : await sha256(new TextEncoder().encode(String(mine.custom_css || '')).buffer));
 }
 
+/** A theme that got a new name ("was" in its .weytheme) takes over from the old one: what the player wears stays on, and their own changes move along. */
+async function renameThemes() {
+    const moves = [...running.values()].flatMap((p) => p.manifest.versions.filter((v) => v.was && v.theme).map((v) => [v.was, p.themes.get(v.label)?.name])).filter(([was, now]) => now && was !== now && hasTheme(now) && hasTheme(was));
+    if (!moves.length) return;
+    await loadThemes();
+    for (const [was, now] of moves) {
+        const mine = saved.get(was);
+        // Someone else's theme can have the same name. Ours are remembered, or signed when the player changed them.
+        if (!settings().themes[was] && !/by fdigl/.test(String(mine?.custom_css || ''))) continue;
+        const wearing = power_user.theme === was, fresh = saved.get(now);
+        const edited = mine && !await untouched(mine), live = wearing && mine && String(mine.custom_css || '') !== String(power_user.custom_css || '');
+        if (edited && fresh && await untouched(fresh)) { await post('/api/themes/save', { ...mine, name: now }); delete settings().themes[now]; }
+        if (wearing) {
+            // Edited themes and changes that were never saved stay on the screen as they are. Only the name changes.
+            power_user.theme = now;
+            const select = themeSelect();
+            if (select) select.value = now;
+            if (edited || live) await eventSource.emit(event_types.SETTINGS_UPDATED); else selectTheme(now);
+        }
+        if (settings().plainTheme === was) settings().plainTheme = now;
+        if (mine) await post('/api/themes/delete', { name: was });
+        delete settings().themes[was];
+        for (const option of [...(themeSelect()?.options || [])]) if (option.value === was) option.remove();
+    }
+    await loadThemes();
+    await saveSettings();
+    render();
+}
+
 async function post(url, body) {
     const response = await fetch(url, { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(body) });
     if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -635,7 +668,12 @@ async function switchLayout(next) {
 
 // ---------------------------------------------------------------- drawing
 
-const colors = (v) => ({ '--paper': v.paper, '--ink': v.ink, '--paint': v.paint, '--scene': v.scene ? `url("/backgrounds/${encodeURIComponent(v.scene)}")` : 'none' });
+/** Letters on a painted button: dark ones, or white where the paint itself is deep. */
+const onPaint = (hex) => {
+    const [r, g, b] = (/^#[0-9a-f]{6}/i.test(hex) ? [1, 3, 5] : []).map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.17 ? '#ffffff' : '#10151f';
+};
+const colors = (v) => ({ '--on': onPaint(v.paint), '--paper': v.paper, '--ink': v.ink, '--paint': v.paint, '--scene': v.scene ? `url("/backgrounds/${encodeURIComponent(v.scene)}")` : 'none' });
 
 const radios = (label, key, names) => (names.length > 1 ? `<div class="mds-versions${names.length > 6 ? ' mds-many' : names.join('').length > 24 ? ' mds-long' : ''}" role="radiogroup" aria-label="${label}">${names.map((n) => `<button type="button" role="radio" ${key}="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '');
 /** One row of versions, or two when a look has sets and colors: Full or Lite, then the color. */
@@ -844,6 +882,7 @@ function drawLook(look) {
     // The page and the phone's status bar take on the open look's colors.
     const phone = /** @type {HTMLElement|null} */ (root.closest('#wp-panel'));
     for (const target of [root, phone]) for (const key of ['paper', 'ink', 'paint']) target?.style.setProperty(`--mds-${key}`, v[key]);
+    root.style.setProperty('--mds-on', onPaint(v.paint));
 }
 
 function render() {
@@ -1051,6 +1090,7 @@ function wakeUp(start, old) {
         const begin = async () => {
             await ready;
             while (!installedThemes().length) await wait(500);
+            await renameThemes().catch((error) => console.error('[Design Studio] Could not rename a theme', error));
             noticeChoice();
             const again = settings().wearAgain;
             if (again) {
@@ -1097,7 +1137,7 @@ export function registerApp(start, old = [], now = true) {
             points: [
                 'Eight theme collections, from cozy farm days to JRPG battle menus, many with day and night versions',
                 'Big previews of the same scene in every theme, on desktop and on phone',
-                'A Discord layout that takes on the colors of your theme',
+                'A Discorgi layout that takes on the colors of your theme',
                 'Fullscreen chat and a visual novel view on phones with the full Weyland theme',
                 'Save a message as a picture, with names hidden if you like',
                 'Themes update on their own when a new version comes out',

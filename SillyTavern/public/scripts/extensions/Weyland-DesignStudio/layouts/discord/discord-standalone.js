@@ -1,8 +1,8 @@
-// The Discord layout's own on/off switch, so it also works as a plain drop-in extension.
+// The Discorgi layout's own on/off switch, so it also works as a plain drop-in extension.
 //
-// In Weygen's WT, Weyland UI Switch offers "Discord style" next to Streamlined and Full UI. Stock WT's UI Switch only
-// knows Streamlined and Full UI, so when that option is missing this adds a small "Weyland Discord Layout" panel to
-// Extensions with a "Use the Discord layout" switch. Both store the same setting (extension_settings.weylandUiLayout),
+// In Weygen's WT, Weyland UI Switch offers "Discorgi style" next to Streamlined and Full UI. Stock WT's UI Switch only
+// knows Streamlined and Full UI, so when that option is missing this adds a small "Weyland Discorgi Layout" panel to
+// Extensions with a "Use the Discorgi layout" switch. Both store the same setting (extension_settings.weylandUiLayout),
 // so they never disagree. The text colors switch lives in the same panel.
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
@@ -17,7 +17,7 @@ export const PANEL_BODY_ID = 'wtd-standalone-body';
 const streamlinedOn = () => !(extension_settings.disabledExtensions || []).includes(STREAMLINED);
 const isOn = () => extension_settings[LAYOUT_KEY] === 'discord' && !streamlinedOn();
 
-/** True when Weyland UI Switch already offers Discord style (Weygen's WT), so no second switch is needed. */
+/** True when Weyland UI Switch already offers Discorgi style (Weygen's WT), so no second switch is needed. */
 function pickerOffersDiscord() {
     return !!document.querySelector('[data-layout="discord"]');
 }
@@ -41,12 +41,12 @@ function place() {
     panel.className = 'inline-drawer';
     panel.innerHTML = `
         <div class="inline-drawer-toggle inline-drawer-header">
-            <b>Weyland Discord Layout</b>
+            <b>Weyland Discorgi Layout</b>
             <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
         <div class="inline-drawer-content" id="${PANEL_BODY_ID}">
             <label class="checkbox_label" title="Characters on the left, chats as channels, members on the right">
-                <input type="checkbox" id="wtd-standalone-use"><span>Use the Discord layout</span>
+                <input type="checkbox" id="wtd-standalone-use"><span>Use the Discorgi layout</span>
             </label>
             <small class="wtd-standalone-note">Switching saves your settings and reloads WT.${streamlinedOn() ? ' Turning it on also switches off Streamlined UI.' : ''}</small>
         </div>`;
@@ -57,10 +57,10 @@ function place() {
         try {
             await setLayout(box.checked);
         } catch (error) {
-            console.error('[Discord layout] Could not switch layouts', error);
+            console.error('[Discorgi layout] Could not switch layouts', error);
             box.disabled = false;
             box.checked = isOn();
-            globalThis.toastr?.error('Could not switch layouts. Try again, or use Manage extensions.', 'Weyland Discord Layout');
+            globalThis.toastr?.error('Could not switch layouts. Try again, or use Manage extensions.', 'Weyland Discorgi Layout');
         }
     });
     host.append(panel);

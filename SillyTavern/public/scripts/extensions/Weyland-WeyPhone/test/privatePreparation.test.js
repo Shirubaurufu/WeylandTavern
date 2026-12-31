@@ -103,6 +103,46 @@ test('Muse plain headers recover a reply after an unclosed sheet', async () => {
     assert.doesNotMatch(formatted, /SECRET|SCENE SHEET/);
 });
 
+// Sonnet 4.5 dressed both marker lines in the reply header's bars, so the sheet was never recognised and "¦¦ SCENE SHEET ¦¦" was
+// even read as the reply's header (malusGreen, 2026-12-31).
+for (const [opening, closing] of [
+    ['¦¦ SCENE SHEET ¦¦', '¦¦ END OF SCENE SHEET ¦¦'],
+    ['**¦¦ SCENE SHEET ¦¦**', '**¦¦ END OF SCENE SHEET ¦¦**'],
+    ['¦¦ **SCENE SHEET** ¦¦', '¦¦ **END OF SCENE SHEET** ¦¦'],
+    ['|| SCENE SHEET ||', '|| END OF SCENE SHEET ||'],
+    ['¦¦ SCENE SHEET ¦¦', 'END OF SCENE SHEET'],
+    ['SCENE SHEET', '¦¦ END OF SCENE SHEET ¦¦'],
+    ['¦¦ SCENE SHEET ¦¦', ''],
+    ['Okay, here it is.\n\n¦¦ SCENE SHEET ¦¦', '¦¦ END OF SCENE SHEET ¦¦'],
+]) {
+    test(`a sheet with barred markers is hidden: ${JSON.stringify(opening)} ... ${JSON.stringify(closing)}`, async () => {
+        const formatter = formatterHarness();
+        const expected = await formatter.format(reply);
+        const raw = `${opening}\n\n**RECOGNITION [0/6]\n\n${secret}\n\n**BOARD [2/6]\n\n${secret}\n\n${closing}\n\n${reply}`;
+        assert.equal(await formatter.format(raw), expected);
+    });
+}
+
+test('long rows of bars or asterisks never freeze the cleaner', async () => {
+    const { extractPrivatePreparation, findPreparationReplyHeader } = await import('../../Weyland-Formatter/private-preparation.js');
+    const started = performance.now();
+    for (const junk of ['*'.repeat(50000), '¦ '.repeat(25000), ' '.repeat(50000), ('¦¦ '.repeat(40) + '\n').repeat(500)]) {
+        extractPrivatePreparation(junk, text => findPreparationReplyHeader(text, 'Marnie'));
+    }
+    assert.ok(performance.now() - started < 1000);
+});
+
+test('a barred sheet that was cut off never becomes a reply', async () => {
+    const formatter = formatterHarness();
+    assert.equal(await formatter.format(`¦¦ SCENE SHEET ¦¦\n\n${secret}\n\n[2/6]\n\ncut off`), '');
+});
+
+test('a finished reply that mentions a scene sheet in its story is left alone', async () => {
+    const formatter = formatterHarness();
+    const raw = `${header}\n\n*She reads the board: scene sheet, props, lights.*\n\n[Amusement] [RC]`;
+    assert.match(await formatter.format(raw), /scene sheet, props, lights/);
+});
+
 test('the Formatter still recovers headers with a stray prefix', async () => {
     const formatter = formatterHarness();
     const expected = await formatter.format(reply);

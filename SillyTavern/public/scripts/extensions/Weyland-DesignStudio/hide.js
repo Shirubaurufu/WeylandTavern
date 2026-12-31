@@ -1,5 +1,5 @@
 // Hides who is in a shared picture: a name becomes "User" or "Character" wherever it is written, and the picture of the
-// one who wrote the message becomes a blank one. This only ever touches the copy that share.js makes.
+// one who wrote the message becomes a blank one. Above a character's own message the name goes away altogether. This only ever touches the copy that share.js makes.
 
 import { getContext } from '/scripts/extensions.js';
 
@@ -65,10 +65,12 @@ export function hide(copy, { user, char }) {
     for (const el of [copy, ...copy.querySelectorAll('*')]) for (const a of [...el.attributes]) if (/^(data-(?!mode$)|title$|alt$|aria-label$|ch_name$)/.test(a.name)) a.value = change(a.value, true);
     if (!sides.includes(mine)) return;
     for (const el of copy.querySelectorAll('.ch_name .name_text')) el.textContent = LABELS[mine];
+    // A character without a name needs no line for it.
+    if (mine === 'char') { copy.setAttribute('ch_name', ''); for (const el of copy.querySelectorAll('.ch_name')) el.style.setProperty('display', 'none', 'important'); }
     // Looks with big card art have a version for people without a picture.
     for (const name of [...copy.classList]) {
         const art = name.match(/^(\w+)-art$/)?.[1];
-        if (art) { copy.classList.remove(name, `${art}-right`); copy.classList.add(`${art}-bare`); copy.style.removeProperty(`--${name}`); }
+        if (art) { copy.classList.remove(name, `${art}-right`); copy.classList.add(`${art}-bare`); copy.style.removeProperty(`--${name}`); copy.style.setProperty('--up', '0px', 'important'); } // --up is the room those looks keep above the text for the art
     }
     for (const img of copy.querySelectorAll('.avatar img')) { img.removeAttribute('srcset'); img.src = BLANK; img.style.setProperty('object-position', '50% 50%', 'important'); }
 }

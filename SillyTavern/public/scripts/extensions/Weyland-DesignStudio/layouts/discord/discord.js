@@ -1,4 +1,4 @@
-// Weyland Discord Layout: a chat-app layout for WeylandTavern.
+// Weyland Discorgi Layout: a chat-app layout for WeylandTavern.
 //
 // Characters (and groups) are "servers" on a narrow rail at the left, each character's chats are its
 // "channels", and the people in the current chat are listed on the right. The chat itself, the composer
@@ -6,9 +6,9 @@
 // header and member list around them and restyles what is already there. Nothing in WT's markup is
 // replaced, so other extensions keep finding the elements they expect.
 //
-// Part of WeyTheme (index.js starts it). It does nothing unless the Discord layout was picked: extension_settings.weylandUiLayout
-// is 'discord' and Streamlined UI is switched off. Weygen's Weyland UI Switch offers it as "Discord style"; with
-// stock UI Switch, standalone.js adds a "Use the Discord layout" switch to Extensions instead.
+// Part of WeyTheme (index.js starts it). It does nothing unless the Discorgi layout was picked: extension_settings.weylandUiLayout
+// is 'discord' and Streamlined UI is switched off. Weygen's Weyland UI Switch offers it as "Discorgi style"; with
+// stock UI Switch, standalone.js adds a "Use the Discorgi layout" switch to Extensions instead.
 // The imports are absolute, so the folder works both built in and under third-party.
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
@@ -32,20 +32,20 @@ import { getUserAvatar, user_avatar } from '/scripts/personas.js';
 import { power_user } from '/scripts/power-user.js';
 import { formatCreatorNotes } from '/scripts/chats.js';
 import { timestampToMoment } from '/scripts/utils.js';
-import { closeComposerMenu, installComposerMenu } from './discord-composer.js?v=0.14.0';
-import { closeMessageMenu, installMessageMenu } from './discord-message-menu.js?v=0.14.0';
-import { installSettings, openSettings } from './discord-settings.js?v=0.14.0';
-import { installStandaloneSwitch, PANEL_BODY_ID } from './discord-standalone.js?v=0.14.0';
+import { closeComposerMenu, installComposerMenu } from './discord-composer.js?v=0.14.6';
+import { closeMessageMenu, installMessageMenu } from './discord-message-menu.js?v=0.14.6';
+import { installSettings, openSettings } from './discord-settings.js?v=0.14.6';
+import { installStandaloneSwitch, PANEL_BODY_ID } from './discord-standalone.js?v=0.14.6';
 
 export const LAYOUT_KEY = 'weylandUiLayout';
 const STREAMLINED = 'streamlined-ui';
 const MEMBERS_KEY = 'wtd-members-hidden';
 const SCENE_KEY = 'wtd-scene-view';
-/** extension_settings key: true shows chat text in plain Discord colors instead of coloring quotes and thoughts. */
+/** extension_settings key: true shows chat text in plain Discorgi colors instead of coloring quotes and thoughts. */
 export const PLAIN_TEXT_KEY = 'weylandDiscordPlainText';
 const PHONE_QUERY = '(max-width: 900px)';
 
-/** True when the Discord layout is the one picked in Weyland UI Switch. */
+/** True when the Discorgi layout is the one picked in Weyland UI Switch. */
 export function discordLayoutActive() {
     return extension_settings[LAYOUT_KEY] === 'discord'
         && Array.isArray(extension_settings.disabledExtensions)
@@ -148,7 +148,7 @@ async function loadChats() {
                 .map((x) => ({ file: stripJsonl(x.file_name), count: x.chat_items, last: when(x) }))
                 .sort((a, b) => (b.last - a.last) || b.file.localeCompare(a.file));
         } catch (error) {
-            console.error('[Discord layout] Could not list chats', error);
+            console.error('[Discorgi layout] Could not list chats', error);
         }
     }
     // The open chat must always be listed, even before the server has written its file.
@@ -341,7 +341,7 @@ function artLine(c) {
 }
 
 /**
- * A character's profile, like a Discord user profile: banner, avatar, name, then the expression credits and the
+ * A character's profile, like a Discorgi user profile: banner, avatar, name, then the expression credits and the
  * creator's notes in full (rendered the way WT's own character panel renders them).
  */
 function profileHtml(c, { back = false } = {}) {
@@ -556,7 +556,7 @@ function swipeExcluded(target) {
 }
 
 /**
- * Discord's swipes: swipe right to open the chat list (phones), left to open the member list (phones and
+ * Discorgi's swipes: swipe right to open the chat list (phones), left to open the member list (phones and
  * tablets), and the other way to close whichever is open. The panel follows the finger and snaps open or shut.
  */
 function installSwipes() {
@@ -939,7 +939,7 @@ function watchVnMode() {
 
 // ---------------------------------------------------------------- chat intro
 
-/** "Welcome to #chat" above the first message, like the top of a Discord channel. Only once the first message is loaded. */
+/** "Welcome to #chat" above the first message, like the top of a Discorgi channel. Only once the first message is loaded. */
 function renderIntro() {
     const box = document.getElementById('chat');
     if (!box) return;
@@ -976,15 +976,15 @@ export function applyTextColors() {
     document.body.classList.toggle('wtd-plain-text', extension_settings[PLAIN_TEXT_KEY] === true);
 }
 
-/** A switch under the layout picker in Extensions: colored quotes and thoughts, or plain Discord text. */
+/** A switch under the layout picker in Extensions: colored quotes and thoughts, or plain Discorgi text. */
 function placeTextColorsToggle() {
-    // Under the layout picker, or in the layout's own Extensions panel when stock UI Switch has no Discord option.
+    // Under the layout picker, or in the layout's own Extensions panel when stock UI Switch has no Discorgi option.
     const panel = document.getElementById(PANEL_BODY_ID);
     // Stock UI Switch's plain button is not the picker: wait for the panel there.
     const picker = panel || !document.querySelector('[data-layout="discord"]') ? null : document.getElementById('weyland_ui_switch');
     if (!panel && !picker?.parentElement) return false;
     if (document.getElementById('wtd-text-colors')) return true;
-    const row = $el(`<label id="wtd-text-colors" class="checkbox_label" title="Off: every kind of text in the plain Discord colors">
+    const row = $el(`<label id="wtd-text-colors" class="checkbox_label" title="Off: every kind of text in the plain Discorgi colors">
         <input type="checkbox"><span>Colored quotes, thoughts and underlined text</span></label>`);
     const box = /** @type {HTMLInputElement} */ (row.querySelector('input'));
     box.checked = extension_settings[PLAIN_TEXT_KEY] !== true;
@@ -1036,5 +1036,5 @@ export function startDiscordLayout() {
     if (!discordLayoutActive()) return;
     document.body.classList.add('wtd');
     mount();
-    console.log('[Discord layout] Active');
+    console.log('[Discorgi layout] Active');
 }

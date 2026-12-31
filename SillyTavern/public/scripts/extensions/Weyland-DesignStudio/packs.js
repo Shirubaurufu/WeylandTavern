@@ -9,11 +9,11 @@
 //   - the player was told it has code and said yes.
 // The hash is saved with that answer and checked on every start. A file that changed since then does not run.
 
-import { drawFonts } from './fonts.js?v=0.14.0';
-import { dress, forget, learn } from './own.js?v=0.14.0';
+import { drawFonts } from './fonts.js?v=0.14.6';
+import { dress, forget, learn } from './own.js?v=0.14.6';
 import { getRequestHeaders, saveSettings } from '/script.js';
 import { extension_settings } from '/scripts/extensions.js';
-import { checkManifest, compareVersions, hostsIn, isInside, MAX_BYTES, MAX_FILES, resolveInside, STUDIO } from './format.js?v=0.14.0';
+import { checkManifest, compareVersions, hostsIn, isInside, MAX_BYTES, MAX_FILES, resolveInside, STUDIO } from './format.js?v=0.14.6';
 
 const KEY = 'mikaDesignStudio';
 const TYPES = {
@@ -200,7 +200,7 @@ function stop(id) {
 
 /** Opens every installed pack. One bad file never holds up the others. */
 export async function startAll() {
-    // Discord used to be a look from the store. It is a layout of its own now, so an old copy is not started.
+    // Discorgi used to be a look from the store. It is a layout of its own now, so an old copy is not started.
     await Promise.all(Object.entries(settings().packs).filter(([id]) => id !== 'discord').map(async ([id, info]) => {
         try {
             const response = await fetch(info.file, { cache: 'no-cache' });

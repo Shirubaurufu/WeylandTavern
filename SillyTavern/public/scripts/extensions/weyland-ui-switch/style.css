@@ -43,7 +43,7 @@
     pointer-events: none;
 }
 
-/* Full UI and Discord style: the Extensions header row wraps so the picker gets its own line. */
+/* Full UI and Discorgi style: the Extensions header row wraps so the picker gets its own line. */
 .wus-host {
     flex-wrap: wrap;
 }
@@ -63,7 +63,7 @@
     padding-right: 140px;
 }
 
-/* Discord style colors for the picker, when that layout is on. */
+/* Discorgi style colors for the picker, when that layout is on. */
 body.wtd #weyland_ui_switch .wus-option {
     background: #4e5058;
     color: #f2f3f5;

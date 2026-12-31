@@ -1,4 +1,4 @@
-// One settings screen for the Discord layout, like Discord's: sections on the left, the section on the
+// One settings screen for the Discorgi layout, like Discorgi's: sections on the left, the section on the
 // right, a close button with Esc. Each section is one of WT's own settings drawers, opened through its own
 // toggle and only moved into place with CSS, so every control and extension panel inside works as before.
 // On a phone the sections are a list; picking one slides it in with a back button.

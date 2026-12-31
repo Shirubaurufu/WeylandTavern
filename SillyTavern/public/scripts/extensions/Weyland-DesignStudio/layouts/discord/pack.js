@@ -1,17 +1,17 @@
-// The Discord layout: characters on the left, chats as channels, members on the right. It is part of the Design Studio,
+// The Discorgi layout: characters on the left, chats as channels, members on the right. It is part of the Design Studio,
 // so every theme can wear it. It does nothing until it is picked.
 import { extension_settings } from '/scripts/extensions.js';
 import { saveSettingsDebounced } from '/script.js';
 import { power_user } from '/scripts/power-user.js';
-import { applyTextColors, discordLayoutActive, PLAIN_TEXT_KEY, startDiscordLayout } from './discord.js?v=0.14.0';
-import { applyPalette, CLASSIC_KEY, watchPalette } from './palette.js?v=0.14.0';
+import { applyTextColors, discordLayoutActive, PLAIN_TEXT_KEY, startDiscordLayout } from './discord.js?v=0.14.6';
+import { applyPalette, CLASSIC_KEY, watchPalette } from './palette.js?v=0.14.6';
 
-/** The Discord look already is Discord's own colors, in dark or light, so the switch for them has nothing to do there. */
-const ownColors = () => /^Discord( Full| Lite)?( Light)?$/.test(power_user.theme);
+/** The Discorgi look already is Discorgi's own colors, in dark or light, so the switch for them has nothing to do there. */
+const ownColors = () => /^Discor(?:gi|d)( Full| Lite)?( Light)?$/.test(power_user.theme);
 
 export async function startLayout() {
     if (discordLayoutActive()) {
-        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('discord.css?v=0.14.0', import.meta.url).href });
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('discord.css?v=0.14.6', import.meta.url).href });
         const loaded = new Promise((done) => { sheet.onload = done; sheet.onerror = done; });
         document.head.append(sheet);
         await loaded;
@@ -23,9 +23,9 @@ export const hooks = {
     options() {
         if (!discordLayoutActive()) return null;
         return {
-            title: 'Discord layout',
+            title: 'Discorgi layout',
             items: [
-                ...(ownColors() ? [] : [{ key: 'theme', type: 'switch', label: 'Use my theme\'s colors', note: 'Off keeps Discord\'s own grays', value: extension_settings[CLASSIC_KEY] !== true }]),
+                ...(ownColors() ? [] : [{ key: 'theme', type: 'switch', label: 'Use my theme\'s colors', note: 'Off keeps Discorgi\'s own grays', value: extension_settings[CLASSIC_KEY] !== true }]),
                 { key: 'colors', type: 'switch', label: 'Colored quotes, thoughts and underlined text', value: extension_settings[PLAIN_TEXT_KEY] !== true },
             ],
         };
