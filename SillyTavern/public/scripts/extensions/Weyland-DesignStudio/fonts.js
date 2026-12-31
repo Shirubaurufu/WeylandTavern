@@ -10,8 +10,8 @@
 // looks that ask for the same font share them, and they stay when a look is removed.
 
 import { getRequestHeaders, saveSettings } from '/script.js';
-import { fontKey } from './format.js?v=0.14.0';
-import { running, settings, sha256 } from './packs.js?v=0.14.0';
+import { fontKey } from './format.js?v=0.14.6';
+import { running, settings, sha256 } from './packs.js?v=0.14.6';
 
 const MAX = 30 * 1024 * 1024;
 const FORMATS = { ttf: 'truetype', otf: 'opentype', woff: 'woff', woff2: 'woff2' };

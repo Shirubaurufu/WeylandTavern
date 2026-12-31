@@ -449,12 +449,13 @@ const bridge = {
             setPersonaDescription();
         }
     },
-    modelInfo(model) {
+    // task: 'muse' (Ask Muse) or 'puppet'. NaraNet can give each its own model (Control Other Apps, Message Hacker).
+    modelInfo(model, task = 'muse') {
         const c = getContext();
         const settings = c.extensionSettings.WeyPhone || {};
         const profile = wp.resolvePhoneProfileId(c, settings.connectionProfileId || '');
         const live = c.getChatCompletionModel?.() || '';
-        const override = globalThis.naraNet?.routeFor?.('musebox');
+        const override = globalThis.naraNet?.routeFor?.(task);
         const preset = c.extensionSettings.connectionManager?.profiles?.find((item) => item.id === profile);
         const baseLive = preset?.model || live || '';
         const chosen = String(model || '').trim();
@@ -464,10 +465,11 @@ const bridge = {
             chosen,
             fallback,
             profile,
-            routed: override?.model || '',
+            routed: override ? override.label || override.model : '',
             label: override?.model || chosen || baseLive || 'Live chat model',
         };
     },
+    clearRoute: (task) => globalThis.naraNet?.clearTaskOverride?.(task),
     expand(value) {
         if (!frame?.showPopover) return false;
         if (!value) {
@@ -504,15 +506,15 @@ const bridge = {
         }
     },
     abort: () => cancel?.abort(),
-    async generate(messages, model, fallbackModel = '', onText = null) {
+    async generate(messages, model, fallbackModel = '', onText = null, task = 'muse') {
         if (cancel) throw Error('Muse is still working on your last request');
         const c = getContext();
-        const info = bridge.modelInfo(model);
+        const info = bridge.modelInfo(model, task);
         if (!info.profile) throw Error('Choose a connection in WeyPhone settings first');
         const resolved = wp.resolveModelOverride({
             settingsModel: info.chosen,
             liveModel: info.live,
-            task: 'musebox',
+            task,
         });
         const fallback = String(fallbackModel || info.fallback || '').trim();
         const controller = (cancel = new AbortController());
@@ -525,7 +527,7 @@ const bridge = {
                 sendRequest: async (profileId, reqMessages, reqModel) => {
                     const { signal } = controller;
                     signal.throwIfAborted();
-                    const override = wp.resolveTaskOverride('musebox', reqModel);
+                    const override = wp.resolveTaskOverride(task, reqModel);
                     const request = (stream) => wp.phoneSendRequest(c, profileId, reqMessages, 2400, { signal, stream }, override);
                     return requestReply(request, onText, signal);
                 },

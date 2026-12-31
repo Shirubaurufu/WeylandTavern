@@ -21,6 +21,7 @@ export const isNeonModel = id => /^gemini-4-neon(\b|$)/i.test(String(id || '').t
 // 3.6 Flash and 3.8 Flash came off the cap on 2026-12-30 (Lucky): HelixMind doesn't count them on the shared gemini group
 // any more, checked with live messages that day. Named one by one, so a new Flash stays capped until somebody checks it.
 const UNSHARED_GEMINI = /^gemini-3\.[68]-flash$/i;
+const SIDE_APP_GEMINI = /^gemini-3\.8-flash$/i;
 export const isHelixGeminiModel = id => /^gemini-/i.test(String(id || '').trim());
 export const isCappedGeminiModel = id => isHelixGeminiModel(id) && !UNSHARED_GEMINI.test(String(id).trim());
 export const isSonnet45Model = id => /^claude-sonnet-4-5(\b|$)/i.test(String(id || '').trim());
@@ -69,12 +70,12 @@ export function splitModelKey(key) {
  */
 export function isTaskModelRestricted(task, key, ownHelixKey = false) {
     if (ownHelixKey) return false;
-    if (task !== 'copycat' && task !== 'phone' && task !== 'pawxai') return false;
+    if (!['copycat', 'phone', 'pawxai', 'muse', 'puppet'].includes(task)) return false;
     const { src, id } = splitModelKey(key);
     if (src !== 'hm') return false;
-    // Every HelixMind Gemini model since 2026-12-13. The two uncapped Flash ones too (Lucky, 2026-12-30): they still count on
-    // the account's 12,000 a day, and side apps send enough requests to use that up.
-    return isHelixGeminiModel(id) || isSonnet45Model(id);
+    // Every HelixMind Gemini model since 2026-12-13, except 3.8 Flash (Lucky, 2026-12-31): it isn't on the shared pool, so
+    // the side apps may use it. 3.6 Flash isn't on the pool either, but Lucky only opened 3.8.
+    return (isHelixGeminiModel(id) && !SIDE_APP_GEMINI.test(id)) || isSonnet45Model(id);
 }
 
 /**
@@ -523,6 +524,31 @@ export function applyOpenRouterFlex(body, { mode = 'off', perModel = {}, isFree 
     return false;
 }
 
+// ---------- OpenRouter providers (Only / Never) ----------
+// The companies that run a model for OpenRouter. The player's rules are { slug: 'only' | 'never' }.
+// Any 'only' = nobody else may run it; 'never' = everyone but these. (secondshadow's request, 2026-12-31.)
+export function providerRules(map) {
+    const pick = mode => Object.keys(map || {}).filter(slug => map[slug] === mode).sort();
+    return { only: pick('only'), never: pick('never') };
+}
+/** Puts the rules on an outgoing OpenRouter request, in place. The server turns them into provider.only / provider.ignore /
+ *  provider.allow_fallbacks. allowFallbacks is SillyTavern's own "Allow fallback providers" box: SillyTavern only sends it along with
+ *  providers picked in its own list, so on its own that box did nothing. */
+export function applyProviderRules(body, map, allowFallbacks = true) {
+    if (body?.chat_completion_source !== 'openrouter') return false;
+    const { only, never } = providerRules(map);
+    if (only.length) body.provider_only = only;
+    if (never.length) body.provider_ignore = never;
+    if (allowFallbacks === false) body.provider_no_fallbacks = true;
+    return only.length + never.length > 0 || allowFallbacks === false;
+}
+/** "only Google", "only 3, never DeepInfra", '' with no rules. nameOf turns a slug into the provider's name. */
+export function providerSummary(map, nameOf = slug => slug, allowFallbacks = true) {
+    const { only, never } = providerRules(map);
+    const part = (word, list) => list.length ? `${word} ${list.length > 2 ? list.length : list.map(nameOf).join(', ')}` : '';
+    return [part('only', only), part('never', never), allowFallbacks === false ? 'no fallback providers' : ''].filter(Boolean).join(', ');
+}
+
 // ---------- names and looks ----------
 export function hashColor(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 52%)`; }
 /** Codex's sigil for a model family, by id. */
@@ -711,6 +737,26 @@ export function formatLorebookHistory(history, timeFn = at => new Date(at).toLoc
 // ---------- support report flags ----------
 // Plain-language flags first, so whoever reads the report sees the likely cause before the numbers.
 // `d` comes from index.js collectDiagnostics(); every field is optional (a fresh install has no last prompt yet).
+/**
+ * Replies where the scene sheet is still showing, for the support report. Returns only the marker lines themselves (a bug in the
+ * Formatter is usually an unexpected way of writing them, like "¦¦ SCENE SHEET ¦¦"), never the sheet or the story.
+ * @param {Array<{is_user?: boolean, is_system?: boolean, mes?: string}>} messages
+ * @param {number} limit How many of the newest replies to look at
+ */
+export function findShownSheets(messages, limit = 10) {
+    const MARKER = /^[^\p{L}\p{N}\r\n]*(?:(?:END (?:OF )?)?SCENE SHEET\b[^\r\n]*|<\/?(?:analysis|think)>[ \t]*)$/gmu;
+    const hits = [];
+    let checked = 0;
+    for (let i = (messages || []).length - 1; i >= 0 && checked < limit; i--) {
+        const m = messages[i];
+        if (!m || m.is_user || m.is_system) continue;
+        checked++;
+        const lines = [...String(m.mes || '').matchAll(MARKER)].map(x => x[0].trim().slice(0, 48));
+        if (lines.length) hits.push({ n: i + 1, lines: [...new Set(lines)].slice(0, 3) });
+    }
+    return { checked, hits };
+}
+
 export function diagFlags(d) {
     const F = [];
     const room = (d.ctx || 0) - (d.reply || 0);
@@ -752,6 +798,17 @@ export function diagFlags(d) {
     if (d.ooc) F.push(['warn', 'OOC Mode is on.']);
     if (d.order === 'custom') F.push(['warn', 'Prompt order was rearranged by hand.']);
     if (d.qr && d.qr.ok === false) F.push(['bad', `Quick Replies: ${d.qr.problem}.`]);
+    const fmt = d.formatter;
+    if (fmt) {
+        if (fmt.state !== 'running') F.push(['bad', `The Formatter ${fmt.state}, so scene sheets and headers are not cleaned up.`]);
+        else if (!fmt.enabled) F.push(['warn', 'Formatting is switched off in the Formatter settings.']);
+        if (fmt.experimental) F.push(['warn', 'Formatter Experimental mode is on.']);
+        if (fmt.sheets?.hits.length) {
+            F.push(['bad', `The scene sheet is showing in ${fmt.sheets.hits.length} of the last ${fmt.sheets.checked} replies. Old ones left in the chat teach the model to repeat it.`]);
+        }
+    }
+    if (d.stream) F.push(['warn', 'Streaming is on.']);
+    if (d.qr?.behind) F.push([d.qr.promptBuilt ? 'warn' : 'bad', `The card (${d.qr.cardVersion}) is newer than the Quick Replies (${d.qr.version}), so new chats with it never get the writing rules.`]);
     if (d.disabled?.length) F.push(['warn', `Turned off: ${d.disabled.join(', ')}.`]);
     if (d.errors?.length) F.push(['bad', `${d.errors.length} error${d.errors.length === 1 ? '' : 's'} on screen this session (newest: ${d.errors[0]}).`]);
     return F;

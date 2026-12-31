@@ -1,5 +1,5 @@
 /* Mika's Design Studio. Its own rules are scoped to .mds-app; themes bring their styles in their .weytheme files. */
-@import url("app.css?v=0.14.0");
+@import url("app.css?v=0.14.6");
 
 /* Nunito and Unbounded (SIL Open Font License, see fonts/). */
 @font-face {
@@ -22,7 +22,7 @@
 /* Two characters on a wide screen: any look's chat gets narrower, so both have room. The switch is in Options. */
 :root { --mds-chat: var(--sheldWidth); }
 @media (min-width: 1001px) {
-  body.mds-room[expressions-sides="both"]:not(.wtd) { --sheldWidth: max(min(var(--mds-chat), 46vw), min(560px, var(--mds-chat))); }
+  body.mds-room[expressions-sides="both"]:not(.wtd, .mds-vn) { --sheldWidth: max(min(var(--mds-chat), 46vw), min(560px, var(--mds-chat))); }
 }
 
 /* Phones: the character stands behind the text in the full screen chat of looks that also have a scene view. The switch is in Options. */
@@ -50,6 +50,20 @@
   }
   body.mds-behind:not(.wtd, [class*="-vn"]):has(.registrar-expression-img[style*="display: block"]):has(#fo-strip) #sheld #chat { background: #0b0c0ea6 !important; }
   body.mds-behind:not(.wtd, [class*="-vn"]):has(.registrar-expression-img[style*="display: block"]) #sheld::before { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* WT's Visual Novel Mode on wide screens (vn.js): the chat takes the lower part, and the characters stand above it in the middle. */
+@media (min-width: 1001px) {
+  body.mds-vn:not(.wtd) #sheld#sheld#sheld { top: auto !important; bottom: 0 !important; height: 48vh !important; height: 48dvh !important; min-height: 320px; border-radius: 18px 18px 0 0 !important; }
+  body.mds-vn:not(.wtd) #sheld #chat#chat#chat { margin-top: 0 !important; padding-top: 20px !important; -webkit-mask: linear-gradient(transparent 4px, #000 20px) !important; mask: linear-gradient(transparent 4px, #000 20px) !important; }
+  body.mds-vn:not(.wtd) #registrar-expressions-container .registrar-expression-holder.registrar-expression-holder { position: fixed !important; inset: auto 0 0 !important; width: 100vw !important; height: 94vh !important; height: 94dvh !important; max-height: none !important; margin: 0 !important; padding: 0 !important; z-index: 1; }
+  body.mds-vn:not(.wtd) #registrar-expressions-container .registrar-expression-holder .registrar-expression-img.registrar-expression-img { width: auto !important; height: 100% !important; max-width: 100% !important; max-height: none !important; object-fit: contain !important; object-position: 50% 100% !important; }
+  /* The character already stands there, so the big picture in the message makes room for the text. Small round and square pictures stay. */
+  body.mds-vn.wf-vn:not(.wtd) #sheld #chat .mes.wf-art, body.mds-vn.df-vn:not(.wtd) #sheld #chat .mes.df-art, body.mds-vn.af-vn:not(.wtd) #sheld #chat .mes.af-art, body.mds-vn.fr-vn:not(.wtd) #sheld #chat .mes.fr-art { --up: 0px !important; }
+  body.mds-vn.wf-vn:not(.wtd) #sheld #chat .mes.wf-art .mesAvatarWrapper > .avatar, body.mds-vn.df-vn:not(.wtd) #sheld #chat .mes.df-art .mesAvatarWrapper > .avatar, body.mds-vn.af-vn:not(.wtd) #sheld #chat .mes.af-art .mesAvatarWrapper > .avatar, body.mds-vn.fr-vn:not(.wtd) #sheld #chat .mes.fr-art .mesAvatarWrapper > .avatar { display: none !important; }
+  body.mds-vn[expressions-sides="both"]:not(.wtd) #registrar-expressions-container .registrar-expression-holder.registrar-expression-holder { width: 50vw !important; }
+  body.mds-vn[expressions-sides="both"]:not(.wtd) #registrar-expressions-container .registrar-expression-left.registrar-expression-left { left: 6vw !important; right: auto !important; }
+  body.mds-vn[expressions-sides="both"]:not(.wtd) #registrar-expressions-container .registrar-expression-right.registrar-expression-right { left: auto !important; right: 6vw !important; }
 }
 
 /* Message pictures: the button next to selected text, and the window. */
@@ -94,7 +108,7 @@ body.mds-light .custom-muse-cell.custom-muse-cell > .custom-muse-done-eve { back
 body.mds-light .custom-muse-cell.custom-muse-cell > .custom-muse-now { background: #d84343 !important; }
 body.mds-light .custom-muse-cell.custom-muse-cell > .custom-muse-pin { background: none !important; }
 
-/* Thoughts in the Discord layout. WT draws them white on a dark box. */
+/* Thoughts in the Discorgi layout. WT draws them white on a dark box. */
 :where(body.mds-light.wtd) :where(#chat code) { color: inherit !important; background-color: color-mix(in srgb, currentColor 9%, transparent) !important; }
 
 /* WT's own menus have dark brown text for their parchment picture. A look that swaps the parchment gives them its own text color (see menus.js). */
@@ -145,3 +159,48 @@ body:is(.mds-dressed, .wtd) :is(#wp-panel, #wt-modal-overlay, #wbv-modal-overlay
 #wp-panel .wp-ws-p-design-studio .wp-ws-wordmark { display: block; font-family: Unbounded, Nunito, system-ui, sans-serif; font-size: 20px; font-weight: 700; line-height: 1.08; letter-spacing: -0.055em; color: #fff; text-shadow: 0 1px 8px #0009; }
 #wp-panel .wp-ws-p-design-studio .wp-ws-wordmark::before { content: "Mika's"; display: block; font-size: 0.68em; font-weight: 500; }
 #wp-panel .wp-ws-detail.wp-ws-p-design-studio .wp-ws-wordmark { font-size: 27px; }
+
+/* WT writes the color of 'single quotes' into each message when the page loads, so after a switch to another theme they keep the old theme's color. Here they follow the theme. Its yellow hiccups stay. */
+body:is(.mds-dressed, .wtd) #chat .mes_text q[style*="display: inline"]:not([style*="#aeae00"]) { color: var(--SmartThemeQuoteColor) !important; }
+body:is(.mds-dressed, .wtd) #chat .mes_text q q[style*="display: inline"]:not([style*="#aeae00"]) { color: inherit !important; }
+body:is(.mds-dressed, .wtd) #chat .mes_text em + q[style*="display: inline"]:not([style*="#aeae00"]):has(+ em) { color: var(--SmartThemeEmColor) !important; }
+
+/* Small emblems like Weybot's crest: whole and centered, also in the looks that zoom in on a face (see faces.js). */
+body:not(.wtd) #chat#chat .mes .avatar[data-mds-crest] { --crest: calc(var(--vis) * .92); --drop: calc(var(--vis) * .04); background-size: var(--crest) auto !important; background-position: min(calc((var(--pw) - var(--crest)) / 2), 16px) var(--drop) !important; -webkit-mask: none !important; mask: none !important; }
+body:not(.wtd) #chat#chat .mes .avatar[data-mds-crest="above"] { --crest: calc(var(--up) * .97); --drop: 10px; }
+body:not(.wtd) #chat#chat .mes[is_user="true"] .avatar[data-mds-crest] { background-position: right min(calc((var(--pw) - var(--crest)) / 2), 16px) top var(--drop) !important; }
+
+/* WT's box with the character's thoughts is dark gray on every theme. Here it takes the color of the text around it. Looks with their own rule for it keep that. */
+:where(body.mds-dressed:not(.wtd) #chat) .mes_reasoning_header { background-color: color-mix(in srgb, currentColor 11%, transparent); }
+
+/* WT puts black shadows behind message icons and arrows, for dark themes. On light looks the icons are dark, and the shadow smudges them. */
+body.mds-dressed.mds-light :is(#chat .mes_button, #chat .extraMesButtons > div, #chat .mes_edit_buttons, .dragClose) { filter: none !important; text-shadow: none !important; }
+body.mds-dressed.mds-light #chat#chat :is(.swipe_left, .swipe_right, .swipes-counter) { text-shadow: none !important; }
+
+/* WT fades italic words in a character's thoughts until they're hard to read. They're already slanted, so they keep the color of the rest. */
+body:is(.mds-dressed, .wtd) #chat .mes_reasoning :is(em, i, q em, q i) { color: inherit !important; }
+body.mds-dressed.mds-light:not(.wtd) #chat#chat .last_mes .swipes-counter { color: var(--SmartThemeBodyColor) !important; opacity: 1 !important; }
+
+/* Smaller character pictures, an option that is off at first: the newest message gets the same picture size as the ones above it.
+   The body names the look that is on, because messages keep the classes of looks that were on before. */
+body[data-mds-small="wf"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.wf-now.wf-art, body[data-mds-small="af"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.af-now.af-art, body[data-mds-small="df"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.df-now.df-art, body[data-mds-small="fr"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.fr-now.fr-art { --pw: 200px; --ph: 124px; --up: 52px; --vis: 82px; --at: .3; }
+body[data-mds-small="wf"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.wf-now.wf-art.wf-right, body[data-mds-small="af"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.af-now.af-art.af-right, body[data-mds-small="df"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.df-now.df-art.df-right, body[data-mds-small="fr"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.fr-now.fr-art.fr-right { --pw: 180px; --at: .42; }
+body[data-mds-small="wf"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.wf-now.wf-art[is_user="true"], body[data-mds-small="af"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.af-now.af-art[is_user="true"], body[data-mds-small="df"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.df-now.df-art[is_user="true"], body[data-mds-small="fr"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.fr-now.fr-art[is_user="true"] { --pw: 150px; --ph: 96px; --up: 34px; --vis: 62px; --at: .62; }
+body[data-mds-small="ca"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ca-now.ca-art, body[data-mds-small="el"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.el-now.el-art, body[data-mds-small="ps"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ps-now.ps-art, body[data-mds-small="so"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.so-now.so-art { --pw: 88px; --ph: 88px; --vis: 88px; }
+body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art { --pw: 76px; --ph: 76px; --vis: 76px; }
+@media (min-width: 1001px) {
+  body[data-mds-small="ca"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ca-now.ca-art .mes_block, body[data-mds-small="el"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.el-now.el-art .mes_block, body[data-mds-small="ps"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ps-now.ps-art .mes_block, body[data-mds-small="so"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.so-now.so-art .mes_block { padding-left: 132px !important; padding-bottom: 46px !important; }
+  body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art .mes_block { padding-left: 116px !important; padding-bottom: 46px !important; }
+  body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art .mesAvatarWrapper::after { left: 64px; top: 64px; width: 36px; height: 36px; }
+}
+@media (max-width: 1000px) {
+  body[data-mds-small="wf"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.wf-now.wf-art, body[data-mds-small="af"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.af-now.af-art, body[data-mds-small="df"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.df-now.df-art, body[data-mds-small="fr"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.fr-now.fr-art { --pw: 170px; --ph: 108px; --up: 44px; --vis: 70px; }
+  body[data-mds-small="wf"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.wf-now.wf-art.wf-right, body[data-mds-small="af"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.af-now.af-art.af-right, body[data-mds-small="df"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.df-now.df-art.df-right, body[data-mds-small="fr"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.fr-now.fr-art.fr-right { --pw: 150px; }
+  body[data-mds-small="wf"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.wf-now.wf-art[is_user="true"], body[data-mds-small="af"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.af-now.af-art[is_user="true"], body[data-mds-small="df"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.df-now.df-art[is_user="true"], body[data-mds-small="fr"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.fr-now.fr-art[is_user="true"] { --pw: 130px; --ph: 82px; --up: 28px; --vis: 54px; }
+  body[data-mds-small="ca"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ca-now.ca-art, body[data-mds-small="el"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.el-now.el-art, body[data-mds-small="ps"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ps-now.ps-art, body[data-mds-small="so"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.so-now.so-art { --pw: 68px; --ph: 68px; --vis: 68px; }
+  body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art { --pw: 54px; --ph: 54px; --vis: 54px; }
+  body[data-mds-small="ca"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ca-now.ca-art .ch_name, body[data-mds-small="el"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.el-now.el-art .ch_name, body[data-mds-small="ps"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ps-now.ps-art .ch_name, body[data-mds-small="so"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.so-now.so-art .ch_name { min-height: 74px; padding-left: 82px !important; }
+  body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art .ch_name { min-height: 62px; padding-left: 72px !important; }
+  body[data-mds-small="ca"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ca-now.ca-art:not([is_user="true"]) .ch_name::before, body[data-mds-small="so"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.so-now.so-art:not([is_user="true"]) .ch_name::after { left: 82px; }
+  body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art .mesAvatarWrapper::after { left: 48px; top: 46px; width: 28px; height: 28px; }
+}

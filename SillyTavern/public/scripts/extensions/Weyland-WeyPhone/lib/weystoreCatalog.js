@@ -386,11 +386,11 @@ const LISTINGS = {
         fresh: true,
         defaultOff: true,
         tagline: 'Model Status and Control Center',
-        about: 'Take full control of the brains behind your roleplays. Tap any model on a live orbital map to switch on the fly, or flip on Model Mixing to blend your favorites with weighted rolls, priority failover, and Course Correction.\n\nKeep tabs on live network stability, shared community pools, and your own HelixMind messages at a glance. Plug in OpenRouter, Claude API, or a custom endpoint right alongside HelixMind, mix models across providers, and fire up Message Hacker to run Texts, Copycat, PawXai, Foxfire, and LTM Memories on free OpenRouter models without spending a single HelixMind message.',
+        about: 'Take full control of the brains behind your roleplays. Tap any model on a live orbital map to switch on the fly, or flip on Model Mixing to blend your favorites with weighted rolls, priority failover, and Course Correction.\n\nKeep tabs on live network stability, shared community pools, and your own HelixMind messages at a glance. Plug in OpenRouter, Claude API, or a custom endpoint right alongside HelixMind, mix models across providers, and fire up Message Hacker to run Texts, Copycat, PawXai, Foxfire, MuseBox, and LTM Memories on free OpenRouter models without spending a single HelixMind message.',
         points: [
             'Switch models in one tap on an interactive orbital map across HelixMind, OpenRouter, Claude API, and custom endpoints',
             'Model Mixing with share sliders, priority fallback order, and Course Correction',
-            'Message Hacker: route Texts, Copycat, PawXai, Foxfire Fortunes, and LTM Memories onto free OpenRouter models',
+            'Message Hacker: route Texts, Copycat, PawXai, Foxfire Fortunes, MuseBox, and LTM Memories onto free OpenRouter models',
             'Live network stability, shared community allowance meters, and your own HelixMind message tracker',
             'OpenRouter wallet balance, daily free-request counter, and per-reply usage breakdown',
             'One-tap diagnostic report for support tickets, never including your chats, prompts, or keys',

@@ -2,7 +2,7 @@
 import { eventSource, event_types, name1, name2, this_chid } from '/script.js';
 import { selected_group } from '/scripts/group-chats.js';
 import { power_user } from '/scripts/power-user.js';
-import { cleanHtml, factsFrom, fillFacts, LAYOUT_CSS, LAYOUT_ID } from './layout.js?v=0.14.0';
+import { cleanHtml, factsFrom, fillFacts, LAYOUT_CSS, LAYOUT_ID } from './layout.js?v=0.14.6';
 
 /** Theme name to { pack, text, asset }. */
 const known = new Map();

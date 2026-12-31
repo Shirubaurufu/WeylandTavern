@@ -3,9 +3,14 @@
 // recognised reply header to recover a response. Never require headers of bare replies.
 // Recognise decorated titles explicitly: a draft header inside a known sheet must
 // never be mistaken for the real reply boundary, and a cut-off sheet stays private.
-const SCENE_OPEN = /^\s*(?:\*{1,2})?(?:SCENE SHEET(?:[ \t]+\[[^\]\r\n]+\])?|\[SCENE SHEET\]):?(?:\*{1,2})?[ \t]*\r?(?:\n|$)/i;
+// Sonnet 4.5 also copies the reply header's bars onto both marker lines ("¦¦ SCENE SHEET ¦¦", malusGreen 2026-12-31), sometimes
+// bold as well, so either end of a marker may carry bars and asterisks. Keep each run ONE character class: nested or neighbouring
+// repeats here ("(?:[*¦]+ *)+") freeze the page on a long row of asterisks.
+const SCENE_OPEN = /^[\s*¦|│]*(?:SCENE SHEET(?:[ \t]+\[[^\]\r\n]+\])?|\[SCENE SHEET\]):?[ \t*¦|│]*\r?(?:\n|$)/i;
 // "END OF SCENE SHEET" is what the prompts ask for; models also write "[End scene sheet]", "END SCENE SHEET" or add a full stop.
-const SCENE_CLOSE = /^[ \t]*(?:\*{1,2})?(?:END (?:OF )?SCENE SHEET|\[END (?:OF )?SCENE SHEET\])[ \t]*[.!~]?(?:\*{1,2})?[ \t]*\r?$/im;
+const SCENE_CLOSE = /^[ \t*¦|│]*(?:END (?:OF )?SCENE SHEET|\[END (?:OF )?SCENE SHEET\])[ \t*¦|│.!~]*\r?$/im;
+// With bars on, a marker line looks exactly like a reply header. It never is one.
+const BARRED_MARKER = /^[ \t]*[*¦|│][ \t*¦|│]*\[?(?:END (?:OF )?)?SCENE SHEET\b[^\r\n]*$/gim;
 const TAG_OPEN = /^\s*<(analysis|think)>/i;
 
 // Missing bars are safe to repair only for a complete, standalone header. Requiring
@@ -57,6 +62,8 @@ export const BAD_REPLY_HEADER = /^[^\n¦]+(¦+\s?(.+? ?(?:\(\w{4}\) ?)?)¦+$)/m;
 export const MUSE_REPLY_HEADER = /^(?:(?:MUSE EXPERIMENT:.+)|(?:(?:(?:Mon|Tue(?:s)?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?|Sun)(?:day)?),.+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|(Nov|Dec)(?:ember)?) \d{1,2}, \d+ - \d{1,2}:\d{1,2} [AP]M(?:\s.+)?)|(?:.+ \(CODE: ?\d+\))|(?:Collar Status: (?:(?:In)?Active|Monitoring Only.+))|(?:Evening Scene:.+))$/im;
 
 export function findPreparationReplyHeader(text, characterName = 'Muse') {
+    // Blank the marker lines out (same length, so every index below still points into the original text).
+    text = text.replace(BARRED_MARKER, line => ' '.repeat(line.length));
     const bad = text.match(BAD_REPLY_HEADER);
     if (bad) {
         bad.index += bad[0].length - bad[1].length;

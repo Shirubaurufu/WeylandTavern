@@ -42,6 +42,7 @@ const LOGO_URL = new URL('./app/assets/naranet-title-720.avif', import.meta.url)
 const HM_MODELS_URL = 'https://helixmind.online/v1/models';
 const HM_LIST_TTL_MS = 10 * 60 * 1000;   // how long a downloaded HelixMind model list counts as fresh (see loadHM)
 const OR_MODELS_URL = 'https://openrouter.ai/api/v1/models';
+const OR_PROVIDERS_URL = 'https://openrouter.ai/api/v1/providers';
 const STATUS_URL = 'https://weylandtavern.com/api/public/model-status';
 const LS = {
     log: 'naranet.log',
@@ -49,6 +50,7 @@ const LS = {
     requests: 'naranet.requests',
     hm: 'naranet.hmCatalog',
     or: 'naranet.orCatalog',
+    orProviders: 'naranet.orProviders',
     custom: 'naranet.customCatalog',
     netStatus: 'naranet.netStatus',
     hmKey: 'naranet.hmKey',         // { id, weyland }: is the HelixMind key one of ours (see ownHelixKey)
@@ -62,7 +64,8 @@ const STATUS_CACHE_MS = 60_000;
 // Gemini Helium took Neon's place as HelixMind's main Gemini (Lucky, 2026-12-19).
 const STARTER_CORE = ['claude-sonnet-5', 'glm-5', 'gemini-helium', 'gemma-4-31b-it'];
 const CORE_MAX = 6;
-const TASKS = ['copycat', 'pawxai', 'foxfire', 'ltm', 'phone'];
+// MuseBox counts as two: it keeps separate models for Ask Muse and Puppet (Lucky, 2026-12-31).
+const TASKS = ['copycat', 'pawxai', 'foxfire', 'ltm', 'phone', 'muse', 'puppet'];
 
 let frame = null;
 const subscribers = new Set();
@@ -112,6 +115,8 @@ function S() {
     if (!s.ext.off || typeof s.ext.off !== 'object') s.ext.off = {};
     s.ext.orFlexMode ??= 'off';                           // 'off' | 'flex' | 'floor'
     if (!s.ext.orFlexModels || typeof s.ext.orFlexModels !== 'object') s.ext.orFlexModels = {};
+    // Which companies may run OpenRouter models: { slug: 'only' | 'never' } (see core.providerRules).
+    if (!s.ext.orProviders || typeof s.ext.orProviders !== 'object') s.ext.orProviders = {};
     s.hackerSeen ??= false;
     s.tourSeen ??= false;
     s.logClearedAt ??= 0;
@@ -395,6 +400,26 @@ async function loadOR(force = false) {
     } catch { /* keep the cached list */ }
     return orCatalog?.list || [];
 }
+
+// OpenRouter's own provider list. SillyTavern's is written into its code and had 61 names when this one had 137.
+let orProviders = readLocal(LS.orProviders, null);
+async function loadORProviders() {
+    if (orProviders?.at > Date.now() - 6 * core.HOUR_MS && orProviders.list?.length) return orProviders.list;
+    try {
+        const r = await fetch(OR_PROVIDERS_URL, { cache: 'no-store' });
+        if (!r.ok) throw new Error('OpenRouter provider list unavailable');
+        const list = ((await r.json()).data || []).filter(p => p?.slug && p?.name).map(p => ({ slug: String(p.slug), name: String(p.name) }))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        if (!list.length) throw new Error('Empty OpenRouter provider list');
+        orProviders = { at: Date.now(), list };
+        writeLocal(LS.orProviders, orProviders);
+        notify();
+    } catch { /* keep the cached list */ }
+    return orProviders?.list || [];
+}
+/** "Allow fallback providers" is SillyTavern's own setting, shared with API Connections, so the two screens always agree. */
+const orFallbacks = () => oai_settings?.openrouter_allow_fallbacks !== false;
+const providerName = slug => orProviders?.list?.find(p => p.slug === slug)?.name || slug;
 
 // ---------- OpenRouter models that stopped being served ----------
 // OpenRouter pulls models, and especially free (":free") versions, without notice (ERNIE 5.5 Flash's free version,
@@ -904,15 +929,17 @@ function watchOpenRouterReplies() {
                     const s = S();
                     const info = modelInfo(keyOf('or', origModel));
                     const isFree = core.isFreeCatalogModel({ id: origModel, pp: info?.pp });
-                    const changed = core.applyOpenRouterFlex(body, {
+                    // Off means off: with NaraNet switched off the request goes out as SillyTavern built it.
+                    const ruled = inCharge() && core.applyProviderRules(body, s.ext.orProviders, orFallbacks());
+                    const flexed = inCharge() && core.applyOpenRouterFlex(body, {
                         mode: s.ext.orFlexMode || 'off',
                         perModel: s.ext.orFlexModels || {},
                         isFree,
                     });
-                    if (changed) {
+                    if (ruled || flexed) {
                         reqArgs = [input, { ...init, body: JSON.stringify(body) }];
                     }
-                    trackedOr = { at: Date.now(), model: origModel.replace(/:floor$/i, ''), requestedTier: body.service_tier || (/:floor$/i.test(String(body.model || '')) ? 'floor' : '') };
+                    trackedOr = { ruled, at: Date.now(), model: origModel.replace(/:floor$/i, ''), requestedTier: body.service_tier || (/:floor$/i.test(String(body.model || '')) ? 'floor' : '') };
                 }
             }
         } catch { /* never let Flex or bookkeeping break a request */ }
@@ -927,11 +954,12 @@ function watchOpenRouterReplies() {
         } catch { /* only the wording of a log line */ }
         try {
             if (trackedOr) {
-                const { at, model, requestedTier } = trackedOr;
+                const { ruled, at, model, requestedTier } = trackedOr;
                 // An error reply that says the model is gone or no longer free flags it right away (see checkDropped).
                 const readDrop = text => {
                     const drop = model && core.orDropFromError(text, model);
-                    if (drop) flagDropped(keyOf('or', model), drop);
+                    // With an Only / Never rule on, "no endpoints" can just mean none of the allowed providers run it.
+                    if (drop && !(ruled && drop.kind === 'gone')) flagDropped(keyOf('or', model), drop);
                 };
                 if (!response.ok) {
                     recordRequest({ at, model, fail: true, cost: 0, tin: 0, tout: 0, cached: 0, provider: '', serviceTier: requestedTier });
@@ -1015,7 +1043,7 @@ async function usage(force = false) {
 
 // ---------- Control Other Apps (cross-provider task routing) ----------
 /**
- * Full routing descriptor for a side app ('phone', 'copycat', 'pawxai', 'foxfire', 'ltm'), or null when NaraNet
+ * Full routing descriptor for a side app ('phone', 'copycat', 'pawxai', 'foxfire', 'ltm', 'muse', 'puppet'), or null when NaraNet
  * leaves the app's own setting alone. Supports cross-provider routing (for example routing LTM, Copycat, PawXai,
  * Foxfire, or phone texts through a FREE OpenRouter model while the main roleplay stays on HelixMind).
  */
@@ -1200,6 +1228,15 @@ async function collectDiagnostics() {
     const present = new Set((extensionNames || []).map(x => String(x).replace(/^third-party\//, '')));
     const off = (extension_settings.disabledExtensions || []).map(x => String(x).replace(/^third-party\//, ''));
     d.disabled = off.filter(n => present.has(n) && /weyland|weyphone|helix|registrar|quick-reply-ext|naranet/i.test(n));
+    // Formatter. weylandFormatterStatus is set by the Formatter itself once its hooks are in, so "did not load" covers a crash on startup.
+    const fs = extension_settings['Weyland-Formatter'] || {};
+    const status = window.weylandFormatterStatus;
+    d.formatter = {
+        state: !present.has('Weyland-Formatter') ? 'is missing' : off.includes('Weyland-Formatter') ? 'is turned off' : status?.ready ? 'running' : 'did not load',
+        enabled: fs.enabled !== false, markdown: fs.markdown !== false, debug: !!fs.debug, experimental: !!fs.experimental,
+        last: status?.last || null,
+        sheets: core.findShownSheets(chat),
+    };
     // Chat & character version
     const stCtx = ctx();
     const chars = Array.isArray(stCtx.characters) ? stCtx.characters : [];
@@ -1210,12 +1247,21 @@ async function collectDiagnostics() {
     const chatInfo = core.formatChatSummary({ character: activeChar, group: activeGroup, characters: chars, msgCount: chat.length });
     d.chat = chatInfo.chat;
     d.charVersion = chatInfo.charVersion;
+    // Quick Replies, part two. quick-reply-ext builds the prompt in a new chat only when QRVersion is at least the card's version;
+    // otherwise it does nothing and says nothing (found on Lucky's install, 2026-12-30).
+    d.qr.on = extension_settings.quickReplyV2?.isEnabled !== false;
+    d.qr.buttons = !!qrApi?.listGlobalSets?.().includes('Weyland');
+    d.qr.version = globalVar('QRVersion');
+    d.qr.cardVersion = String(activeChar?.data?.character_version || '');
+    d.qr.promptBuilt = ravteg > 0;
+    d.qr.behind = parseInt(d.qr.version) < parseInt(d.qr.cardVersion);
     return d;
 }
 async function reportText() {
     const d = await collectDiagnostics();
     const s = S(), l = live(), u = await usage(), n = neonState();
     const pad = (k, v) => '  ' + (k + ' '.repeat(22)).slice(0, 21) + v;
+    const onOff = v => (v ? 'on' : 'off');
     const flags = core.diagFlags(d);
     const recent = replies().slice(0, 12);
     const used = d.parts.reduce((a, x) => a + (x[1] || 0), 0);
@@ -1229,7 +1275,8 @@ async function reportText() {
         ...(flags.length ? flags.map(([k, txt]) => '  ' + (k === 'bad' ? '!! ' : k === 'warn' ? '!  ' : '-  ') + txt) : ['  Nothing stood out.']),
         '',
         'CONNECTION',
-        pad('Model', `${l.id || '(none)'} (${{ hm: 'HelixMind', or: 'OpenRouter', claude: 'Claude API', custom: 'custom URL' }[l.src] || liveSource()})${s.engine === 'classic' ? ', classic Router in charge' : inCharge() ? ', NaraNet in charge' : ', NaraNet not installed'}`),
+        pad('Model', `${l.id || '(none)'} (${{ hm: 'HelixMind', or: 'OpenRouter', claude: 'Claude API', custom: 'custom URL' }[l.src] || liveSource()})${s.engine === 'classic' ? ', NaraNet off, classic Router in charge' : inCharge() ? ', NaraNet in charge' : ', NaraNet not installed'}`),
+        ...(core.providerSummary(s.ext.orProviders, undefined, orFallbacks()) ? [pad('OR providers', core.providerSummary(s.ext.orProviders, providerName, orFallbacks()))] : []),
         pad('Mixing', s.mix.on ? `on, ${router().pool?.length || 0} routes, ${s.mix.mode === 'priority' ? 'in order' : 'shuffle'}` : 'off'),
         pad('Course correction', inCharge()
             ? (Object.entries(cleanShiftTable(s.cc.table)).map(([id, c]) => `${id} ${c}%`).join(', ') || 'none')
@@ -1260,8 +1307,18 @@ async function reportText() {
         'VECTOR STORAGE',
         ...core.formatVectorReport(d.vectorSettings, pad),
         '',
+        'FORMATTER',
+        pad('Status', d.formatter.state),
+        pad('Formatting', `${onOff(d.formatter.enabled)}, markdown ${onOff(d.formatter.markdown)}`),
+        pad('Debug', `${onOff(d.formatter.debug)}, Experimental ${onOff(d.formatter.experimental)}, streaming ${onOff(d.stream)}`),
+        pad('Last reply cleaned', d.formatter.last ? `#${d.formatter.last.id + 1} at ${t(d.formatter.last.at)}, ${d.formatter.last.sheetRemoved ? 'scene sheet removed' : 'no scene sheet found'}` : 'none since this page loaded'),
+        pad('Scene sheet showing', d.formatter.sheets.hits.length ? `in ${d.formatter.sheets.hits.length} of the last ${d.formatter.sheets.checked} replies` : `no (last ${d.formatter.sheets.checked} replies)`),
+        ...d.formatter.sheets.hits.slice(0, 5).map(h => `    #${h.n}  ${h.lines.map(x => `"${x}"`).join(' ... ')}`),
+        '',
         'QUICK REPLIES',
+        pad('Extension', `${onOff(d.qr.on)}, Weyland set ${d.qr.buttons ? 'active' : 'not in the global sets'}`),
         pad('Set', d.qr.set), pad('Prompt build', d.qr.built),
+        pad('Version', `${d.qr.version || 'not set'}, card ${d.qr.cardVersion || 'not set'}`),
         '',
         'SETUP',
         pad('WeyTav', d.weyTavVersion),
@@ -1312,6 +1369,7 @@ function snapshot() {
             off: { ...s.ext.off },
             orFlexMode: s.ext.orFlexMode || 'off',
             orFlexModels: { ...(s.ext.orFlexModels || {}) },
+            orProviders: { ...s.ext.orProviders }, orFallbacks: orFallbacks(),
             keys: { or: keyInfo(SECRET_KEYS.OPENROUTER), claude: keyInfo(SECRET_KEYS.CLAUDE) },
             orCredits: orCreditsCache,
             profiles: { hm: !!profileFor('hm'), or: !!profileFor('or'), claude: !!profileFor('claude'), custom: !!profileFor('custom') } },
@@ -1539,7 +1597,7 @@ const api = {
         s.engine = engine === 'classic' ? 'classic' : 'naranet';
         if (s.engine === 'naranet') { syncRouter(); if (!s.mix.on && s.primary) void applyLive(s.primary); }
         else handBackRouter();
-        log('info', 'fa-right-left', s.engine === 'classic' ? 'Handed control to the classic Router' : 'NaraNet took over from the classic Router');
+        log('info', 'fa-right-left', s.engine === 'classic' ? 'NaraNet turned off' : 'NaraNet turned on');
         save(); notify();
     },
     async connectHelix(raw) {
@@ -1615,6 +1673,20 @@ const api = {
         else if (['off', 'flex', 'floor'].includes(mode)) map[id] = mode;
         save(); notify();
     },
+    loadORProviders,
+    orProviderList: () => orProviders?.list || [],
+    /** mode: 'only' | 'never' | '' (no rule) */
+    setORProvider(slug, mode) {
+        const map = S().ext.orProviders;
+        if (['only', 'never'].includes(mode)) map[slug] = mode; else delete map[slug];
+        save(); notify();
+    },
+    setORFallbacks(on) {
+        oai_settings.openrouter_allow_fallbacks = !!on;
+        $('#openrouter_allow_fallbacks').prop('checked', !!on).trigger('input');   // its own handler saves it
+        notify();
+    },
+    clearORProviders() { S().ext.orProviders = {}; save(); notify(); },
     clearLog() { S().logClearedAt = Date.now(); save(); notify(); },
     // The request log lives in this device's localStorage (LS.requests), not in settings: clear it there.
     // Also drops the stray `requests` key that an earlier version of this function left in settings.
@@ -1643,6 +1715,15 @@ const api = {
         if (!hostLogoEl) return;
         hostLogoEl.classList.toggle('is-hidden', state === 'full');
         hostLogoEl.classList.toggle('is-dimmed', state === 'sheet');
+        // NaraNet switched off: the logo goes dark and stops floating, then flickers back with the rest of the app.
+        const back = state === 'none' && hostLogoEl.classList.contains('is-off');
+        hostLogoEl.classList.toggle('is-off', state === 'off');
+        if (state !== 'none') hostLogoEl.classList.remove('is-waking');
+        if (back && S().look.motion === 'full') {
+            const el = hostLogoEl;
+            el.classList.add('is-waking');
+            setTimeout(() => el.classList.remove('is-waking'), 1150);
+        }
     },
     capHit: null,          // set by the interceptor when a Neon message was refused, read once by the app
 };
@@ -1746,10 +1827,14 @@ function addStatusBarTheme() {
         `#nn-host-logo.is-dimmed { opacity: 0.24; filter: blur(1.5px); }`,
         `#nn-host-logo.is-hidden { opacity: 0; }`,
         `#nn-host-logo img { display: block; width: min(218px, 55%); max-width: 218px; height: auto; flex: none; filter: drop-shadow(0 4px 12px rgba(10, 2, 18, 0.72)); animation: nnHostFloat 5.2s ease-in-out infinite; }`,
-        `#nn-host-logo.is-still img { animation: none; }`,
+        `#nn-host-logo.is-still img, #nn-host-logo.is-off img { animation: none; }`,
+        `#nn-host-logo.is-off { filter: brightness(.26) saturate(.45); }`,
+        // Same steps as powerBack in app/naranet.css.
+        `#nn-host-logo.is-waking { animation: nnPowerBack .95s linear both; }`,
+        `@keyframes nnPowerBack { 0% { filter: brightness(.26) saturate(.45); } 7% { filter: brightness(.95) saturate(.9); } 13%, 30% { filter: brightness(.3) saturate(.5); } 37% { filter: brightness(1.14) saturate(1.1); } 46%, 56% { filter: brightness(.56) saturate(.75); } 100% { filter: brightness(1) saturate(1); } }`,
         `@keyframes nnHostFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2.5px); } }`,
         `@media (max-width: 360px) { #nn-host-logo { height: 42px; } #nn-host-logo img { width: min(194px, 54%); } }`,
-        `@media (prefers-reduced-motion: reduce) { #nn-host-logo img { animation: none; } }`,
+        `@media (prefers-reduced-motion: reduce) { #nn-host-logo, #nn-host-logo img { animation: none !important; } }`,
     ].join('\n');
     document.head.append(style);
 }
@@ -1788,7 +1873,8 @@ function capturePlugButton() {
         const btn = event.target?.closest?.(PLUG);
         if (!btn) return;
         if (plugBypass) { plugBypass = false; return; }
-        if (!installed() || !S().plugOpensNN) return;
+        // Off = the model is picked in API Connections, so the plug has to open that, or there'd be no way in.
+        if (!inCharge() || !S().plugOpensNN) return;
         if (document.querySelector('#rm_api_block')?.classList.contains('openDrawer')) return;
         event.preventDefault();
         event.stopImmediatePropagation();

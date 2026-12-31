@@ -1690,6 +1690,20 @@ router.post('/generate', function (request, response) {
             };
         }
 
+        // NaraNet's Only / Never lists (provider slugs). They sit beside SillyTavern's own preference order above.
+        const providerSlugs = (list) => Array.isArray(list) ? list.filter(x => typeof x === 'string' && /^[a-z0-9][a-z0-9._/-]{0,80}$/i.test(x)) : [];
+        const onlyProviders = providerSlugs(request.body.provider_only);
+        const ignoredProviders = providerSlugs(request.body.provider_ignore);
+        const noFallbacks = request.body.provider_no_fallbacks === true;
+        if (onlyProviders.length || ignoredProviders.length || noFallbacks) {
+            bodyParams['provider'] = {
+                ...bodyParams['provider'],
+                ...(onlyProviders.length ? { only: onlyProviders } : {}),
+                ...(ignoredProviders.length ? { ignore: ignoredProviders } : {}),
+                ...(noFallbacks ? { allow_fallbacks: false } : {}),
+            };
+        }
+
         if (request.body.use_fallback) {
             bodyParams['route'] = 'fallback';
         }
