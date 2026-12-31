@@ -4,18 +4,33 @@
     {
       "id": "weyland",
       "name": "Weyland",
-      "version": "1.1.3",
+      "version": "1.1.5",
       "author": "fdigl",
       "summary": "Weyland, grown up: smoked glass, and card art that melts into every message.",
       "needs": "0.6.0",
       "description": "Full rebuilds the chat as one glass column. The newest message shows the character's whole card art, melting into the text, and older ones keep a smaller picture. Phones get a full-screen chat and a scene view. Lite is the look WT has always had.",
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "tags": [
         "dark",
         "red",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.1.5",
+          "notes": [
+            "In Weyland Full, WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "In Weyland Full, the message number, timer and token count show on every message",
+            "In Weyland Full, the swipe arrows stay lined up in every chat style"
+          ]
+        },
+        {
+          "version": "1.1.4",
+          "notes": [
+            "On phones, the message boxes in Weyland Full softly blur whatever is behind them, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
         {
           "version": "1.1.3",
           "notes": [
@@ -57,8 +72,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 358206,
-      "sha256": "226f07250e013cf262f773ea39205723107121c5ceb1ad990bfd6a1205c6e070",
+      "size": 359361,
+      "sha256": "c8c8d76da66766a8bf25f416da066ed859af80af4747863ec29dd65c49b8f0cd",
       "url": "weyland.weytheme",
       "versions": [
         {
@@ -93,16 +108,29 @@
     {
       "id": "weyland-crossing",
       "name": "Weyland Crossing",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "author": "fdigl",
       "summary": "A cozy island look for day and night, with an island clock and name tags.",
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "tags": [
         "cozy",
         "light",
         "night"
       ],
       "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Hide Chat Avatars works in the Discord layout too",
+            "The swipe arrows no longer sit on top of the text"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Small labels, message buttons, Okay buttons and popup titles are easier to read."
+          ]
+        },
         {
           "version": "1.0.1",
           "notes": [
@@ -119,8 +147,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 381772,
-      "sha256": "3d1065b2797131e9c87500aad158543ea79701e71dc23e83f78dd679cc8b716e",
+      "size": 382366,
+      "sha256": "0a663b6e9a1dd6539a9a79f49870e01d727967095b9f5169991426cb0b91de68",
       "url": "weyland-crossing.weytheme",
       "versions": [
         {
@@ -156,12 +184,12 @@
     {
       "id": "aesthetica",
       "name": "Aesthetica",
-      "version": "2.0.3",
+      "version": "2.0.6",
       "author": "fdigl",
       "summary": "Clear glass and a flowing outline, in Full and Lite, with three colors.",
       "needs": "0.7.0",
       "description": "Full rebuilds the chat as one column of clear glass. The newest message shows the character's whole card art, melting into the text, with the flowing outline around it. Lite is the Aesthetica you know. Both come in Original, ~ Ratcherito Ver. ~ and Light, and both work in the Discord layout.",
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "tags": [
         "glass",
         "dark",
@@ -169,6 +197,21 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "2.0.6",
+          "notes": [
+            "WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "The message number, timer and token count show on every message",
+            "The swipe arrows stay lined up in every chat style"
+          ]
+        },
+        {
+          "version": "2.0.5",
+          "notes": [
+            "WT's Blur Strength slider works in Full now",
+            "On phones, message boxes softly blur whatever is behind them, so the text is easier to read"
+          ]
+        },
         {
           "version": "2.0.3",
           "notes": [
@@ -212,8 +255,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 817146,
-      "sha256": "5cbb1da50c5174357ecce3502540dddac4ce93ee96de9fe4d4328d7cb3dad1eb",
+      "size": 820329,
+      "sha256": "2d1a2f5433e6860eee27d2d89543f29e8c7ccd57e92999ae0801e21dc255ca17",
       "url": "aesthetica.weytheme",
       "versions": [
         {
@@ -313,12 +356,12 @@
     {
       "id": "chitter",
       "name": "Chitter",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "author": "fdigl",
       "summary": "Your chat as a thread of posts, with likes, replies and a Scene tab.",
       "needs": "0.10.0",
       "description": "Chitter turns WT into a social feed. Messages are posts in a thread, WT's menus sit in a rail on the left, and the right side shows the scene and your other chats. Every reply keeps its scene header. Phones get a Thread tab and a Scene tab. It comes in Dark and Light, with five accent colors, and has one layout of its own.",
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "tags": [
         "dark",
         "light",
@@ -326,6 +369,20 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "The message number, timer and token count show on every message"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "On phones, the chat softly blurs whatever is behind it, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
         {
           "version": "1.0.1",
           "notes": [
@@ -348,8 +405,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 320457,
-      "sha256": "09498f9728bc58dc8a6e39e399f6f0c2c2ef42441252d37ad68e1d6fb15f65d1",
+      "size": 321563,
+      "sha256": "289f662617180023f72fbc8b095309b266fcfddeb41ee0c24681af704dc00dac",
       "url": "chitter.weytheme",
       "versions": [
         {
@@ -390,18 +447,33 @@
     {
       "id": "discord-look",
       "name": "Discord",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "author": "fdigl",
       "summary": "Discord's own colors, dark and light, in three layouts.",
       "needs": "0.10.0",
       "description": "Discord puts your characters on the left, chats as channels and members on the right. Full keeps the scene behind the chat and melts the character's card art into every message. Lite is WT's own layout in Discord's colors. Each one comes in Dark and Light. Other looks can still wear the Discord layout in their own colors.",
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "tags": [
         "dark",
         "light",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "The message number, timer and token count show on every message",
+            "The swipe arrows stay lined up in every chat style"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "On phones, the message boxes in Full softly blur whatever is behind them, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
         {
           "version": "1.0.1",
           "notes": [
@@ -417,8 +489,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 728133,
-      "sha256": "b0b508864db346292924b151959cb5a8453d5fbf750344b4d47945a55cc3b531",
+      "size": 730704,
+      "sha256": "4f9301ce1e95d26d9484d6fe7db4bf35f7642e2a8762c84581450098eaa6df24",
       "url": "discord-look.weytheme",
       "versions": [
         {
@@ -538,18 +610,31 @@
     {
       "id": "farmdew",
       "name": "Farmdew",
-      "version": "1.0.4",
+      "version": "1.0.6",
       "author": "fdigl",
       "summary": "Timber frames, parchment and a toolbar, with trims that follow the seasons.",
       "needs": "0.7.0",
       "description": "Full gives WT a farm-sim layout: wooden message boxes, a toolbar under the chat, a day plaque with the scene's date and time, the messages you have left, and a bar for how full the chat's memory is. The trims change with the season in your chat. Lite keeps WT's own layout. Both come in day and Night. Options has an easy-to-read font if the pixel letters are too much.",
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "tags": [
         "cozy",
         "pixel",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Hide Chat Avatars no longer leaves a gap next to the text, and works in the Discord layout too",
+            "The swipe arrows no longer sit on top of the text"
+          ]
+        },
+        {
+          "version": "1.0.5",
+          "notes": [
+            "The toolbar shows all of its icons on phones"
+          ]
+        },
         {
           "version": "1.0.4",
           "notes": [
@@ -600,8 +685,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 882901,
-      "sha256": "6116715e3933c7bd958d427eb9bc1d09fcccf76f52bc4e8c147d3f21eea31beb",
+      "size": 884029,
+      "sha256": "befe564c1b649c568c4389f2333f90537d809313346ad757267c96084bcc5cc6",
       "url": "farmdew.weytheme",
       "versions": [
         {
@@ -670,18 +755,31 @@
     {
       "id": "fourteen-online",
       "name": "Fourteen Online",
-      "version": "1.0.3",
+      "version": "1.0.5",
       "author": "fdigl",
       "summary": "Your chat as an online RPG, with a party list, a hotbar and a model set.",
       "needs": "0.10.0",
       "description": "Fourteen Online puts a full online RPG HUD around the scene. The newest message plays in a talk window, a page at a time, while the chat log keeps everything in the corner. The hotbar holds WT's message tools and your Quick Replies, the gauge up top counts your HelixMind messages, and the model set swaps models in two clicks. Phones get a log and a scene view. It has one layout of its own.",
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "tags": [
         "dark",
         "game",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.5",
+          "notes": [
+            "The message number, timer and token count show on every message"
+          ]
+        },
+        {
+          "version": "1.0.4",
+          "notes": [
+            "On phones, the chat softly blurs whatever is behind it, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
         {
           "version": "1.0.3",
           "notes": [
@@ -726,8 +824,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 877927,
-      "sha256": "5e5a94d94a67eb698f995c2fbe9efbe44e5b9842893a204796696e79ec2c3104",
+      "size": 878407,
+      "sha256": "6f6db1ec769dd30f48e80a24783b5c375e7b07a85e18013e00315baba84606f6",
       "url": "fourteen-online.weytheme",
       "versions": [
         {
@@ -752,18 +850,25 @@
     {
       "id": "jrpg",
       "name": "JRPG",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "fdigl",
       "summary": "Eleven looks from the golden age of role-playing games, with menus and meters to match.",
       "needs": "0.9.0",
       "description": "Every look has its own message windows, scene headers and extras: hearts for the messages you have left, a ring menu, a corkboard of your latest characters and more. Pick between WT's top bar, a game menu at the side or one behind a button. Options has colored RP text, an easy-to-read font and pixel pictures. All looks work in the Discord layout.",
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "tags": [
         "pixel",
         "retro",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Hide Chat Avatars no longer leaves a gap next to the text, and works in the Discord layout too",
+            "The swipe arrows no longer sit on top of the text"
+          ]
+        },
         {
           "version": "1.0.2",
           "notes": [
@@ -798,8 +903,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 2087108,
-      "sha256": "dbef65550577bc947e6fb02787f4b3486bf5192282ffa57abf7ff8fdd171d2b5",
+      "size": 2089727,
+      "sha256": "db7e6fdf763ec6c40dfd9e2e1436a1d944d420143e2fa5696252e175cc893b06",
       "url": "jrpg.weytheme",
       "versions": [
         {
