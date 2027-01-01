@@ -2,7 +2,7 @@
 // On phones it opens the look's own scene view, the one its handle opens. On wide screens the chat moves down and the characters stand above it.
 import { saveSettingsDebounced } from '/script.js';
 import { power_user } from '/scripts/power-user.js';
-import { running, settings } from './packs.js?v=0.14.6';
+import { running, settings } from './packs.js?v=0.14.7';
 
 const box = () => /** @type {HTMLInputElement|null} */ (document.getElementById('waifuMode'));
 /** Looks that lay out the screen themselves have a VN option right now. The others follow WT's own styles. */

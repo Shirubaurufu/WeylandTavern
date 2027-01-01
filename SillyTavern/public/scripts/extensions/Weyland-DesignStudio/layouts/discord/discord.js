@@ -32,10 +32,10 @@ import { getUserAvatar, user_avatar } from '/scripts/personas.js';
 import { power_user } from '/scripts/power-user.js';
 import { formatCreatorNotes } from '/scripts/chats.js';
 import { timestampToMoment } from '/scripts/utils.js';
-import { closeComposerMenu, installComposerMenu } from './discord-composer.js?v=0.14.6';
-import { closeMessageMenu, installMessageMenu } from './discord-message-menu.js?v=0.14.6';
-import { installSettings, openSettings } from './discord-settings.js?v=0.14.6';
-import { installStandaloneSwitch, PANEL_BODY_ID } from './discord-standalone.js?v=0.14.6';
+import { closeComposerMenu, installComposerMenu } from './discord-composer.js?v=0.14.7';
+import { closeMessageMenu, installMessageMenu } from './discord-message-menu.js?v=0.14.7';
+import { installSettings, openSettings } from './discord-settings.js?v=0.14.7';
+import { installStandaloneSwitch, PANEL_BODY_ID } from './discord-standalone.js?v=0.14.7';
 
 export const LAYOUT_KEY = 'weylandUiLayout';
 const STREAMLINED = 'streamlined-ui';

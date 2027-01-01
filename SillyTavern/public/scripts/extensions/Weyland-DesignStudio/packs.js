@@ -9,11 +9,11 @@
 //   - the player was told it has code and said yes.
 // The hash is saved with that answer and checked on every start. A file that changed since then does not run.
 
-import { drawFonts } from './fonts.js?v=0.14.6';
-import { dress, forget, learn } from './own.js?v=0.14.6';
+import { drawFonts } from './fonts.js?v=0.14.7';
+import { dress, forget, learn } from './own.js?v=0.14.7';
 import { getRequestHeaders, saveSettings } from '/script.js';
 import { extension_settings } from '/scripts/extensions.js';
-import { checkManifest, compareVersions, hostsIn, isInside, MAX_BYTES, MAX_FILES, resolveInside, STUDIO } from './format.js?v=0.14.6';
+import { checkManifest, compareVersions, hostsIn, isInside, MAX_BYTES, MAX_FILES, resolveInside, STUDIO } from './format.js?v=0.14.7';
 
 const KEY = 'mikaDesignStudio';
 const TYPES = {

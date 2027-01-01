@@ -2,7 +2,7 @@
 // Here the player's own choice stays. It counts from the first time they touch the option while a Studio look is on.
 import { saveSettingsDebounced } from '/script.js';
 import { power_user } from '/scripts/power-user.js';
-import { running, settings } from './packs.js?v=0.14.6';
+import { running, settings } from './packs.js?v=0.14.7';
 
 /** The checkbox in WT's settings, and the setting behind it. */
 const OPTIONS = { hideChatAvatarsEnabled: 'hideChatAvatars_enabled', messageTokensEnabled: 'message_token_count_enabled', messageTimerEnabled: 'timer_enabled', mesIDDisplayEnabled: 'mesIDDisplay_enabled' };
