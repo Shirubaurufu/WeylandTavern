@@ -19,18 +19,18 @@
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
 import { extension_settings, extensionNames } from '/scripts/extensions.js';
-import { registerApp } from './app.js?v=0.14.6';
+import { registerApp } from './app.js?v=0.14.7';
 import { eventSource, event_types } from '/script.js';
 import { power_user } from '/scripts/power-user.js';
-import { isAppInstalled } from '../Weyland-WeyPhone/lib/weystore.js?v=0.14.6';
-import { remove, settings, startAll } from './packs.js?v=0.14.6';
-import { startLayout } from './layouts/discord/pack.js?v=0.14.6';
-import { discordLayoutActive } from './layouts/discord/discord.js?v=0.14.6';
-import { watch } from './own.js?v=0.14.6';
-import { startSharing } from './share.js?v=0.14.6';
-import { centerFaces } from './faces.js?v=0.14.6';
-import { keepChoices } from './keep.js?v=0.14.6';
-import { followVnMode } from './vn.js?v=0.14.6';
+import { isAppInstalled } from '../Weyland-WeyPhone/lib/weystore.js?v=0.14.7';
+import { remove, settings, startAll } from './packs.js?v=0.14.7';
+import { startLayout } from './layouts/discord/pack.js?v=0.14.7';
+import { discordLayoutActive } from './layouts/discord/discord.js?v=0.14.7';
+import { watch } from './own.js?v=0.14.7';
+import { startSharing } from './share.js?v=0.14.7';
+import { centerFaces } from './faces.js?v=0.14.7';
+import { keepChoices } from './keep.js?v=0.14.7';
+import { followVnMode } from './vn.js?v=0.14.7';
 
 // Its earlier names. Two copies would run the same theme code twice.
 const OLD = ['Weyland-WeyTheme', 'weyland-discord-ui', 'weyland-discord-layout', 'weyland-crossing'];
