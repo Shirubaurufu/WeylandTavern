@@ -6,17 +6,17 @@
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
-import { noticeChoice } from './keep.js?v=0.14.6';
+import { noticeChoice } from './keep.js?v=0.14.7';
 import { event_types, eventSource, getRequestHeaders, saveSettings } from '/script.js';
 import { disableExtension, enableExtension, extension_settings, extensionNames } from '/scripts/extensions.js';
 import { power_user } from '/scripts/power-user.js';
-import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.14.6';
-import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.14.6';
-import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.14.6';
-import { rivals, rivalName } from './rivals.js?v=0.14.6';
-import { watchMenus } from './menus.js?v=0.14.6';
-import { watchThemes } from './shield.js?v=0.14.6';
-import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.14.6';
+import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.14.7';
+import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.14.7';
+import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.14.7';
+import { rivals, rivalName } from './rivals.js?v=0.14.7';
+import { watchMenus } from './menus.js?v=0.14.7';
+import { watchThemes } from './shield.js?v=0.14.7';
+import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.14.7';
 
 /** The shelf that ships with this app. It is used when the public store can't be reached. */
 const SHELF = new URL(`store/catalog.json?v=${STUDIO}`, import.meta.url).href;
@@ -131,6 +131,7 @@ const bigArt = () => String(power_user.custom_css || '').match(/\.mes\.(wf|af|df
 const room = () => {
     document.body.classList.toggle('mds-room', settings().room !== false);
     document.body.classList.toggle('mds-behind', settings().behind !== false && hidesBehind());
+    document.body.toggleAttribute('data-mds-column', !!bigArt());
     document.body.dataset.mdsSmall = (settings().small === true && bigArt()) || '';
     document.body.classList.toggle('mds-light', isLight());
     document.body.classList.toggle('mds-dressed', isDressed());

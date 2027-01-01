@@ -1,5 +1,5 @@
 /* Mika's Design Studio. Its own rules are scoped to .mds-app; themes bring their styles in their .weytheme files. */
-@import url("app.css?v=0.14.6");
+@import url("app.css?v=0.14.7");
 
 /* Nunito and Unbounded (SIL Open Font License, see fonts/). */
 @font-face {
@@ -204,3 +204,6 @@ body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .a
   body[data-mds-small="ca"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.ca-now.ca-art:not([is_user="true"]) .ch_name::before, body[data-mds-small="so"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.so-now.so-art:not([is_user="true"]) .ch_name::after { left: 82px; }
   body[data-mds-small="pa"]:not(.wtd, .hideChatAvatars, .documentstyle, .wf-vn, .af-vn, .df-vn, .fr-vn, .ca-vn, .el-vn, .pa-vn, .ps-vn, .so-vn) #chat#chat .mes.pa-now.pa-art .mesAvatarWrapper::after { left: 48px; top: 46px; width: 28px; height: 28px; }
 }
+
+/* WT pins only the lorebook panel to the window. In looks that open their panels under a bar in the middle, it opened at the window's left edge. Here it opens like the other panels. */
+@media (min-width: 1001px) { body[data-mds-column]:not(.wtd) #top-settings-holder #WorldInfo { position: absolute !important; } }
