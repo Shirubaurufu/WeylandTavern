@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "needs": 1,
+  "changes": [
+    "VN view on phones is one setting for every theme now",
+    "Shared pictures of messages show the header again, with a switch to hide it"
+  ],
+  "files": {
+    "core.css": {
+      "sha256": "93af145f3f73925be71948d28446491d6a65f6eb3561ffb153efd47b48783026",
+      "size": 40048
+    },
+    "core.js": {
+      "sha256": "f9540dc0f6b654fa38ae3b45840365224cfad29071d2e730c13ede929bdad232",
+      "size": 197484
+    },
+    "discord.css": {
+      "sha256": "5667fbbc7ee0d19a7b7ccbe22d7759123419888033dd5f6df5d1c02b35027e27",
+      "size": 76666
+    }
+  }
+}

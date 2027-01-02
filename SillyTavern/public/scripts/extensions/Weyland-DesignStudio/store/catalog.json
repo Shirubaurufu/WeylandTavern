@@ -4,18 +4,30 @@
     {
       "id": "weyland",
       "name": "Weyland",
-      "version": "1.1.7",
+      "version": "1.1.9",
       "author": "fdigl",
       "summary": "Weyland, grown up: smoked glass, and card art that melts into every message.",
       "needs": "0.6.0",
       "description": "Full rebuilds the chat as one glass column. The newest message shows the character's whole card art, melting into the text, and older ones keep a smaller picture. Phones get a full-screen chat and a scene view. Lite is the look WT has always had.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "red",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.1.9",
+          "notes": [
+            "Full: the home and download buttons in Streamlined match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.1.8",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
         {
           "version": "1.1.7",
           "notes": [
@@ -84,8 +96,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 356907,
-      "sha256": "54d860a3566fb35acee8b519204e325541104e82506197f2b7dd8a0314ac45d3",
+      "size": 357290,
+      "sha256": "7319b503f7b5689bbef83138a8e5b4f6a34a20237152732963c0dd46f3d287a1",
       "url": "weyland.weytheme",
       "versions": [
         {
@@ -120,16 +132,22 @@
     {
       "id": "weyland-crossing",
       "name": "Weyland Crossing",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "author": "fdigl",
       "summary": "A cozy island look for day and night, with an island clock and name tags.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-01",
       "tags": [
         "cozy",
         "light",
         "night"
       ],
       "changes": [
+        {
+          "version": "1.0.7",
+          "notes": [
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "1.0.6",
           "notes": [
@@ -177,8 +195,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 508111,
-      "sha256": "fd27de03be95bf4e851af6dbebfa41b5b73f440c9b2fd35550651f30d94c76d7",
+      "size": 508192,
+      "sha256": "2d49708d361043f381ff1168a4d3750d8669f7fc28c0d5055da4ec33a0fefc6c",
       "url": "weyland-crossing.weytheme",
       "versions": [
         {
@@ -214,12 +232,12 @@
     {
       "id": "aesthetica",
       "name": "Aesthetica",
-      "version": "2.0.8",
+      "version": "2.0.10",
       "author": "fdigl",
       "summary": "Clear glass and a flowing outline, in Full and Lite, with three colors.",
       "needs": "0.7.0",
       "description": "Full rebuilds the chat as one column of clear glass. The newest message shows the character's whole card art, melting into the text, with the flowing outline around it. Lite is the Aesthetica you know. Both come in Original, ~ Ratcherito Ver. ~ and Light, and both work in the Discorgi layout.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "glass",
         "dark",
@@ -227,6 +245,19 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "2.0.10",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "2.0.9",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "2.0.8",
           "notes": [
@@ -297,8 +328,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 963743,
-      "sha256": "410aabe6d6c9597593c979997896b00ef63bcc7da464f923ff2e6d649df38c44",
+      "size": 964755,
+      "sha256": "ba5d553a2f1f6ce9c623fc68ebe9af4b7fa7352cd00b48c03060177aa6447022",
       "url": "aesthetica.weytheme",
       "versions": [
         {
@@ -398,12 +429,12 @@
     {
       "id": "chitter",
       "name": "Chitter",
-      "version": "1.0.5",
+      "version": "1.0.7",
       "author": "fdigl",
       "summary": "Your chat as a thread of posts, with likes, replies and a Scene tab.",
       "needs": "0.10.0",
       "description": "Chitter turns WT into a social feed. Messages are posts in a thread, WT's menus sit in a rail on the left, and the right side shows the scene and your other chats. Every reply keeps its scene header. Phones get a Thread tab and a Scene tab. It comes in Dark and Light, with five accent colors, and has one layout of its own.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "light",
@@ -411,6 +442,18 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.7",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "1.0.5",
           "notes": [
@@ -459,8 +502,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 393573,
-      "sha256": "ee5d6430b4de19bdd6796c3554a0d7fb66eeeb43d1254b4733478363fd3f8d01",
+      "size": 394370,
+      "sha256": "c003f15a646b993c13bfcdeb5aa625b0d75c74a3ec3a10185bfe4e87108c49c7",
       "url": "chitter.weytheme",
       "versions": [
         {
@@ -501,12 +544,12 @@
     {
       "id": "cored-armor",
       "name": "Cored Armor",
-      "version": "1.0.0",
+      "version": "1.0.3",
       "author": "fdigl",
       "summary": "Garage menus for people who love giant robots.",
       "needs": "0.14.3",
       "description": "Four garages: Rubicon in slate blue, Verdict in black, teal and warning red, Answer in black and white with green gauges, and Raven, the old glowing teal mailbox.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "mecha",
@@ -514,6 +557,24 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Your own picture has its own space now, so it never covers your messages"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
         {
           "version": "1.0.0",
           "notes": [
@@ -523,8 +584,8 @@
       ],
       "released": "2026-12-31",
       "code": true,
-      "size": 793625,
-      "sha256": "32dde74baf882c004c899229621009a04024eee7e71c3ec6859f6150292434df",
+      "size": 795202,
+      "sha256": "fb7ffc86ba610c39fa8dd6e7c16b69cb4d52694edc07429fada106b323fc0f52",
       "url": "cored-armor.weytheme",
       "versions": [
         {
@@ -588,18 +649,31 @@
     {
       "id": "discord-look",
       "name": "Discorgi",
-      "version": "1.1.1",
+      "version": "1.1.3",
       "author": "fdigl",
       "summary": "Discorgi's own colors, dark and light, in three layouts.",
       "needs": "0.14.3",
       "description": "Discorgi puts your characters on the left, chats as channels and members on the right. Full keeps the scene behind the chat and melts the character's card art into every message. Lite is WT's own layout in Discorgi's colors. Each one comes in Dark and Light. Other looks can still wear the Discorgi layout in their own colors.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "light",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.1.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.1.2",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "1.1.1",
           "notes": [
@@ -642,8 +716,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 969014,
-      "sha256": "1bf4a931af141bb0218b96895ee91a8181bf0ea47726c60adfd4126f16e11b0a",
+      "size": 969799,
+      "sha256": "3e8a6ff4250c2e355254e89b2f4d2f2193a5c1e3ced6923ef66a3d77ad1ef13a",
       "url": "discord-look.weytheme",
       "versions": [
         {
@@ -763,12 +837,12 @@
     {
       "id": "elegance",
       "name": "Elegance",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "author": "fdigl",
       "summary": "One quiet page, a fine pen and nothing else.",
       "needs": "0.14.3",
       "description": "Black, White and Sepia: script names, book lettering, muted pictures and hairlines.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "minimal",
         "serif",
@@ -776,6 +850,19 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "1.0.0",
           "notes": [
@@ -785,8 +872,8 @@
       ],
       "released": "2026-12-31",
       "code": true,
-      "size": 748684,
-      "sha256": "518c4f43e217d7ea1225c1d8a8a92c225092cd85dc1be4f5f5c7bc319d5aea55",
+      "size": 749829,
+      "sha256": "799c0c68239b1147958d63ec186f8068aff4a2de0e662c6999f300bc59e62025",
       "url": "elegance.weytheme",
       "versions": [
         {
@@ -836,18 +923,24 @@
     {
       "id": "farmdew",
       "name": "Farmdew",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "author": "fdigl",
       "summary": "Timber frames, parchment and a toolbar, with trims that follow the seasons.",
       "needs": "0.7.0",
       "description": "Full gives WT a farm-sim layout: wooden message boxes, a toolbar under the chat, a day plaque with the scene's date and time, the messages you have left, and a bar for how full the chat's memory is. The trims change with the season in your chat. Lite keeps WT's own layout. Both come in day and Night. Options has an easy-to-read font if the pixel letters are too much.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "cozy",
         "pixel",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.9",
+          "notes": [
+            "Streamlined: the home and download buttons have their own pixel icons, like the rest of the toolbar"
+          ]
+        },
         {
           "version": "1.0.8",
           "notes": [
@@ -923,8 +1016,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 1001977,
-      "sha256": "9c01dab6c80d9ef24e3dd91e01cc9ffd9a7f7e46e11ae734d75606a9af093407",
+      "size": 1003488,
+      "sha256": "9aa465217e64e0ae0141b39341bd2e94ae3ec7a3c53f1e252c30a849c512c231",
       "url": "farmdew.weytheme",
       "versions": [
         {
@@ -993,12 +1086,12 @@
     {
       "id": "forerunner",
       "name": "Forerunner",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "author": "fdigl",
       "summary": "Nine sci-fi menus from one long war, one for every game night.",
       "needs": "0.14.0",
       "description": "Nine looks, in the order the games came out, each with its own colors, corners and lettering. They work in Streamlined, Full UI and the Discorgi layout. Two extras wait under Options: Ship AI Expressions turns your characters into living programs that glitch when the mood goes bad, and Blue Tinted Backgrounds washes the scene in blue where the game did. If you own the original fonts, add them under Options, Fonts.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "blue",
@@ -1006,6 +1099,18 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.4",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
         {
           "version": "1.0.2",
           "notes": [
@@ -1170,8 +1275,8 @@
       ],
       "released": "2026-12-31",
       "code": true,
-      "size": 1919397,
-      "sha256": "486a8889dc6b74a15bfae209d3adbfb23644514ceac12989f78a30b4fc138bab",
+      "size": 1922061,
+      "sha256": "4d78d4d049d13b91e6f5ff8167238ca3c15984476370f7643bb184ced7eb9e23",
       "url": "forerunner.weytheme",
       "versions": [
         {
@@ -1305,18 +1410,24 @@
     {
       "id": "fourteen-online",
       "name": "Fourteen Online",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "author": "fdigl",
       "summary": "Your chat as an online RPG, with a party list, a hotbar and a model set.",
       "needs": "0.10.0",
       "description": "Fourteen Online puts a full online RPG HUD around the scene. The newest message plays in a talk window, a page at a time, while the chat log keeps everything in the corner. The hotbar holds WT's message tools and your Quick Replies, the gauge up top counts your HelixMind messages, and the model set swaps models in two clicks. Phones get a log and a scene view. It has one layout of its own.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "game",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.1.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
         {
           "version": "1.1.2",
           "notes": [
@@ -1393,8 +1504,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 923692,
-      "sha256": "62bca6b593952418ef19e8109d4d206575578d91d15aef9679e200ffdbcfd8de",
+      "size": 924071,
+      "sha256": "8dea17b132fe3780531d3ac5547439397d181c328b29649b479744b9f5f517e7",
       "url": "fourteen-online.weytheme",
       "versions": [
         {
@@ -1419,18 +1530,25 @@
     {
       "id": "jrpg",
       "name": "JRPG",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "author": "fdigl",
       "summary": "Eleven looks from the golden age of role-playing games, with menus and meters to match.",
       "needs": "0.9.0",
       "description": "Every look has its own message windows, scene headers and extras: hearts for the messages you have left, a ring menu, a corkboard of your latest characters and more. Pick between WT's top bar, a game menu at the side or one behind a button. Options has colored RP text, an easy-to-read font and pixel pictures. All looks work in the Discorgi layout.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "pixel",
         "retro",
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Dragon and Superstar: the place and date start right beside the picture, without an empty row above them",
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
         {
           "version": "1.0.5",
           "notes": [
@@ -1484,8 +1602,8 @@
       ],
       "released": "2026-12-27",
       "code": true,
-      "size": 2837680,
-      "sha256": "160f1d8a4575220bfd11ba7ed99071a0f507a9117c84eec8900ebb4ce8e9ea42",
+      "size": 2846444,
+      "sha256": "525cc460aa67b37175a5c5bd2c922633e9e5cc0fb2a1d282383866521861790c",
       "url": "jrpg.weytheme",
       "versions": [
         {
@@ -1636,12 +1754,12 @@
     {
       "id": "pastel",
       "name": "Pastel",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "author": "fdigl",
       "summary": "Bubbly, round and very, very cute.",
       "needs": "0.14.3",
       "description": "Pink, Blue, Yellow, Purple, Green and Grey: soft bubbles, polka dots, sticker portraits and round letters.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "light",
         "cute",
@@ -1649,6 +1767,19 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "1.0.0",
           "notes": [
@@ -1658,8 +1789,8 @@
       ],
       "released": "2026-12-31",
       "code": true,
-      "size": 1274728,
-      "sha256": "a73483655ba5d8d3a2c65fa46fa137386475cd41fba8386b135bca8e2acb1373",
+      "size": 1277150,
+      "sha256": "085707b0f99aef5e91c5ba839048673e18480225902be28db60bf99920be1a3a",
       "url": "pastel.weytheme",
       "versions": [
         {
@@ -1751,12 +1882,12 @@
     {
       "id": "printstream",
       "name": "Printstream",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "author": "fdigl",
       "summary": "Fresh off the press, sharp enough to cut.",
       "needs": "0.14.3",
       "description": "Light and Dark: hard black and white, rows of X's, registration marks, CMYK strips and a name plate that shimmers like pearl.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "light",
         "dark",
@@ -1764,6 +1895,19 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
         {
           "version": "1.0.0",
           "notes": [
@@ -1773,8 +1917,8 @@
       ],
       "released": "2026-12-31",
       "code": true,
-      "size": 517929,
-      "sha256": "4eb24eac95ddcce775f41f10de3ee5c4d7f31ac6faaba4c361c68e5d93417eb4",
+      "size": 518717,
+      "sha256": "e4758d11910dd318fc4aee01f432ac68a14aea358fd9acf6f6cd9755c5e96e18",
       "url": "printstream.weytheme",
       "versions": [
         {
@@ -1810,12 +1954,12 @@
     {
       "id": "souls",
       "name": "Souls",
-      "version": "1.0.0",
+      "version": "1.0.3",
       "author": "fdigl",
       "summary": "Solemn menus for people who like very hard games.",
       "needs": "0.14.3",
       "description": "Seven looks: Dark I, II and III, Ring, Blood, Shadows and Nightfall. Each has its own kind of menu, an item slot for every picture, and a health bar under whoever you are talking to.",
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "tags": [
         "dark",
         "fantasy",
@@ -1823,6 +1967,25 @@
         "full layout"
       ],
       "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Your own picture has its own space now, so it never covers your messages",
+            "Your messages in Dark II have more room at the bottom"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
         {
           "version": "1.0.0",
           "notes": [
@@ -1832,8 +1995,8 @@
       ],
       "released": "2026-12-31",
       "code": true,
-      "size": 2517733,
-      "sha256": "fa4a0e9c66866729fc0bd498397fead5f5d01c2bf7c4b3062ba4abdc290255a8",
+      "size": 2520434,
+      "sha256": "8bbf53b243d6a4750d5b8ddd7d46eb5926ee1674bcf729f26b3efd57a00d36cb",
       "url": "souls.weytheme",
       "versions": [
         {
@@ -1932,6 +2095,93 @@
           "lines": [
             "three days, three friends, zero plan",
             "the circle's closing! grab the snacks! :O"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warwolves",
+      "name": "Warwolves",
+      "version": "1.0.0",
+      "author": "fdigl",
+      "summary": "Drop in with the pack.",
+      "needs": "0.14.3",
+      "description": "Near-black plates, grey title strips and numbered slots, like the menus of a big team shooter. Four packs to run with: Gold, Blue, Red and Green.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "tactical",
+        "shooter",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 4 looks"
+          ]
+        }
+      ],
+      "released": "2027-01-02",
+      "code": true,
+      "size": 792817,
+      "sha256": "45a142b30875c5fe1f7837b0cad8c85806f93af5287fa6338419e7962e36e950",
+      "url": "warwolves.weytheme",
+      "versions": [
+        {
+          "label": "Gold",
+          "theme": "Warwolves Gold",
+          "preview": "previews/warwolves-1.webp",
+          "wide": "previews/warwolves-1-wide.webp",
+          "scene": "Warehouse.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#e9b949",
+          "lines": [
+            "the whole pack dropped in. who brought snacks",
+            "I call the seat with the cupholder >:3"
+          ]
+        },
+        {
+          "label": "Blue",
+          "theme": "Warwolves Blue",
+          "preview": "previews/warwolves-2.webp",
+          "wide": "previews/warwolves-2-wide.webp",
+          "scene": "Shipyard.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#63bdf5",
+          "lines": [
+            "blue pack, on me! ...why is nobody on me",
+            "I built a fort. it is mostly doors"
+          ]
+        },
+        {
+          "label": "Red",
+          "theme": "Warwolves Red",
+          "preview": "previews/warwolves-3.webp",
+          "wide": "previews/warwolves-3-wide.webp",
+          "scene": "Trainyard.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#ff7e68",
+          "lines": [
+            "somebody revive me, I dropped my fries",
+            "bribe me fifty bucks and I'll get up"
+          ]
+        },
+        {
+          "label": "Green",
+          "theme": "Warwolves Green",
+          "preview": "previews/warwolves-4.webp",
+          "wide": "previews/warwolves-4-wide.webp",
+          "scene": "Forest.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#4fdc85",
+          "lines": [
+            "quiet. I'm being a bush",
+            "the circle moved. rude"
           ]
         }
       ]
