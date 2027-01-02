@@ -1,0 +1,25 @@
+/* Mika's Design Studio. Its own rules are scoped to .mds-app; themes bring their styles in their .weytheme files. */
+@import url("app.css?v=0.15.0");
+
+/* Nunito and Unbounded (SIL Open Font License, see fonts/). */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("fonts/nunito-latin-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* Unbounded (SIL Open Font License, fonts/OFL-Unbounded.txt), the app's display type. */
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("fonts/unbounded-latin-wght-normal.woff2") format('woff2-variations');
+}
+
+/* WeyPhone has one name for each app. The home screen shows the short one, and the WeyStore gets the full name here. */
+#wp-panel .wp-ws-p-design-studio .wp-ws-wordmark { display: block; font-family: Unbounded, Nunito, system-ui, sans-serif; font-size: 20px; font-weight: 700; line-height: 1.08; letter-spacing: -0.055em; color: #fff; text-shadow: 0 1px 8px #0009; }
+#wp-panel .wp-ws-p-design-studio .wp-ws-wordmark::before { content: "Mika's"; display: block; font-size: 0.68em; font-weight: 500; }
+#wp-panel .wp-ws-detail.wp-ws-p-design-studio .wp-ws-wordmark { font-size: 27px; }

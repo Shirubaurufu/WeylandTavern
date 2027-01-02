@@ -1,0 +1,2190 @@
+{
+  "format": 1,
+  "looks": [
+    {
+      "id": "weyland",
+      "name": "Weyland",
+      "version": "1.1.9",
+      "author": "fdigl",
+      "summary": "Weyland, grown up: smoked glass, and card art that melts into every message.",
+      "needs": "0.6.0",
+      "description": "Full rebuilds the chat as one glass column. The newest message shows the character's whole card art, melting into the text, and older ones keep a smaller picture. Phones get a full-screen chat and a scene view. Lite is the look WT has always had.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "red",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.1.9",
+          "notes": [
+            "Full: the home and download buttons in Streamlined match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.1.8",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
+        {
+          "version": "1.1.7",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.1.6",
+          "notes": [
+            "The chat app layout is called Discorgi now"
+          ]
+        },
+        {
+          "version": "1.1.5",
+          "notes": [
+            "In Weyland Full, WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "In Weyland Full, the message number, timer and token count show on every message",
+            "In Weyland Full, the swipe arrows stay lined up in every chat style"
+          ]
+        },
+        {
+          "version": "1.1.4",
+          "notes": [
+            "On phones, the message boxes in Weyland Full softly blur whatever is behind them, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
+        {
+          "version": "1.1.3",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "1.1.2",
+          "notes": [
+            "A smaller file"
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "notes": [
+            "The chat narrows for two characters on wide screens"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "notes": [
+            "Works in the Discorgi layout, in Weyland red",
+            "Room for a second character, on wide screens and on phones"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with Full and Lite"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Geist",
+          "by": "Vercel",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 357290,
+      "sha256": "7319b503f7b5689bbef83138a8e5b4f6a34a20237152732963c0dd46f3d287a1",
+      "url": "weyland.weytheme",
+      "versions": [
+        {
+          "label": "Full",
+          "theme": "Weyland Full",
+          "preview": "previews/weyland-1.webp",
+          "wide": "previews/weyland-1-wide.webp",
+          "scene": "campus grounds.avif",
+          "paper": "#151011",
+          "ink": "#f7f1ef",
+          "paint": "#ff6a60",
+          "lines": [
+            "okay, who let us look this good",
+            "new house, same us :D"
+          ]
+        },
+        {
+          "label": "Lite",
+          "theme": "Weyland",
+          "preview": "previews/weyland-2.webp",
+          "wide": "previews/weyland-2-wide.webp",
+          "scene": "campus grounds.avif",
+          "paper": "#2a1315",
+          "ink": "#fdeedd",
+          "paint": "#e8685f",
+          "lines": [
+            "the original. never goes out of style"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weyland-crossing",
+      "name": "Weyland Crossing",
+      "version": "1.0.7",
+      "author": "fdigl",
+      "summary": "A cozy island look for day and night, with an island clock and name tags.",
+      "updated": "2027-01-01",
+      "tags": [
+        "cozy",
+        "light",
+        "night"
+      ],
+      "changes": [
+        {
+          "version": "1.0.7",
+          "notes": [
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Day: the main button in popups is easy to read when it is selected or pointed at"
+          ]
+        },
+        {
+          "version": "1.0.5",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.0.4",
+          "notes": [
+            "The chat app layout is called Discorgi now"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Hide Chat Avatars works in the Discorgi layout too",
+            "The swipe arrows no longer sit on top of the text"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Small labels, message buttons, Okay buttons and popup titles are easier to read."
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Nunito",
+          "by": "The Nunito Project",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 508192,
+      "sha256": "2d49708d361043f381ff1168a4d3750d8669f7fc28c0d5055da4ec33a0fefc6c",
+      "url": "weyland-crossing.weytheme",
+      "versions": [
+        {
+          "label": "Day",
+          "theme": "Weyland Crossing",
+          "preview": "previews/weyland-crossing-1.webp",
+          "wide": "previews/weyland-crossing-1-wide.webp",
+          "scene": "Small European Town.avif",
+          "paper": "#f1f8f4",
+          "ink": "#20403a",
+          "paint": "#5fd3c0",
+          "lines": [
+            "okay this one's so cozy, i'm gonna cry",
+            "island life arc starts now :D"
+          ]
+        },
+        {
+          "label": "Night",
+          "theme": "Weyland Crossing Night",
+          "preview": "previews/weyland-crossing-2.webp",
+          "wide": "previews/weyland-crossing-2-wide.webp",
+          "scene": "Field-of-Fireflies.avif",
+          "paper": "#141f3d",
+          "ink": "#eef3ff",
+          "paint": "#8fb4ff",
+          "lines": [
+            "3 AM on the island, my natural habitat >:3",
+            "my eyes say thank you ^u^"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aesthetica",
+      "name": "Aesthetica",
+      "version": "2.0.10",
+      "author": "fdigl",
+      "summary": "Clear glass and a flowing outline, in Full and Lite, with three colors.",
+      "needs": "0.7.0",
+      "description": "Full rebuilds the chat as one column of clear glass. The newest message shows the character's whole card art, melting into the text, with the flowing outline around it. Lite is the Aesthetica you know. Both come in Original, ~ Ratcherito Ver. ~ and Light, and both work in the Discorgi layout.",
+      "updated": "2027-01-02",
+      "tags": [
+        "glass",
+        "dark",
+        "light",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "2.0.10",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "2.0.9",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "2.0.8",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "2.0.7",
+          "notes": [
+            "The chat app layout is called Discorgi now"
+          ]
+        },
+        {
+          "version": "2.0.6",
+          "notes": [
+            "WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "The message number, timer and token count show on every message",
+            "The swipe arrows stay lined up in every chat style"
+          ]
+        },
+        {
+          "version": "2.0.5",
+          "notes": [
+            "WT's Blur Strength slider works in Full now",
+            "On phones, message boxes softly blur whatever is behind them, so the text is easier to read"
+          ]
+        },
+        {
+          "version": "2.0.3",
+          "notes": [
+            "Muse's progress bar keeps its reds and its moon in Light"
+          ]
+        },
+        {
+          "version": "2.0.2",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "2.0.1",
+          "notes": [
+            "Lite brings its own font files now, so nothing loads from the web"
+          ]
+        },
+        {
+          "version": "2.0.0",
+          "notes": [
+            "New Full layout with melting card art",
+            "Original, ~ Ratcherito Ver. ~ and Light are one color setting now",
+            "Its own colors in the Discorgi layout",
+            "Room for a second character"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, in three colors"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Figtree",
+          "by": "The Figtree Project Authors",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 964755,
+      "sha256": "ba5d553a2f1f6ce9c623fc68ebe9af4b7fa7352cd00b48c03060177aa6447022",
+      "url": "aesthetica.weytheme",
+      "versions": [
+        {
+          "label": "Full Original",
+          "set": "Full",
+          "color": "Original",
+          "theme": "Aesthetica Full",
+          "preview": "previews/aesthetica-1.webp",
+          "wide": "previews/aesthetica-1-wide.webp",
+          "scene": "Mountain Lake.avif",
+          "paper": "#fff1e8",
+          "ink": "#47292d",
+          "paint": "#ff9d7a",
+          "lines": [
+            "ooh, a classic",
+            "golden hour, all day :D"
+          ]
+        },
+        {
+          "label": "Full Ratcherito",
+          "set": "Full",
+          "color": "~ Ratcherito Ver. ~",
+          "theme": "Aesthetica Full ~ Ratcherito Ver. ~",
+          "preview": "previews/aesthetica-2.webp",
+          "wide": "previews/aesthetica-2-wide.webp",
+          "scene": "Lantern Festival.avif",
+          "paper": "#21182c",
+          "ink": "#fff0e0",
+          "paint": "#ffb35c",
+          "lines": [
+            "certified festival fit >:3"
+          ]
+        },
+        {
+          "label": "Full Light",
+          "set": "Full",
+          "color": "Light",
+          "theme": "Aesthetica Full Light",
+          "preview": "previews/aesthetica-3.webp",
+          "wide": "previews/aesthetica-3-wide.webp",
+          "scene": "River Walk.avif",
+          "paper": "#eff7ec",
+          "ink": "#22402f",
+          "paint": "#8fd39f",
+          "lines": [
+            "fresh air theme. big fan ^u^"
+          ]
+        },
+        {
+          "label": "Lite Original",
+          "set": "Lite",
+          "color": "Original",
+          "theme": "Aesthetica",
+          "preview": "previews/aesthetica-4.webp",
+          "wide": "previews/aesthetica-4-wide.webp",
+          "scene": "Mountain Lake.avif",
+          "paper": "#fff1e8",
+          "ink": "#47292d",
+          "paint": "#ff9d7a",
+          "lines": [
+            "ooh, a classic",
+            "golden hour, all day :D"
+          ]
+        },
+        {
+          "label": "Lite Ratcherito",
+          "set": "Lite",
+          "color": "~ Ratcherito Ver. ~",
+          "theme": "Aesthetica ~ Ratcherito Ver. ~",
+          "preview": "previews/aesthetica-5.webp",
+          "wide": "previews/aesthetica-5-wide.webp",
+          "scene": "Lantern Festival.avif",
+          "paper": "#21182c",
+          "ink": "#fff0e0",
+          "paint": "#ffb35c",
+          "lines": [
+            "certified festival fit >:3"
+          ]
+        },
+        {
+          "label": "Lite Light",
+          "set": "Lite",
+          "color": "Light",
+          "theme": "Aesthetica Light",
+          "preview": "previews/aesthetica-6.webp",
+          "wide": "previews/aesthetica-6-wide.webp",
+          "scene": "River Walk.avif",
+          "paper": "#eff7ec",
+          "ink": "#22402f",
+          "paint": "#8fd39f",
+          "lines": [
+            "fresh air theme. big fan ^u^"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chitter",
+      "name": "Chitter",
+      "version": "1.0.7",
+      "author": "fdigl",
+      "summary": "Your chat as a thread of posts, with likes, replies and a Scene tab.",
+      "needs": "0.10.0",
+      "description": "Chitter turns WT into a social feed. Messages are posts in a thread, WT's menus sit in a rail on the left, and the right side shows the scene and your other chats. Every reply keeps its scene header. Phones get a Thread tab and a Scene tab. It comes in Dark and Light, with five accent colors, and has one layout of its own.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "light",
+        "social",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.7",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "1.0.5",
+          "notes": [
+            "The left arrow key and finger swipes go back to the last version of a reply again"
+          ]
+        },
+        {
+          "version": "1.0.4",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "The message number, timer and token count show on every message"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "On phones, the chat softly blurs whatever is behind it, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, in Dark and Light"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Figtree",
+          "by": "The Figtree Project Authors",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 394370,
+      "sha256": "c003f15a646b993c13bfcdeb5aa625b0d75c74a3ec3a10185bfe4e87108c49c7",
+      "url": "chitter.weytheme",
+      "versions": [
+        {
+          "label": "Dark",
+          "layouts": [
+            "full"
+          ],
+          "theme": "Chitter",
+          "preview": "previews/chitter-1.webp",
+          "wide": "previews/chitter-1-wide.webp",
+          "scene": "Arboretum Night.avif",
+          "paper": "#0e1419",
+          "ink": "#f7fafc",
+          "paint": "#38a7f5",
+          "lines": [
+            "posting through it, as usual",
+            "ratio'd by my own roommate xD"
+          ]
+        },
+        {
+          "label": "Light",
+          "layouts": [
+            "full"
+          ],
+          "theme": "Chitter Light",
+          "preview": "previews/chitter-2.webp",
+          "wide": "previews/chitter-2-wide.webp",
+          "scene": "Quad.avif",
+          "paper": "#ffffff",
+          "ink": "#0f1419",
+          "paint": "#38a7f5",
+          "lines": [
+            "first post of the day :D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cored-armor",
+      "name": "Cored Armor",
+      "version": "1.0.3",
+      "author": "fdigl",
+      "summary": "Garage menus for people who love giant robots.",
+      "needs": "0.14.3",
+      "description": "Four garages: Rubicon in slate blue, Verdict in black, teal and warning red, Answer in black and white with green gauges, and Raven, the old glowing teal mailbox.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "mecha",
+        "sci-fi",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Your own picture has its own space now, so it never covers your messages"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 4 looks"
+          ]
+        }
+      ],
+      "released": "2026-12-31",
+      "code": true,
+      "size": 795202,
+      "sha256": "fb7ffc86ba610c39fa8dd6e7c16b69cb4d52694edc07429fada106b323fc0f52",
+      "url": "cored-armor.weytheme",
+      "versions": [
+        {
+          "label": "Rubicon",
+          "theme": "Cored Armor Rubicon",
+          "preview": "previews/cored-armor-1.webp",
+          "wide": "previews/cored-armor-1-wide.webp",
+          "scene": "Shipyard.avif",
+          "paper": "#152236",
+          "ink": "#e8edf2",
+          "paint": "#ff8a5c",
+          "lines": [
+            "I spent four hours in the garage. again",
+            "feed the robot. FEED THE ROBOT :D"
+          ]
+        },
+        {
+          "label": "Verdict",
+          "theme": "Cored Armor Verdict",
+          "preview": "previews/cored-armor-2.webp",
+          "wide": "previews/cored-armor-2-wide.webp",
+          "scene": "Warehouse.avif",
+          "paper": "#081216",
+          "ink": "#e2ecec",
+          "paint": "#ff5a3c",
+          "lines": [
+            "briefing's over! ...what was the briefing?",
+            "the big yellow hexagons are watching"
+          ]
+        },
+        {
+          "label": "Answer",
+          "theme": "Cored Armor Answer",
+          "preview": "previews/cored-armor-3.webp",
+          "wide": "previews/cored-armor-3-wide.webp",
+          "scene": "Trainyard.avif",
+          "paper": "#0c0c0c",
+          "ink": "#f0f0f0",
+          "paint": "#6fe04f",
+          "lines": [
+            "two more points in turning. trust me",
+            "moving very fast. seeing very little"
+          ]
+        },
+        {
+          "label": "Raven",
+          "theme": "Cored Armor Raven",
+          "preview": "previews/cored-armor-4.webp",
+          "wide": "previews/cored-armor-4-wide.webp",
+          "scene": "Lab.avif",
+          "paper": "#05202f",
+          "ink": "#dff4f6",
+          "paint": "#35d6c0",
+          "lines": [
+            "one more mission to pay for the last mission",
+            "old polygons, big feelings"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discord-look",
+      "name": "Discorgi",
+      "version": "1.1.3",
+      "author": "fdigl",
+      "summary": "Discorgi's own colors, dark and light, in three layouts.",
+      "needs": "0.14.3",
+      "description": "Discorgi puts your characters on the left, chats as channels and members on the right. Full keeps the scene behind the chat and melts the character's card art into every message. Lite is WT's own layout in Discorgi's colors. Each one comes in Dark and Light. Other looks can still wear the Discorgi layout in their own colors.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "light",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.1.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.1.2",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "notes": [
+            "Its new name is Discorgi, like the app on your WeyPhone. Everything looks the same"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "WT's Hide Chat Avatars hides every picture now, without leaving a gap",
+            "The message number, timer and token count show on every message",
+            "The swipe arrows stay lined up in every chat style"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "On phones, the message boxes in Full softly blur whatever is behind them, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with Discorgi, Full and Lite in Dark and Light"
+          ]
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 969799,
+      "sha256": "3e8a6ff4250c2e355254e89b2f4d2f2193a5c1e3ced6923ef66a3d77ad1ef13a",
+      "url": "discord-look.weytheme",
+      "versions": [
+        {
+          "label": "Discorgi Dark",
+          "set": "Discorgi",
+          "color": "Dark",
+          "layouts": [
+            "discord"
+          ],
+          "theme": "Discorgi",
+          "preview": "previews/discord-look-1.webp",
+          "wide": "previews/discord-look-1-wide.webp",
+          "scene": "Arcade.avif",
+          "paper": "#2b2d31",
+          "ink": "#f2f3f5",
+          "paint": "#98a1ff",
+          "lines": [
+            "you have 1 new message. it's me. hi :D"
+          ]
+        },
+        {
+          "label": "Discorgi Light",
+          "set": "Discorgi",
+          "color": "Light",
+          "layouts": [
+            "discord"
+          ],
+          "theme": "Discorgi Light",
+          "preview": "previews/discord-look-2.webp",
+          "wide": "previews/discord-look-2-wide.webp",
+          "scene": "Quad.avif",
+          "paper": "#f2f3f5",
+          "ink": "#313338",
+          "paint": "#98a1ff",
+          "lines": [
+            "light mode at 3 AM? you monster xD"
+          ]
+        },
+        {
+          "label": "Full Dark",
+          "set": "Full",
+          "color": "Dark",
+          "layouts": [
+            "full",
+            "streamlined"
+          ],
+          "theme": "Discorgi Full",
+          "preview": "previews/discord-look-3.webp",
+          "wide": "previews/discord-look-3-wide.webp",
+          "scene": "Arcade.avif",
+          "paper": "#2b2d31",
+          "ink": "#f2f3f5",
+          "paint": "#98a1ff",
+          "lines": [
+            "the server's nice, but look at that art"
+          ]
+        },
+        {
+          "label": "Full Light",
+          "set": "Full",
+          "color": "Light",
+          "layouts": [
+            "full",
+            "streamlined"
+          ],
+          "theme": "Discorgi Full Light",
+          "preview": "previews/discord-look-4.webp",
+          "wide": "previews/discord-look-4-wide.webp",
+          "scene": "Quad.avif",
+          "paper": "#f2f3f5",
+          "ink": "#313338",
+          "paint": "#98a1ff",
+          "lines": [
+            "who turned the lights on >:3"
+          ]
+        },
+        {
+          "label": "Lite Dark",
+          "set": "Lite",
+          "color": "Dark",
+          "layouts": [
+            "full",
+            "streamlined"
+          ],
+          "theme": "Discorgi Lite",
+          "preview": "previews/discord-look-5.webp",
+          "wide": "previews/discord-look-5-wide.webp",
+          "scene": "Arcade.avif",
+          "paper": "#2b2d31",
+          "ink": "#f2f3f5",
+          "paint": "#98a1ff",
+          "lines": [
+            "same WT, new nitro. no charge ^u^"
+          ]
+        },
+        {
+          "label": "Lite Light",
+          "set": "Lite",
+          "color": "Light",
+          "layouts": [
+            "full",
+            "streamlined"
+          ],
+          "theme": "Discorgi Lite Light",
+          "preview": "previews/discord-look-6.webp",
+          "wide": "previews/discord-look-6-wide.webp",
+          "scene": "Quad.avif",
+          "paper": "#f2f3f5",
+          "ink": "#313338",
+          "paint": "#98a1ff",
+          "lines": [
+            "bright and early, huh :D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elegance",
+      "name": "Elegance",
+      "version": "1.0.2",
+      "author": "fdigl",
+      "summary": "One quiet page, a fine pen and nothing else.",
+      "needs": "0.14.3",
+      "description": "Black, White and Sepia: script names, book lettering, muted pictures and hairlines.",
+      "updated": "2027-01-02",
+      "tags": [
+        "minimal",
+        "serif",
+        "monochrome",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 3 looks"
+          ]
+        }
+      ],
+      "released": "2026-12-31",
+      "code": true,
+      "size": 749829,
+      "sha256": "799c0c68239b1147958d63ec186f8068aff4a2de0e662c6999f300bc59e62025",
+      "url": "elegance.weytheme",
+      "versions": [
+        {
+          "label": "Black",
+          "theme": "Elegance Black",
+          "preview": "previews/elegance-1.webp",
+          "wide": "previews/elegance-1-wide.webp",
+          "scene": "Fancy Restaurant.avif",
+          "paper": "#0f0f0f",
+          "ink": "#ece9e4",
+          "paint": "#cfcac2",
+          "lines": [
+            "little black dress, but it's a chat window",
+            "quiet. I like quiet"
+          ]
+        },
+        {
+          "label": "White",
+          "theme": "Elegance White",
+          "preview": "previews/elegance-2.webp",
+          "wide": "previews/elegance-2-wide.webp",
+          "scene": "Church Wedding.avif",
+          "paper": "#fbfaf8",
+          "ink": "#24221f",
+          "paint": "#55514b",
+          "lines": [
+            "fresh linen and a good pen",
+            "so much room to breathe"
+          ]
+        },
+        {
+          "label": "Sepia",
+          "theme": "Elegance Sepia",
+          "preview": "previews/elegance-3.webp",
+          "wide": "previews/elegance-3-wide.webp",
+          "scene": "Bookstore.avif",
+          "paper": "#f3e9d6",
+          "ink": "#46331f",
+          "paint": "#875a30",
+          "lines": [
+            "found your letters in the attic",
+            "smells like old books in here ^u^"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "farmdew",
+      "name": "Farmdew",
+      "version": "1.0.9",
+      "author": "fdigl",
+      "summary": "Timber frames, parchment and a toolbar, with trims that follow the seasons.",
+      "needs": "0.7.0",
+      "description": "Full gives WT a farm-sim layout: wooden message boxes, a toolbar under the chat, a day plaque with the scene's date and time, the messages you have left, and a bar for how full the chat's memory is. The trims change with the season in your chat. Lite keeps WT's own layout. Both come in day and Night. Options has an easy-to-read font if the pixel letters are too much.",
+      "updated": "2027-01-02",
+      "tags": [
+        "cozy",
+        "pixel",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.9",
+          "notes": [
+            "Streamlined: the home and download buttons have their own pixel icons, like the rest of the toolbar"
+          ]
+        },
+        {
+          "version": "1.0.8",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.0.7",
+          "notes": [
+            "The chat app layout is called Discorgi now"
+          ]
+        },
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Hide Chat Avatars no longer leaves a gap next to the text, and works in the Discorgi layout too",
+            "The swipe arrows no longer sit on top of the text"
+          ]
+        },
+        {
+          "version": "1.0.5",
+          "notes": [
+            "The toolbar shows all of its icons on phones"
+          ]
+        },
+        {
+          "version": "1.0.4",
+          "notes": [
+            "The place, date and time take up less room on phones"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "The easy-to-read font is now Atkinson Hyperlegible, the same one JRPG uses"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "The counter shows the messages you have left. It showed the ones you had used."
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with Full and Lite, day and Night"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "WT Pixels, from NF Pixels and Fusion Pixel",
+          "by": "Steve Gigou and TakWolf",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Pixelify Sans",
+          "by": "The Pixelify Sans Project Authors",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Atkinson Hyperlegible Next",
+          "by": "Braille Institute of America",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 1003488,
+      "sha256": "9aa465217e64e0ae0141b39341bd2e94ae3ec7a3c53f1e252c30a849c512c231",
+      "url": "farmdew.weytheme",
+      "versions": [
+        {
+          "label": "Full Day",
+          "set": "Full",
+          "color": "Day",
+          "theme": "Farmdew Full",
+          "preview": "previews/farmdew-1.webp",
+          "wide": "previews/farmdew-1-wide.webp",
+          "scene": "farm.avif",
+          "paper": "#fff0cf",
+          "ink": "#46200f",
+          "paint": "#ea9c48",
+          "lines": [
+            "okay who gave this much hay to a DJ xD",
+            "water your crops, answer your messages :D"
+          ]
+        },
+        {
+          "label": "Full Night",
+          "set": "Full",
+          "color": "Night",
+          "theme": "Farmdew Full Night",
+          "preview": "previews/farmdew-2.webp",
+          "wide": "previews/farmdew-2-wide.webp",
+          "scene": "Field-of-Fireflies.avif",
+          "paper": "#1c1730",
+          "ink": "#f6e6cc",
+          "paint": "#f0a038",
+          "lines": [
+            "it's late. go to bed before 2 AM or else >:3"
+          ]
+        },
+        {
+          "label": "Lite Day",
+          "set": "Lite",
+          "color": "Day",
+          "theme": "Farmdew",
+          "preview": "previews/farmdew-3.webp",
+          "wide": "previews/farmdew-3-wide.webp",
+          "scene": "farm.avif",
+          "paper": "#fff0cf",
+          "ink": "#46200f",
+          "paint": "#ea9c48",
+          "lines": [
+            "cozy, but your menus stay put ^u^"
+          ]
+        },
+        {
+          "label": "Lite Night",
+          "set": "Lite",
+          "color": "Night",
+          "theme": "Farmdew Night",
+          "preview": "previews/farmdew-4.webp",
+          "wide": "previews/farmdew-4-wide.webp",
+          "scene": "Field-of-Fireflies.avif",
+          "paper": "#1c1730",
+          "ink": "#f6e6cc",
+          "paint": "#f0a038",
+          "lines": [
+            "fireflies and pixel letters, my beloved"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forerunner",
+      "name": "Forerunner",
+      "version": "1.0.4",
+      "author": "fdigl",
+      "summary": "Nine sci-fi menus from one long war, one for every game night.",
+      "needs": "0.14.0",
+      "description": "Nine looks, in the order the games came out, each with its own colors, corners and lettering. They work in Streamlined, Full UI and the Discorgi layout. Two extras wait under Options: Ship AI Expressions turns your characters into living programs that glitch when the mood goes bad, and Blue Tinted Backgrounds washes the scene in blue where the game did. If you own the original fonts, add them under Options, Fonts.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "blue",
+        "sci-fi",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.4",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Names on Reawakening are easier to read over a bright picture",
+            "The chat app layout is called Discorgi now"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with nine looks"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Exo 2",
+          "by": "The Exo 2 Project",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Highway Gothic",
+          "by": "dafont.com/highway-gothic.font",
+          "license": "100% free"
+        },
+        {
+          "name": "DINish",
+          "by": "The DINish Project",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Noto Sans",
+          "by": "The Noto Project",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Electrolize",
+          "by": "Cyreal",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Saira",
+          "by": "The Saira Project",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Rajdhani",
+          "by": "Indian Type Foundry",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Share Tech Mono",
+          "by": "Carrois Type Design",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "fonts": [
+        {
+          "name": "Handel Gothic",
+          "also": [
+            "HandelGothic BT",
+            "HandelGothic",
+            "Handel Gothic D",
+            "Handel Gothic Com",
+            "ITC Handel Gothic"
+          ],
+          "backup": "Forerunner Wide",
+          "generic": "sans-serif",
+          "use": "Names in Roleplay Evolved and BXR"
+        },
+        {
+          "name": "Highway Gothic",
+          "also": [
+            "HWYGOTH",
+            "Highway Gothic D"
+          ],
+          "backup": "Forerunner Road",
+          "generic": "sans-serif",
+          "use": "Text in Roleplay Evolved"
+        },
+        {
+          "name": "ITC Conduit",
+          "also": [
+            "Conduit ITC",
+            "Conduit ITC Std",
+            "ConduitITC",
+            "Conduit ITC Pro"
+          ],
+          "backup": "Forerunner Plain",
+          "generic": "sans-serif",
+          "use": "Text in BXR, Finish the Fight, Strategy and Drop Trooper"
+        },
+        {
+          "name": "TV Nord",
+          "also": [
+            "TV Nord Condensed",
+            "TV Nord EF",
+            "TVNord",
+            "TV Nord Cond"
+          ],
+          "backup": "Forerunner Signal",
+          "generic": "sans-serif",
+          "use": "Reach"
+        },
+        {
+          "name": "Baksheesh",
+          "also": [
+            "Baksheesh Regular"
+          ],
+          "backup": "Forerunner Tech",
+          "generic": "sans-serif",
+          "use": "Reawakening, and text in Guardian"
+        },
+        {
+          "name": "Arame",
+          "also": [
+            "Arame Mono",
+            "Arame Regular"
+          ],
+          "backup": "Forerunner Readout",
+          "generic": "monospace",
+          "use": "Dates and times in Reawakening"
+        },
+        {
+          "name": "QType",
+          "also": [
+            "QType Extended",
+            "QType Square",
+            "Q Type"
+          ],
+          "backup": "Forerunner Block",
+          "generic": "sans-serif",
+          "use": "Names in Guardian"
+        },
+        {
+          "name": "Industry",
+          "also": [
+            "Industry Demi",
+            "Industry Medium",
+            "Industry Inc"
+          ],
+          "backup": "Forerunner Frame",
+          "generic": "sans-serif",
+          "use": "Names in Infinity"
+        },
+        {
+          "name": "Normative Pro",
+          "also": [
+            "NormativePro",
+            "Normative"
+          ],
+          "backup": "Forerunner Block",
+          "generic": "sans-serif",
+          "use": "Text in Infinity"
+        }
+      ],
+      "released": "2026-12-31",
+      "code": true,
+      "size": 1922061,
+      "sha256": "4d78d4d049d13b91e6f5ff8167238ca3c15984476370f7643bb184ced7eb9e23",
+      "url": "forerunner.weytheme",
+      "versions": [
+        {
+          "label": "Roleplay Evolved",
+          "theme": "Forerunner Roleplay Evolved",
+          "preview": "previews/forerunner-1.webp",
+          "wide": "previews/forerunner-1-wide.webp",
+          "scene": "Space.avif",
+          "paper": "#020a22",
+          "ink": "#d9e9ff",
+          "paint": "#58aaff",
+          "lines": [
+            "ring worlds are SO good for dates",
+            "one more mission. for real this time xD"
+          ]
+        },
+        {
+          "label": "BXR",
+          "theme": "Forerunner BXR",
+          "preview": "previews/forerunner-2.webp",
+          "wide": "previews/forerunner-2-wide.webp",
+          "scene": "Lab.avif",
+          "paper": "#0a2b52",
+          "ink": "#d6ebfb",
+          "paint": "#9fd4f8",
+          "lines": [
+            "no button combos in the chat, please >:3",
+            "party up? :D"
+          ]
+        },
+        {
+          "label": "Finish the Fight",
+          "theme": "Forerunner Finish the Fight",
+          "preview": "previews/forerunner-3.webp",
+          "wide": "previews/forerunner-3-wide.webp",
+          "scene": "Snowy Mountains.avif",
+          "paper": "#101d42",
+          "ink": "#dfe7f5",
+          "paint": "#f0a060",
+          "lines": [
+            "Sterling 271, Friday night. bring snacks",
+            "legendary co-op? you're brave xD"
+          ]
+        },
+        {
+          "label": "Strategy",
+          "theme": "Forerunner Strategy",
+          "preview": "previews/forerunner-4.webp",
+          "wide": "previews/forerunner-4-wide.webp",
+          "scene": "Snowy Road.avif",
+          "paper": "#08202e",
+          "ink": "#d8e6ee",
+          "paint": "#f08a4a",
+          "lines": [
+            "I have a plan. it's mostly snacks",
+            "click click click, this is my army now >:D"
+          ]
+        },
+        {
+          "label": "Drop Trooper",
+          "theme": "Forerunner Drop Trooper",
+          "preview": "previews/forerunner-5.webp",
+          "wide": "previews/forerunner-5-wide.webp",
+          "scene": "American City.avif",
+          "paper": "#12140d",
+          "ink": "#d5d7ca",
+          "paint": "#e0685c",
+          "lines": [
+            "feet first into the group chat",
+            "rainy city, sad jazz. perfect :D"
+          ]
+        },
+        {
+          "label": "Reach",
+          "theme": "Forerunner Reach",
+          "preview": "previews/forerunner-6.webp",
+          "wide": "previews/forerunner-6-wide.webp",
+          "scene": "Mountain Lake.avif",
+          "paper": "#161d22",
+          "ink": "#dadfe3",
+          "paint": "#e58a50",
+          "lines": [
+            "okay who's cutting onions in here",
+            "pretty view. don't get attached D:"
+          ]
+        },
+        {
+          "label": "Reawakening",
+          "theme": "Forerunner Reawakening",
+          "preview": "previews/forerunner-7.webp",
+          "wide": "previews/forerunner-7-wide.webp",
+          "scene": "Space.avif",
+          "paper": "#06142e",
+          "ink": "#dfeeff",
+          "paint": "#7fbcff",
+          "lines": [
+            "good morning! how long was I out? :O",
+            "everything glows and I love it"
+          ]
+        },
+        {
+          "label": "Guardian",
+          "theme": "Forerunner Guardian",
+          "preview": "previews/forerunner-8.webp",
+          "wide": "previews/forerunner-8-wide.webp",
+          "scene": "Rooftop.avif",
+          "paper": "#12111c",
+          "ink": "#e2e2ec",
+          "paint": "#b58af0",
+          "lines": [
+            "purple looks good on us, right?",
+            "custom games all night ^u^"
+          ]
+        },
+        {
+          "label": "Infinity",
+          "theme": "Forerunner Infinity",
+          "preview": "previews/forerunner-9.webp",
+          "wide": "previews/forerunner-9-wide.webp",
+          "scene": "Mountain Road.avif",
+          "paper": "#0f1316",
+          "ink": "#eef0f2",
+          "paint": "#dfe3e6",
+          "lines": [
+            "grappling hook to the fridge. go",
+            "clean, white, sharp. my kind of menu :D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fourteen-online",
+      "name": "Fourteen Online",
+      "version": "1.1.3",
+      "author": "fdigl",
+      "summary": "Your chat as an online RPG, with a party list, a hotbar and a model set.",
+      "needs": "0.10.0",
+      "description": "Fourteen Online puts a full online RPG HUD around the scene. The newest message plays in a talk window, a page at a time, while the chat log keeps everything in the corner. The hotbar holds WT's message tools and your Quick Replies, the gauge up top counts your HelixMind messages, and the model set swaps models in two clicks. Phones get a log and a scene view. It has one layout of its own.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "game",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.1.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.1.2",
+          "notes": [
+            "The left arrow on the hotbar goes back to the last version of a reply again",
+            "The left arrow key and finger swipes go back too"
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "notes": [
+            "The talk window has a close button. It stays closed until you press the name tag above the hotbar"
+          ]
+        },
+        {
+          "version": "1.0.5",
+          "notes": [
+            "The message number, timer and token count show on every message"
+          ]
+        },
+        {
+          "version": "1.0.4",
+          "notes": [
+            "On phones, the chat softly blurs whatever is behind it, so the text is easier to read",
+            "WT's Blur Strength slider changes how much"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "The talk window leaves out Muse's strip, like the scene header"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "The welcome screen works again after you leave a chat in the Scene view on a phone"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "M PLUS 1",
+          "by": "The M+ FONTS Project Authors",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Michroma",
+          "by": "The Michroma Project Authors",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Cinzel",
+          "by": "The Cinzel Project Authors",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 924071,
+      "sha256": "8dea17b132fe3780531d3ac5547439397d181c328b29649b479744b9f5f517e7",
+      "url": "fourteen-online.weytheme",
+      "versions": [
+        {
+          "label": "Fourteen Online",
+          "layouts": [
+            "full"
+          ],
+          "theme": "Fourteen Online",
+          "preview": "previews/fourteen-online-1.webp",
+          "wide": "previews/fourteen-online-1-wide.webp",
+          "scene": "Quad.avif",
+          "paper": "#1c1a18",
+          "ink": "#f6e3ac",
+          "paint": "#c89a3c",
+          "lines": [
+            "tank, healer or art student? :D",
+            "queue popped, gotta go >:3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jrpg",
+      "name": "JRPG",
+      "version": "1.0.6",
+      "author": "fdigl",
+      "summary": "Eleven looks from the golden age of role-playing games, with menus and meters to match.",
+      "needs": "0.9.0",
+      "description": "Every look has its own message windows, scene headers and extras: hearts for the messages you have left, a ring menu, a corkboard of your latest characters and more. Pick between WT's top bar, a game menu at the side or one behind a button. Options has colored RP text, an easy-to-read font and pixel pictures. All looks work in the Discorgi layout.",
+      "updated": "2027-01-02",
+      "tags": [
+        "pixel",
+        "retro",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.6",
+          "notes": [
+            "Dragon and Superstar: the place and date start right beside the picture, without an empty row above them",
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.5",
+          "notes": [
+            "New preview pictures. Every look has its own little scene now"
+          ]
+        },
+        {
+          "version": "1.0.4",
+          "notes": [
+            "The chat app layout is called Discorgi now"
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Hide Chat Avatars no longer leaves a gap next to the text, and works in the Discorgi layout too",
+            "The swipe arrows no longer sit on top of the text"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "All of the top bar fits on small phones",
+            "Muse's strip is easier to read on the darker looks"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "New preview pictures, for desktop and phone"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with eleven looks and three menu styles"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "WT Pixels, from NF Pixels and Fusion Pixel",
+          "by": "Steve Gigou and TakWolf",
+          "license": "SIL Open Font License 1.1"
+        },
+        {
+          "name": "Atkinson Hyperlegible Next",
+          "by": "Braille Institute of America",
+          "license": "SIL Open Font License 1.1"
+        }
+      ],
+      "released": "2026-12-27",
+      "code": true,
+      "size": 2846444,
+      "sha256": "525cc460aa67b37175a5c5bd2c922633e9e5cc0fb2a1d282383866521861790c",
+      "url": "jrpg.weytheme",
+      "versions": [
+        {
+          "label": "Fantasy",
+          "theme": "JRPG Fantasy",
+          "preview": "previews/jrpg-1.webp",
+          "wide": "previews/jrpg-1-wide.webp",
+          "scene": "Lantern Festival.avif",
+          "paper": "#17206c",
+          "ink": "#ffffff",
+          "paint": "#f4f4ff",
+          "lines": [
+            "menus this blue should come with a harp intro :D"
+          ]
+        },
+        {
+          "label": "Past",
+          "theme": "JRPG Past",
+          "preview": "previews/jrpg-2.webp",
+          "wide": "previews/jrpg-2-wide.webp",
+          "scene": "Forest Clearing.avif",
+          "paper": "#0a0a24",
+          "ink": "#ffffff",
+          "paint": "#f8b810",
+          "lines": [
+            "pots are not free real estate. okay, they are >:3"
+          ]
+        },
+        {
+          "label": "Pocket",
+          "theme": "JRPG Pocket",
+          "preview": "previews/jrpg-3.webp",
+          "wide": "previews/jrpg-3-wide.webp",
+          "scene": "Small Japanese Town.avif",
+          "paper": "#f8f8f8",
+          "ink": "#383840",
+          "paint": "#8890a8",
+          "lines": [
+            "four shades of gray and somehow still colorful xD"
+          ]
+        },
+        {
+          "label": "Trigger",
+          "theme": "JRPG Trigger",
+          "preview": "previews/jrpg-4.webp",
+          "wide": "previews/jrpg-4-wide.webp",
+          "scene": "Small European Town.avif",
+          "paper": "#4a4a54",
+          "ink": "#ffffff",
+          "paint": "#d0d0d8",
+          "lines": [
+            "if a frog offers you a sword, you say yes ^u^"
+          ]
+        },
+        {
+          "label": "Dragon",
+          "theme": "JRPG Dragon",
+          "preview": "previews/jrpg-5.webp",
+          "wide": "previews/jrpg-5-wide.webp",
+          "scene": "Forest Road.avif",
+          "paper": "#000000",
+          "ink": "#ffffff",
+          "paint": "#c8c8c8",
+          "lines": [
+            "a slime draws near! Command? xD"
+          ]
+        },
+        {
+          "label": "Mother",
+          "theme": "JRPG Mother",
+          "preview": "previews/jrpg-6.webp",
+          "wide": "previews/jrpg-6-wide.webp",
+          "scene": "Amusement Park Night.avif",
+          "paper": "#1c1430",
+          "ink": "#ffffff",
+          "paint": "#a8f0c8",
+          "lines": [
+            "call your mom. and save your game, in that order :D"
+          ]
+        },
+        {
+          "label": "Tactics",
+          "theme": "JRPG Tactics",
+          "preview": "previews/jrpg-7.webp",
+          "wide": "previews/jrpg-7-wide.webp",
+          "scene": "Rustwood Cafe 2.avif",
+          "paper": "#dccca2",
+          "ink": "#3a2818",
+          "paint": "#b08c50",
+          "lines": [
+            "height advantage. facing. zodiac signs. i am so ready >:3"
+          ]
+        },
+        {
+          "label": "Emblem",
+          "theme": "JRPG Emblem",
+          "preview": "previews/jrpg-8.webp",
+          "wide": "previews/jrpg-8-wide.webp",
+          "scene": "Forest Clearing.avif",
+          "paper": "#122a36",
+          "ink": "#ffffff",
+          "paint": "#b8ccd4",
+          "lines": [
+            "nobody gets left behind on this map. nobody!"
+          ]
+        },
+        {
+          "label": "NetBattle",
+          "theme": "JRPG NetBattle",
+          "preview": "previews/jrpg-9.webp",
+          "wide": "previews/jrpg-9-wide.webp",
+          "scene": "Arcade.avif",
+          "paper": "#f0f8f4",
+          "ink": "#38343c",
+          "paint": "#98d0f0",
+          "lines": [
+            "jack in! ...wait, which cable was it Dx"
+          ]
+        },
+        {
+          "label": "Mana",
+          "theme": "JRPG Mana",
+          "preview": "previews/jrpg-10.webp",
+          "wide": "previews/jrpg-10-wide.webp",
+          "scene": "Mountain Lake.avif",
+          "paper": "#3a2410",
+          "ink": "#ffffff",
+          "paint": "#fff0dc",
+          "lines": [
+            "hold the menu button and the whole world goes round :D"
+          ]
+        },
+        {
+          "label": "Superstar",
+          "theme": "JRPG Superstar",
+          "preview": "previews/jrpg-11.webp",
+          "wide": "previews/jrpg-11-wide.webp",
+          "scene": "Quad.avif",
+          "paper": "#1414b8",
+          "ink": "#ffffff",
+          "paint": "#ffffff",
+          "lines": [
+            "eat first, ask questions later ^u^"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pastel",
+      "name": "Pastel",
+      "version": "1.0.2",
+      "author": "fdigl",
+      "summary": "Bubbly, round and very, very cute.",
+      "needs": "0.14.3",
+      "description": "Pink, Blue, Yellow, Purple, Green and Grey: soft bubbles, polka dots, sticker portraits and round letters.",
+      "updated": "2027-01-02",
+      "tags": [
+        "light",
+        "cute",
+        "pastel",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 6 looks"
+          ]
+        }
+      ],
+      "released": "2026-12-31",
+      "code": true,
+      "size": 1277150,
+      "sha256": "085707b0f99aef5e91c5ba839048673e18480225902be28db60bf99920be1a3a",
+      "url": "pastel.weytheme",
+      "versions": [
+        {
+          "label": "Pink",
+          "theme": "Pastel Pink",
+          "preview": "previews/pastel-1.webp",
+          "wide": "previews/pastel-1-wide.webp",
+          "scene": "Bakery.avif",
+          "paper": "#fffafc",
+          "ink": "#5a3448",
+          "paint": "#d1457f",
+          "lines": [
+            "pink makes EVERYTHING better, that's just math",
+            "boop! :D"
+          ]
+        },
+        {
+          "label": "Blue",
+          "theme": "Pastel Blue",
+          "preview": "previews/pastel-2.webp",
+          "wide": "previews/pastel-2-wide.webp",
+          "scene": "Beach_Day.avif",
+          "paper": "#f8fbff",
+          "ink": "#2c4566",
+          "paint": "#3a7fd0",
+          "lines": [
+            "cloud watching time! that one looks like a snack",
+            "floaty floaty ^u^"
+          ]
+        },
+        {
+          "label": "Yellow",
+          "theme": "Pastel Yellow",
+          "preview": "previews/pastel-3.webp",
+          "wide": "previews/pastel-3-wide.webp",
+          "scene": "Arboretum Day.avif",
+          "paper": "#fffdf5",
+          "ink": "#574320",
+          "paint": "#a86a00",
+          "lines": [
+            "good morning, sunshine! :D",
+            "lemon cake o'clock"
+          ]
+        },
+        {
+          "label": "Purple",
+          "theme": "Pastel Purple",
+          "preview": "previews/pastel-4.webp",
+          "wide": "previews/pastel-4-wide.webp",
+          "scene": "Starry Hill.avif",
+          "paper": "#fbf8ff",
+          "ink": "#43335f",
+          "paint": "#8d57d1",
+          "lines": [
+            "sleepover rules: no sleeping",
+            "lavender EVERYTHING ^u^"
+          ]
+        },
+        {
+          "label": "Green",
+          "theme": "Pastel Green",
+          "preview": "previews/pastel-5.webp",
+          "wide": "previews/pastel-5-wide.webp",
+          "scene": "Rooftop Greenhouse.avif",
+          "paper": "#f7fdf9",
+          "ink": "#2b4c3a",
+          "paint": "#2f8f5d",
+          "lines": [
+            "found a four-leaf one! it's yours :D",
+            "matcha. more matcha"
+          ]
+        },
+        {
+          "label": "Grey",
+          "theme": "Pastel Grey",
+          "preview": "previews/pastel-6.webp",
+          "wide": "previews/pastel-6-wide.webp",
+          "scene": "Snowy Forest.avif",
+          "paper": "#fafafc",
+          "ink": "#3f404b",
+          "paint": "#74758f",
+          "lines": [
+            "rainy day. blanket time",
+            "grey can be cute too, look at my tail >:3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "printstream",
+      "name": "Printstream",
+      "version": "1.0.2",
+      "author": "fdigl",
+      "summary": "Fresh off the press, sharp enough to cut.",
+      "needs": "0.14.3",
+      "description": "Light and Dark: hard black and white, rows of X's, registration marks, CMYK strips and a name plate that shimmers like pearl.",
+      "updated": "2027-01-02",
+      "tags": [
+        "light",
+        "dark",
+        "print",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach",
+            "Favorite characters have a darker gold name in light colors, so you can read it"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 2 looks"
+          ]
+        }
+      ],
+      "released": "2026-12-31",
+      "code": true,
+      "size": 518717,
+      "sha256": "e4758d11910dd318fc4aee01f432ac68a14aea358fd9acf6f6cd9755c5e96e18",
+      "url": "printstream.weytheme",
+      "versions": [
+        {
+          "label": "Light",
+          "theme": "Printstream Light",
+          "preview": "previews/printstream-1.webp",
+          "wide": "previews/printstream-1-wide.webp",
+          "scene": "Stairwell.avif",
+          "paper": "#f6f6f8",
+          "ink": "#131417",
+          "paint": "#c2007a",
+          "lines": [
+            "careful, the ink's still wet :D",
+            "cyan, magenta, yellow, ME"
+          ]
+        },
+        {
+          "label": "Dark",
+          "theme": "Printstream Dark",
+          "preview": "previews/printstream-2.webp",
+          "wide": "previews/printstream-2-wide.webp",
+          "scene": "Dark Street.avif",
+          "paper": "#111215",
+          "ink": "#f1f2f4",
+          "paint": "#5cd6ff",
+          "lines": [
+            "same print, night shift",
+            "X marks the spot. and the spot. and the spot"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "souls",
+      "name": "Souls",
+      "version": "1.0.3",
+      "author": "fdigl",
+      "summary": "Solemn menus for people who like very hard games.",
+      "needs": "0.14.3",
+      "description": "Seven looks: Dark I, II and III, Ring, Blood, Shadows and Nightfall. Each has its own kind of menu, an item slot for every picture, and a health bar under whoever you are talking to.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "fantasy",
+        "serif",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.3",
+          "notes": [
+            "Streamlined: the home and download buttons match the other toolbar buttons"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "notes": [
+            "Your own picture has its own space now, so it never covers your messages",
+            "Your messages in Dark II have more room at the bottom"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "notes": [
+            "Panels on phones stop above the bottom of the screen, so their last lines are easy to reach"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 7 looks"
+          ]
+        }
+      ],
+      "released": "2026-12-31",
+      "code": true,
+      "size": 2520434,
+      "sha256": "8bbf53b243d6a4750d5b8ddd7d46eb5926ee1674bcf729f26b3efd57a00d36cb",
+      "url": "souls.weytheme",
+      "versions": [
+        {
+          "label": "Dark I",
+          "theme": "Souls Dark I",
+          "preview": "previews/souls-1.webp",
+          "wide": "previews/souls-1-wide.webp",
+          "scene": "Cave.avif",
+          "paper": "#0d0d0f",
+          "ink": "#f2f0ea",
+          "paint": "#d98a45",
+          "lines": [
+            "sit by the fire a while. you earned it",
+            "try finger, but hole :O"
+          ]
+        },
+        {
+          "label": "Dark II",
+          "theme": "Souls Dark II",
+          "preview": "previews/souls-2.webp",
+          "wide": "previews/souls-2-wide.webp",
+          "scene": "Sea Cove.avif",
+          "paper": "#1a1816",
+          "ink": "#dcdcd6",
+          "paint": "#8fb4c9",
+          "lines": [
+            "I forgot what I came in here for. seek seek",
+            "bearer of the curse, bring snacks"
+          ]
+        },
+        {
+          "label": "Dark III",
+          "theme": "Souls Dark III",
+          "preview": "previews/souls-3.webp",
+          "wide": "previews/souls-3-wide.webp",
+          "scene": "Snowy Mountains.avif",
+          "paper": "#131216",
+          "ink": "#e4e0d8",
+          "paint": "#c9b07c",
+          "lines": [
+            "the fire's nearly out. got a marshmallow?",
+            "ashes to ashes, me to bed"
+          ]
+        },
+        {
+          "label": "Ring",
+          "theme": "Souls Ring",
+          "preview": "previews/souls-4.webp",
+          "wide": "previews/souls-4-wide.webp",
+          "scene": "Forest.avif",
+          "paper": "#1c1a12",
+          "ink": "#f0e8d0",
+          "paint": "#e2c26a",
+          "lines": [
+            "ooh, somebody get this gal a golden tree",
+            "maidenless? not on my watch >:3"
+          ]
+        },
+        {
+          "label": "Blood",
+          "theme": "Souls Blood",
+          "preview": "previews/souls-5.webp",
+          "wide": "previews/souls-5-wide.webp",
+          "scene": "Haunted-House-Interior.avif",
+          "paper": "#0f1518",
+          "ink": "#dcdfdf",
+          "paint": "#c79a5c",
+          "lines": [
+            "a hunter needs snacks. it's science",
+            "the moon looks a little too close D:"
+          ]
+        },
+        {
+          "label": "Shadows",
+          "theme": "Souls Shadows",
+          "preview": "previews/souls-6.webp",
+          "wide": "previews/souls-6-wide.webp",
+          "scene": "Mountain Tori Gates.avif",
+          "paper": "#2b2721",
+          "ink": "#f1ebdd",
+          "paint": "#f08c3a",
+          "lines": [
+            "shh. sneaking. ...hi :D",
+            "hesitation is defeat, so hit that button"
+          ]
+        },
+        {
+          "label": "Nightfall",
+          "theme": "Souls Nightfall",
+          "preview": "previews/souls-7.webp",
+          "wide": "previews/souls-7-wide.webp",
+          "scene": "Forest Night.avif",
+          "paper": "#131629",
+          "ink": "#e4e7f2",
+          "paint": "#93a9ec",
+          "lines": [
+            "three days, three friends, zero plan",
+            "the circle's closing! grab the snacks! :O"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warwolves",
+      "name": "Warwolves",
+      "version": "1.0.0",
+      "author": "fdigl",
+      "summary": "Drop in with the pack.",
+      "needs": "0.14.3",
+      "description": "Near-black plates, grey title strips and numbered slots, like the menus of a big team shooter. Four packs to run with: Gold, Blue, Red and Green.",
+      "updated": "2027-01-02",
+      "tags": [
+        "dark",
+        "tactical",
+        "shooter",
+        "full layout"
+      ],
+      "changes": [
+        {
+          "version": "1.0.0",
+          "notes": [
+            "First version, with 4 looks"
+          ]
+        }
+      ],
+      "released": "2027-01-02",
+      "code": true,
+      "size": 792817,
+      "sha256": "45a142b30875c5fe1f7837b0cad8c85806f93af5287fa6338419e7962e36e950",
+      "url": "warwolves.weytheme",
+      "versions": [
+        {
+          "label": "Gold",
+          "theme": "Warwolves Gold",
+          "preview": "previews/warwolves-1.webp",
+          "wide": "previews/warwolves-1-wide.webp",
+          "scene": "Warehouse.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#e9b949",
+          "lines": [
+            "the whole pack dropped in. who brought snacks",
+            "I call the seat with the cupholder >:3"
+          ]
+        },
+        {
+          "label": "Blue",
+          "theme": "Warwolves Blue",
+          "preview": "previews/warwolves-2.webp",
+          "wide": "previews/warwolves-2-wide.webp",
+          "scene": "Shipyard.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#63bdf5",
+          "lines": [
+            "blue pack, on me! ...why is nobody on me",
+            "I built a fort. it is mostly doors"
+          ]
+        },
+        {
+          "label": "Red",
+          "theme": "Warwolves Red",
+          "preview": "previews/warwolves-3.webp",
+          "wide": "previews/warwolves-3-wide.webp",
+          "scene": "Trainyard.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#ff7e68",
+          "lines": [
+            "somebody revive me, I dropped my fries",
+            "bribe me fifty bucks and I'll get up"
+          ]
+        },
+        {
+          "label": "Green",
+          "theme": "Warwolves Green",
+          "preview": "previews/warwolves-4.webp",
+          "wide": "previews/warwolves-4-wide.webp",
+          "scene": "Forest.avif",
+          "paper": "#161718",
+          "ink": "#eceae6",
+          "paint": "#4fdc85",
+          "lines": [
+            "quiet. I'm being a bush",
+            "the circle moved. rude"
+          ]
+        }
+      ]
+    }
+  ]
+}
