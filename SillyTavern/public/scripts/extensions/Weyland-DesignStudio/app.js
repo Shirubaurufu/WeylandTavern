@@ -6,17 +6,16 @@
 //
 // Copy note: no em dashes (Lucky's rule for user-facing text).
 
-import { noticeChoice } from './keep.js?v=0.14.7';
 import { event_types, eventSource, getRequestHeaders, saveSettings } from '/script.js';
 import { disableExtension, enableExtension, extension_settings, extensionNames } from '/scripts/extensions.js';
 import { power_user } from '/scripts/power-user.js';
-import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.14.7';
-import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.14.7';
-import { hooks as discordHooks } from './layouts/discord/pack.js?v=0.14.7';
-import { rivals, rivalName } from './rivals.js?v=0.14.7';
-import { watchMenus } from './menus.js?v=0.14.7';
-import { watchThemes } from './shield.js?v=0.14.7';
-import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.14.7';
+import { about, compareVersions, fontKey, STUDIO } from './format.js?v=0.15.0';
+import { addFonts, fontLooks, fontState, removeFont, spareFonts } from './fonts.js?v=0.15.0';
+import { checkCore, core, coreState, studio } from './core.js?v=0.15.0';
+import { rivals, rivalName } from './rivals.js?v=0.15.0';
+import { KEYS, NAMES, RELEASED, WT_THEMES } from './released.js?v=0.15.0';
+import { saveRecords, syncRecords, watchRecords } from './records.js?v=0.15.0';
+import { install, read, remove, running, settings, sha256 } from './packs.js?v=0.15.0';
 
 /** The shelf that ships with this app. It is used when the public store can't be reached. */
 const SHELF = new URL(`store/catalog.json?v=${STUDIO}`, import.meta.url).href;
@@ -109,6 +108,8 @@ const getting = new Map();
 let conflicts = [];
 /** Looks that were updated while their older copy is still running. They change over when WT loads again. */
 const waiting = new Set();
+/** Looks that came back after WT lost them. They run from the next load on. */
+const back = new Set();
 let checking = false;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -119,42 +120,17 @@ const hasTheme = (name) => installedThemes().includes(name);
 
 // ---------------------------------------------------------------- looks
 
-/** Extras with options: Discorgi's, and those of installed packs. */
-/** Looks with a scene view for phones used to leave expressions out of their full screen chat. Their CSS tells them apart. */
-const hidesBehind = () => /\.\w+-vn\b/.test(power_user.custom_css || '');
-/** Whether the look has light boxes. It goes by the background, because WT's own Weyland theme has dark red text on black. */
-const isLight = () => { const [r, g, b] = (String(power_user.blur_tint_color || '').match(/[\d.]+/g) || [0, 0, 0]).map(Number); return r * 0.3 + g * 0.59 + b * 0.11 >= 128; };
-/** Whether one of the Studio's looks is on, other than WT's original. */
-const isDressed = () => power_user.theme !== DEFAULT_THEME && Object.values(settings().packs).some((pack) => Object.values(pack.themes || {}).includes(power_user.theme));
-/** Looks that show a big picture on the newest message mark it with a class of their own, like wf-now. Their CSS tells which. */
-const bigArt = () => String(power_user.custom_css || '').match(/\.mes\.(wf|af|df|fr|ca|el|pa|ps|so)-now\b/)?.[1];
-const room = () => {
-    document.body.classList.toggle('mds-room', settings().room !== false);
-    document.body.classList.toggle('mds-behind', settings().behind !== false && hidesBehind());
-    document.body.toggleAttribute('data-mds-column', !!bigArt());
-    document.body.dataset.mdsSmall = (settings().small === true && bigArt()) || '';
-    document.body.classList.toggle('mds-light', isLight());
-    document.body.classList.toggle('mds-dressed', isDressed());
-    document.body.classList.toggle('mds-aesthetica-light', /^Aesthetica( Full)? Light$/.test(power_user.theme));
-};
-/** WT writes the look's CSS into one style element, whichever way the look was picked. */
-function watchLook() {
-    let last = null;
-    new MutationObserver(() => { if (power_user.custom_css !== last) { last = power_user.custom_css; room(); } }).observe(document.head, { childList: true, subtree: true });
-}
-const roomHooks = {
-    options: () => ({ title: 'Characters', items: [
-        { key: 'room', type: 'switch', label: 'Make room for two', note: 'On wide screens the chat gets narrower while a second character is there', value: settings().room !== false },
-        { key: 'behind', type: 'switch', label: 'Expressions behind the chat', note: 'On phones, characters stand behind the text in the full screen chat', value: settings().behind !== false },
-        { key: 'small', type: 'switch', label: 'Smaller character pictures', note: 'The newest message gets the same picture size as the ones above it', value: settings().small === true },
-    ] }),
-    setOption(key, value) { if (['room', 'behind', 'small'].includes(key)) { settings()[key] = !!value; saveSettings(); room(); } },
-};
 const updateHooks = {
-    options: () => ({ title: 'Updates', items: [{ key: 'auto', type: 'switch', label: 'Update my looks automatically', note: 'Checks the store once a day. New versions show up the next time WT loads', value: settings().autoUpdate !== false }] }),
+    options: () => ({ title: 'Updates', items: [{ key: 'auto', type: 'switch', label: 'Update automatically', note: `Checks for new versions of your looks, and of the code they share, once a day. They show up the next time WT loads. This is Design Studio ${STUDIO} with core ${coreState.version || 'missing'}`, value: settings().autoUpdate !== false }] }),
     setOption(key, value) { if (key === 'auto') { settings().autoUpdate = !!value; saveSettings(); if (value) checkDaily(); } },
 };
-const extras = () => [['layout:discord', discordHooks], ['layout:room', roomHooks], ['updates', updateHooks], ...[...running].map(([id, p]) => [id, p.hooks])];
+/**
+ * Everything else that can be set belongs to themes and the core, and the core draws it. The app only leaves room for it, in
+ * the places listed at place() in weytheme-core. So themes can get new kinds of controls without a WT update.
+ */
+const slot = (name) => `<div class="mds-slot" data-slot="${name}"></div>`;
+const place = (name, box, info = {}) => { if (box) try { core?.place?.(name, box, info); } catch (error) { console.error(`[Design Studio] The core could not draw ${name}`, error); } };
+Object.assign(studio, { render: () => render(), ask: (next) => ask(next), say: (text) => { line = text; render(); } });
 const nameOfTheme = (id, label) => settings().packs[id]?.themes?.[label] || '';
 
 /** Installed packs in the same shape as WEYLAND. */
@@ -302,10 +278,10 @@ function goPlain() {
 }
 /** Puts on a version, after settling what could get in its way. */
 async function tryOn(look, v) {
-    const fits = v.layouts || LAYOUTS.map((l) => l.id), now = currentLayout();
+    const fits = v.layouts || layouts().map((l) => l.id), now = currentLayout();
     if (!fits.includes(now)) {
-        const next = LAYOUTS.find((l) => l.id === fits[0]);
-        ask({ title: `Switch to the ${next.label} layout?`, text: `This version of ${look.name} is made for it, and you have the ${LAYOUTS.find((l) => l.id === now).label} layout on now. WT saves your settings and reloads.`, action: 'Switch', run: async () => { busy = false; await wear(v.theme); await switchLayout(next.id); } });
+        const next = layouts().find((l) => l.id === fits[0]);
+        ask({ title: `Switch to the ${next.label} layout?`, text: `This version of ${look.name} is made for it, and you have the ${layouts().find((l) => l.id === now).label} layout on now. WT saves your settings and reloads.`, action: 'Switch', run: async () => { busy = false; await wear(v.theme); await switchLayout(next.id); } });
         return;
     }
     const list = clashes({ leaving: true });
@@ -426,20 +402,26 @@ async function downloadFrom(url, look) {
 
 /** Installs an opened pack and adds its themes to WT. The player has agreed to any code by now. */
 async function addPack(pack, buffer, source, { later = false } = {}) {
+    await syncRecords(); // another device may have changed something since this tab opened
     const { id } = pack.manifest;
     const names = Object.fromEntries([...pack.themes].map(([label, theme]) => [label, theme.name]));
     const before = settings().packs[id];
     const reload = await install(pack, buffer, source, { later });
     settings().packs[id].themes = names;
+    for (const theme of pack.themes.values()) packThemes.set(theme.name, theme);
+    await bringThemes([...pack.themes.values()]);
+    return reload || !!before;
+}
+/** Puts themes in WT's list, or brings the ones there up to date. */
+async function bringThemes(themes) {
     await loadThemes();
     const ours = [];
-    for (const theme of pack.themes.values()) {
-        packThemes.set(theme.name, theme);
+    for (const theme of themes) {
         const mine = saved.get(theme.name);
         if (!hasTheme(theme.name)) await addTheme(theme);
-        // A copy the player changed, or had before, stays theirs. Any other is brought up to date.
-        else if (!before || !mine || !await untouched(mine)) { delete settings().themes[theme.name]; continue; }
-        else if (Object.keys(theme).some((k) => JSON.stringify(theme[k]) !== JSON.stringify(mine[k]))) {
+        // A copy the player changed stays theirs. Any other is brought up to date.
+        else if (!mine || !(isSame(theme, mine) || await untouched(mine))) { delete settings().themes[theme.name]; continue; }
+        else if (!isSame(theme, mine)) {
             await post('/api/themes/save', { ...mine, ...theme });
             // WT keeps wearing the old colors and CSS until a theme is picked again, so that happens on the next load.
             if (theme.name === power_user.theme && String(mine.custom_css || '') === String(power_user.custom_css || '')) settings().wearAgain = theme.name;
@@ -448,17 +430,83 @@ async function addPack(pack, buffer, source, { later = false } = {}) {
     }
     await loadThemes(); // WT fills in settings a theme leaves out, so remember what it really saved
     for (const name of ours) if (saved.has(name)) settings().themes[name] = await fingerprint(saved.get(name));
-    await saveSettings();
-    return reload || !!before;
+    await saveRecords();
 }
+const isSame = (theme, mine) => Object.keys(theme).every((k) => JSON.stringify(theme[k]) === JSON.stringify(mine[k]));
 
 /** Covers colors and sizes too, not only the CSS. */
 const fingerprint = async (theme) => `all:${await sha256(new TextEncoder().encode(JSON.stringify(Object.entries(theme).sort(([a], [b]) => (a < b ? -1 : 1)))).buffer)}`;
 /** Whether a saved theme is still exactly what this app put there. Before 0.7.4 only the CSS was remembered. */
 async function untouched(mine) {
     const known = settings().themes[mine.name];
-    if (!known) return false;
-    return known === (known.startsWith('all:') ? await fingerprint(mine) : await sha256(new TextEncoder().encode(String(mine.custom_css || '')).buffer));
+    // No record: it can have been lost, and then a theme that is exactly one of our releases is still ours.
+    if (!known) return isReleased(mine);
+    // WT puts its own copies of a few themes back when it starts. Those are releases of ours too, only older.
+    return known === (known.startsWith('all:') ? await fingerprint(mine) : await sha256(new TextEncoder().encode(String(mine.custom_css || '')).buffer)) || isReleased(mine);
+}
+
+/** Whether a theme is exactly what one of our releases held, apart from settings WT added to it. */
+async function isReleased(mine) {
+    if (!NAMES.has(mine.name)) return false;
+    for (const keys of KEYS) if (keys.every((k) => k in mine) && RELEASED.has((await fingerprint(Object.fromEntries(keys.map((k) => [k, mine[k]])))).slice(4, 16))) return true;
+    return false;
+}
+
+/**
+ * Players who lost records before they had their own file get them back once: looks whose themes are all still in WT's
+ * list, with at least one exactly as we released it, and themes that stopped getting updates. Removing a look deletes the
+ * themes the player never changed, so a removed look doesn't come back.
+ */
+async function recover() {
+    if (settings().recovered) return;
+    await loadThemes();
+    if (!saved.size) return;
+    const shelf = settings().autoUpdate === false ? await readCatalog(SHELF) : (await loadStore(), store.looks);
+    if (!shelf.length) return; // tried again at the next load
+    let all = true;
+    for (const look of shelf.filter((l) => !isMine(l.id) && !tooNew(l))) {
+        const names = look.versions.map((v) => v.theme).filter((n) => n && !WT_THEMES.includes(n));
+        if (!names.length || !names.every((n) => saved.has(n))) continue;
+        let ours = false;
+        for (const n of names) ours ||= await isReleased(saved.get(n));
+        if (!ours) continue;
+        try {
+            const buffer = await download(look), pack = await read(buffer);
+            while (busy) await wait(200);
+            busy = true;
+            try { await addPack(pack, buffer, 'store', { later: true }); } finally { busy = false; }
+            back.add(look.id);
+        } catch (error) { all = false; console.error(`[Design Studio] Could not bring back ${look.name}`, error); } finally { getting.delete(look.id); }
+    }
+    const lost = [...running.values()].filter((p) => p.manifest.id !== 'discord').flatMap((p) => [...p.themes.values()]).filter((t) => saved.has(t.name) && !settings().themes[t.name]);
+    if (lost.length) await bringThemes(lost);
+    if (all) settings().recovered = true;
+    await saveRecords();
+    render();
+}
+
+/** WT's start script copies its own Aesthetica themes over the newer ones. This puts the newer ones back at every load. */
+const replaced = new Set();
+async function refreshBundled() {
+    const ours = [...running.values()].flatMap((p) => [...p.themes.values()]).filter((t) => WT_THEMES.includes(t.name) && hasTheme(t.name));
+    if (!ours.length) return;
+    await loadThemes();
+    const older = [];
+    for (const t of ours) { const mine = saved.get(t.name); if (mine && !isSame(t, mine) && await isReleased(mine)) older.push(t); }
+    if (!older.length) return;
+    await bringThemes(older);
+    // WT read its list before this, so until the next load it still hands out the older copy.
+    for (const t of older) replaced.add(t.name);
+    themeSelect()?.addEventListener('change', () => setTimeout(pickedOld));
+    render();
+}
+function pickedOld() {
+    if (!replaced.has(power_user.theme)) return;
+    settings().wearAgain = power_user.theme;
+    saveSettings();
+    const pack = [...running].find(([, p]) => [...p.themes.values()].some((t) => t.name === power_user.theme));
+    if (pack) waiting.add(pack[0]);
+    render();
 }
 
 /** A theme that got a new name ("was" in its .weytheme) takes over from the old one: what the player wears stays on, and their own changes move along. */
@@ -486,7 +534,7 @@ async function renameThemes() {
         for (const option of [...(themeSelect()?.options || [])]) if (option.value === was) option.remove();
     }
     await loadThemes();
-    await saveSettings();
+    await saveRecords();
     render();
 }
 
@@ -525,7 +573,11 @@ async function updateAll({ byHand = false } = {}) {
     checking = true;
     if (byHand) line = pick(LINES.checking);
     render();
+    await syncRecords();
     const done = [], failed = [];
+    // The core first: a new look can need it.
+    let coreFailed = false;
+    try { await checkCore(); } catch (error) { console.error('[Design Studio] Could not look for a new core', error); coreFailed = true; }
     let own = [], old = [], reached = false;
     try {
         await loadStore();
@@ -550,26 +602,30 @@ async function updateAll({ byHand = false } = {}) {
             }
         }
         // A check that missed something is tried again within the hour.
-        if (reached && !failed.length) { settings().lastCheck = Date.now(); await saveSettings(); }
+        if (reached && !failed.length && !coreFailed) { settings().lastCheck = Date.now(); await saveSettings(); }
     } finally {
         checking = false;
     }
-    if (done.length) line = pick(LINES.fresh);
-    else if (byHand) line = pick(reached && !failed.length ? LINES.current : LINES.error);
+    if (done.length || (byHand && coreState.fresh)) line = pick(LINES.fresh);
+    else if (byHand) line = pick(reached && !failed.length && !coreFailed ? LINES.current : LINES.error);
     if (!byHand || !root) { render(); return; }
     const notes = [
         !reached && 'The online store can\'t be reached right now. Try again in a few minutes.',
+        reached && coreFailed && 'I couldn\'t check for a new version of the code the looks share. Try again in a few minutes.',
         failed.length && `${listOf(failed)} didn't download. Nothing changed there, so you can try again.`,
         own.length && `${listOf(own.map((l) => l.name))} came from your own file, so I left it alone. You can update it on its card in the store.`,
         old.length && `${listOf(old.map((l) => l.name))} needs a newer Design Studio first. That comes with a WT update.`,
+        coreState.tooOld && 'There is a newer version of the code the looks share, but it needs a WT update first.',
     ].filter(Boolean).join(' ');
-    if (done.length) askReload(notes);
+    if (done.length || coreState.fresh) askReload(notes);
     else if (notes) ask({ title: 'Updates', text: notes, action: 'Okay' });
     else render();
 }
+/** Everything that got a new version and waits for the next load */
+const updated = () => [coreState.fresh && 'Design Studio', ...[...waiting].map((id) => settings().packs[id]?.name)].filter(Boolean);
 function askReload(notes = '') {
-    const names = [...waiting].map((id) => settings().packs[id]?.name).filter(Boolean);
-    ask({ title: `${listOf(names)} ${names.length > 1 ? 'are' : 'is'} up to date`, text: `Reload WT to see the new version${names.length > 1 ? 's' : ''}. If a reply is still coming in, let it finish first.${notes ? ` ${notes}` : ''}`, action: 'Reload', other: 'Later', run: async () => { await saveSettings(); location.reload(); } });
+    const names = updated(), news = (coreState.fresh?.changes || []).slice(0, 4).join('. ');
+    ask({ title: `${listOf(names)} ${names.length > 1 ? 'are' : 'is'} up to date`, text: `Reload WT to see the new version${names.length > 1 ? 's' : ''}. If a reply is still coming in, let it finish first.${news ? ` New in Design Studio: ${news}.` : ''}${notes ? ` ${notes}` : ''}`, action: 'Reload', other: 'Later', run: async () => { await saveSettings(); location.reload(); } });
 }
 /** Weyland Full comes with the app. It is added once from the app's own shelf, so a player who removes it won't see it again. The theme that is on stays on. */
 async function shipWeyland() {
@@ -589,7 +645,7 @@ async function shipWeyland() {
         }
     }
     settings().gaveWeyland = true;
-    await saveSettings();
+    await saveRecords();
     render();
 }
 /** The last check is saved with WT's settings, so it counts for all of the player's devices. */
@@ -633,6 +689,7 @@ async function addFile(file) {
 }
 
 async function takeDown(look) {
+    await syncRecords();
     const names = look.versions.map((v) => v.theme).filter(Boolean);
     await loadThemes();
     if (names.includes(power_user.theme)) selectTheme(DEFAULT_THEME);
@@ -645,18 +702,22 @@ async function takeDown(look) {
     await remove(look.id);
     location.reload();
 }
-/** Themes that come with WT stay when a pack that also holds them is removed. */
-const WT_THEMES = ['Weyland', 'Aesthetica', 'Aesthetica Light', 'Aesthetica ~ Ratcherito Ver. ~', 'Azure', 'Cappuccino', 'Celestial Macaron', 'Dark Lite', 'Dark V 1.0'];
 
 // ---------------------------------------------------------------- layouts
 
+/** The app's own layouts, and those the core brings */
+const layouts = () => [...LAYOUTS, ...(core?.layouts?.() || [])];
+
 function currentLayout() {
+    const more = core?.currentLayout?.();
+    if (more) return more;
     if (!(extension_settings.disabledExtensions || []).includes(STREAMLINED)) return 'streamlined';
     return extension_settings[LAYOUT_KEY] === 'discord' ? 'discord' : 'full';
 }
 
 /** Saves the choice the same way Weyland UI Switch does. Every path reloads the page. */
 async function switchLayout(next) {
+    if (await core?.useLayout?.(next)) return;
     const now = currentLayout();
     extension_settings[LAYOUT_KEY] = next;
     if (next === 'streamlined') await enableExtension(STREAMLINED);
@@ -701,18 +762,17 @@ function stroke(look, i) {
                 <p class="mds-problem" hidden></p>
                 <div class="mds-act"><button type="button" class="mds-use" data-act></button>
                 ${page === 'mine' ? '<button type="button" class="mds-round" data-undo aria-label="Put the last theme back"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>' : ''}
+                ${page === 'mine' ? `<button type="button" class="mds-round" data-options aria-label="Options for ${esc(look.name)}" title="Options" hidden><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>` : ''}
                 ${look.author ? `<button type="button" class="mds-round" data-about aria-label="About ${esc(look.name)}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>` : ''}
                 ${look.pack ? `<button type="button" class="mds-round" data-remove aria-label="Remove ${esc(look.name)}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>` : ''}</div>
+                ${slot('card')}
             </div>
         </div></div>
     </section>`;
 }
 
-const row = (id, o) => (o.type === 'choice'
-    ? `<label class="mds-row mds-stack"><span>${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span>
-        <select data-pack="${esc(id)}" data-opt="${esc(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc(v)}" ${v === o.value ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
-    : `<label class="mds-row"><span>${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span>
-        <input type="checkbox" role="switch" data-pack="${esc(id)}" data-opt="${esc(o.key)}" ${o.value ? 'checked' : ''}></label>`);
+const row = (id, o) => `<label class="mds-row"><span>${esc(o.label)}<small>${esc(o.note)}</small></span>
+        <input type="checkbox" role="switch" data-pack="${id}" data-opt="${o.key}" ${o.value ? 'checked' : ''}></label>`;
 
 /** What happened to the last font files, shown in the Fonts section until Options closes. */
 let fontNote = '';
@@ -754,17 +814,14 @@ async function takeFonts(files, key = '') {
 }
 
 function optionsHtml() {
-    const more = extras().map(([id, hooks]) => {
-        let o = null;
-        try { o = hooks?.options?.(); } catch (error) { console.error(`[Design Studio] ${id} has broken options`, error); }
-        return o?.items?.length ? `<h3>${esc(o.title)}</h3><div class="mds-list">${o.items.map((item) => row(id, item)).join('')}</div>` : '';
-    }).join('');
+    const { title, items } = updateHooks.options();
     const mine = new Set(myLooks().flatMap((l) => l.versions).map((v) => v.theme));
     const others = installedThemes().filter((n) => !mine.has(n));
     const now = power_user.theme;
-    return `<h3>Layout</h3><div class="mds-list" role="radiogroup" aria-label="Layout">${LAYOUTS.map((l) => `
+    return `${slot('options-theme')}<h3>Layout</h3><div class="mds-list" role="radiogroup" aria-label="Layout">${layouts().map((l) => `
             <button type="button" class="mds-row mds-choice" role="radio" aria-checked="${l.id === currentLayout()}" data-layout-pick="${l.id}"><span>${l.label}<small>${l.note}</small></span></button>`).join('')}</div>
-        ${more}
+        ${slot('options-shared')}
+        <h3>${title}</h3><div class="mds-list">${items.map((item) => row('updates', item)).join('')}</div>
         ${fontsHtml()}
         ${others.length ? `<h3>Your other themes</h3><div class="mds-list"><label class="mds-row mds-stack"><span>Use a theme from WT's own list</span>
             <select data-other><option value="">${mine.has(now) ? 'Pick one' : esc(now)}</option>${others.filter((n) => n !== now).map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label></div>` : ''}
@@ -831,6 +888,7 @@ function frame() {
             <img data-for="store" src="${asset('art/mika-bag.webp')}" alt="Mika with a shopping bag" draggable="false">
             <button type="button" class="mds-gear" data-options aria-label="Options"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
             <div class="mds-check" hidden><button type="button" data-check></button><span></span></div></header>
+        ${slot('home')}
         <div class="mds-looks"></div>
     </div>
     <nav class="mds-nav" style="--daub:url('${asset('art/daub.webp')}')"><button type="button" data-page="mine">My looks</button><button type="button" data-page="store">Store</button></nav>
@@ -871,11 +929,14 @@ function drawLook(look) {
         const undo = /** @type {HTMLButtonElement} */ (el.querySelector('[data-undo]'));
         undo.hidden = !v.theme || !previous || previous === power_user.theme;
         undo.title = `Back to ${previous}`;
+        // The options are those of the look that is on, so that one has a button for them too.
+        /** @type {HTMLElement} */ (el.querySelector('[data-options]')).hidden = !tick;
         const problem = /** @type {HTMLElement} */ (el.querySelector('.mds-problem'));
         problem.hidden = !look.problem;
         setText(problem, look.problem || '');
     }
     setText(el.querySelector('.mds-tick'), tick);
+    place('card', el.querySelector('[data-slot="card"]'), { look, page });
     const badge = badgeOf(look), pill = /** @type {HTMLElement} */ (el.querySelector('.mds-badge'));
     setText(pill, badge);
     pill.classList.toggle('is-new', badge === 'New');
@@ -901,8 +962,9 @@ function render() {
     clash.hidden = !fights.length;
     if (fights.length) setText(clash.querySelector('span'), `${listOf(fights.map((r) => r.name))} can clash with these looks`);
     const fresh = /** @type {HTMLElement} */ (root.querySelector('.mds-fresh'));
-    fresh.hidden = !waiting.size;
-    if (waiting.size) setText(fresh.querySelector('span'), `${listOf([...waiting].map((id) => settings().packs[id]?.name).filter(Boolean))} got updated. Reload WT to see it`);
+    fresh.hidden = !updated().length && !back.size;
+    if (back.size) setText(fresh.querySelector('span'), `WT forgot ${listOf([...back].map((id) => settings().packs[id]?.name).filter(Boolean))}, so I brought ${back.size > 1 ? 'them' : 'it'} back. Reload WT to see ${back.size > 1 ? 'them' : 'it'}`);
+    else if (!fresh.hidden) setText(fresh.querySelector('span'), `${listOf(updated())} got updated. Reload WT to see it`);
     const check = /** @type {HTMLElement} */ (root.querySelector('.mds-check')), go = /** @type {HTMLButtonElement} */ (check.querySelector('button'));
     check.hidden = page !== 'store';
     root.querySelector('.mds-head').classList.toggle('is-store', page === 'store');
@@ -915,11 +977,20 @@ function render() {
     const over = root.querySelector('.mds-over');
     const focused = over.contains(document.activeElement) ? document.activeElement.getAttribute('data-opt') : null;
     const top = over.querySelector('.mds-sheet')?.scrollTop || 0;
+    // The core's parts stay the same elements while Options is open, so nothing in them is lost when the app draws it again.
+    const before = over.dataset.sheet, parts = new Map(sheet === 'options' && before === 'options' ? [...over.querySelectorAll('[data-slot]')].map((el) => [el.dataset.slot, el]) : []);
+    const held = [...parts.values()].some((el) => el.contains(document.activeElement)) ? /** @type {HTMLElement} */ (document.activeElement) : null;
+    if (!sheet && before) core?.closed?.();
+    over.dataset.sheet = sheet === 'options' ? 'options' : sheet ? 'ask' : '';
     over.innerHTML = overlayHtml();
+    over.querySelectorAll('[data-slot]').forEach((el) => { const old = parts.get(el.dataset.slot); if (old) el.replaceWith(old); });
+    if (held?.isConnected) held.focus({ preventScroll: true });
+    over.querySelectorAll('[data-slot]').forEach((el) => place(el.dataset.slot, el, { look: sheet?.look }));
+    place('home', root.querySelector('[data-slot="home"]'), { page });
     drawBig();
     for (const el of root.querySelectorAll('.mds-scroll, .mds-nav')) /** @type {HTMLElement} */ (el).inert = !!sheet;
     if (top) over.querySelector('.mds-sheet')?.scrollTo(0, top);
-    /** @type {HTMLElement|null} */ (focused ? over.querySelector(`[data-opt="${CSS.escape(focused)}"]`) : over.querySelector('.mds-go, .mds-sheet .mds-btn'))?.focus({ preventScroll: true });
+    if (!held) /** @type {HTMLElement|null} */ (focused ? over.querySelector(`[data-opt="${CSS.escape(focused)}"]`) : over.querySelector('.mds-go, .mds-sheet .mds-btn'))?.focus({ preventScroll: true });
 }
 
 /** Opens a stroke and, once it has unfolded, brings it into view. */
@@ -977,7 +1048,7 @@ async function onClick(event) {
         render();
     } else if ('zoom' in d) { zoom = pictureOf(versionOf(look)); render(); }
     else if (d.view) { view = d.view; render(); }
-    else if ('about' in d) ask({ title: look.name, body: aboutHtml(look), action: 'Done' });
+    else if ('about' in d) ask({ title: look.name, body: aboutHtml(look) + slot('about'), look, action: 'Done' });
     else if ('clash' in d) { const list = clashes(); if (list.length) askClash(list); }
     else if ('check' in d) await updateAll({ byHand: true });
     else if ('reload' in d) askReload();
@@ -1001,14 +1072,14 @@ async function onClick(event) {
             ask({ title: `Switch to the ${look.name} layout?`, text: 'WT saves your settings and reloads. Your theme stays on.', action: 'Switch', run: () => switchLayout(v.layout) });
         }
     } else if (d.layoutPick) {
-        const next = LAYOUTS.find((l) => l.id === d.layoutPick);
+        const next = layouts().find((l) => l.id === d.layoutPick);
         if (!next || next.id === currentLayout()) return;
         line = pick(LINES.layout);
         ask({ title: `Switch to ${next.label}?`, text: `${next.note} WT saves your settings and reloads. Your theme stays on.`, action: 'Switch', run: () => switchLayout(next.id) });
     } else if (d.sheet) {
         const run = d.sheet === 'yes' ? sheet?.run : d.sheet === 'other' ? sheet?.runOther : null;
         if (sheet !== 'options') line = pick(LINES.hello);
-        sheet = null;
+        sheet = sheet?.back ? 'options' : null; // a question from Options goes back there
         if (run) await work(run); else render();
     }
 }
@@ -1020,8 +1091,8 @@ function onChange(event) {
     if ('other' in el.dataset) { if (el.value) { sheet = null; wear(el.value); } return; }
     const { pack, opt } = el.dataset;
     if (!pack || !opt) return;
-    extras().find(([id]) => id === pack)?.[1]?.setOption?.(opt, el.type === 'checkbox' ? el.checked : el.value);
-    setTimeout(render, 400); // an option can change the theme right away
+    updateHooks.setOption(opt, el.checked);
+    render();
 }
 
 function onDrop(event) {
@@ -1092,7 +1163,7 @@ function wakeUp(start, old) {
             await ready;
             while (!installedThemes().length) await wait(500);
             await renameThemes().catch((error) => console.error('[Design Studio] Could not rename a theme', error));
-            noticeChoice();
+            core?.themesReady();
             const again = settings().wearAgain;
             if (again) {
                 delete settings().wearAgain;
@@ -1100,16 +1171,15 @@ function wakeUp(start, old) {
                 await saveSettings();
             }
             await shipWeyland().catch((error) => console.error('[Design Studio] Could not add Weyland Full', error));
+            await recover().catch((error) => console.error('[Design Studio] Could not look for lost looks', error));
+            await refreshBundled().catch((error) => console.error('[Design Studio] Could not refresh WT\'s own themes', error));
+            watchRecords(() => render());
             // WT has enough to do while it starts.
             setTimeout(checkDaily, 8000);
             setInterval(checkDaily, 60 * 60 * 1000);
         };
         begin().catch((error) => console.error('[Design Studio] Could not look for updates', error));
     }
-    room();
-    watchLook();
-    watchMenus();
-    watchThemes();
 }
 
 export function registerApp(start, old = [], now = true) {
@@ -1126,6 +1196,7 @@ export function registerApp(start, old = [], now = true) {
         mount,
         unmount,
         back() {
+            if (sheet === 'options' && core?.back?.()) return true;
             if (!sheet && !zoom) return false;
             zoom = '';
             ask(null);
@@ -1136,7 +1207,7 @@ export function registerApp(start, old = [], now = true) {
             tagline: 'Themes for all of WeylandTavern.',
             about: 'Give WeylandTavern a whole new look. Pick a theme, tap once, and your chat, menus and character cards all change with it. Tap again to go back.\n\nThis is a full theme store in your pocket. Sail through Weyland Crossing, step into a classic JRPG, or keep it sleek with Aesthetica. Every theme shows you a big preview first, on desktop and on phone, and your backgrounds and character expressions always stay in view.\n\nWant the classic look? Lite themes keep the layout you already know and just change the colors.',
             points: [
-                'Eight theme collections, from cozy farm days to JRPG battle menus, many with day and night versions',
+                'Fifteen theme collections, from cozy farm days to JRPG battle menus, many with day and night versions',
                 'Big previews of the same scene in every theme, on desktop and on phone',
                 'A Discorgi layout that takes on the colors of your theme',
                 'Fullscreen chat and a visual novel view on phones with the full Weyland theme',

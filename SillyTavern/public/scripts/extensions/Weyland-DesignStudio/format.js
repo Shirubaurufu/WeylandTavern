@@ -3,7 +3,7 @@
 
 export const FORMAT = 1;
 /** This Design Studio's version, the same as in manifest.json. A look can ask for a newer one with "needs". */
-export const STUDIO = '0.14.7';
+export const STUDIO = '0.15.0';
 export const MAX_FILES = 2000;
 export const MAX_BYTES = 300 * 1024 * 1024;
 export const LAYOUT_IDS = ['streamlined', 'full', 'discord'];

@@ -9,11 +9,13 @@
 //   - the player was told it has code and said yes.
 // The hash is saved with that answer and checked on every start. A file that changed since then does not run.
 
-import { drawFonts } from './fonts.js?v=0.14.7';
-import { dress, forget, learn } from './own.js?v=0.14.7';
-import { getRequestHeaders, saveSettings } from '/script.js';
+import { core } from './core.js?v=0.15.0';
+import { drawFonts } from './fonts.js?v=0.15.0';
+import { dress, forget, learn } from './own.js?v=0.15.0';
+import { getRequestHeaders } from '/script.js';
+import { saveRecords, syncRecords } from './records.js?v=0.15.0';
 import { extension_settings } from '/scripts/extensions.js';
-import { checkManifest, compareVersions, hostsIn, isInside, MAX_BYTES, MAX_FILES, resolveInside, STUDIO } from './format.js?v=0.14.7';
+import { checkManifest, compareVersions, hostsIn, isInside, MAX_BYTES, MAX_FILES, resolveInside, STUDIO } from './format.js?v=0.15.0';
 
 const KEY = 'mikaDesignStudio';
 const TYPES = {
@@ -180,7 +182,7 @@ async function start(pack, allowed) {
     try {
         const module = await import(await link.url(manifest.script));
         open.ran = true;
-        open.hooks = await module.activate?.({ id: manifest.id, asset: (path) => link.url(path) }) || null;
+        open.hooks = await module.activate?.({ id: manifest.id, asset: (path) => link.url(path), core: core?.themeTools?.(manifest.id) || null }) || null;
     } catch (error) {
         console.error(`[Design Studio] ${manifest.name} could not start`, error);
         open.problem = 'Its extras could not start.';
@@ -200,6 +202,7 @@ function stop(id) {
 
 /** Opens every installed pack. One bad file never holds up the others. */
 export async function startAll() {
+    await syncRecords();
     // Discorgi used to be a look from the store. It is a layout of its own now, so an old copy is not started.
     await Promise.all(Object.entries(settings().packs).filter(([id]) => id !== 'discord').map(async ([id, info]) => {
         try {
@@ -237,7 +240,7 @@ export async function install(pack, buffer, source, { later = false } = {}) {
     const now = settings().packs[id].file;
     // Another device that is still open can save its older settings over these, so the old file stays for a week.
     settings().old = [...(settings().old || []).filter((o) => o.file !== now), ...(had && had.file !== now ? [{ id, file: had.file, at: Date.now() }] : [])];
-    await saveSettings();
+    await saveRecords();
     await sweep();
     if (!reload) await start(pack, true);
     return reload;
@@ -249,7 +252,7 @@ async function sweep(gone = '') {
     const due = (settings().old || []).filter((o) => o.id === gone || Date.now() - o.at > 7 * 24 * 60 * 60 * 1000);
     if (!due.length) return;
     settings().old = settings().old.filter((o) => !due.includes(o));
-    await saveSettings();
+    await saveRecords();
     for (const o of due) if (!used.has(o.file)) await post('/api/files/delete', { path: o.file }).catch(() => {});
 }
 
@@ -258,7 +261,7 @@ export async function remove(id) {
     const info = settings().packs[id];
     if (!info) return;
     delete settings().packs[id];
-    await saveSettings();
+    await saveRecords();
     await post('/api/files/delete', { path: info.file }).catch((error) => console.warn('[Design Studio] The file was already gone', error));
     await sweep(id);
     stop(id);

@@ -56,11 +56,11 @@
 .mds-app .mds-looks { position: relative; z-index: 1; }
 .mds-app .mds-look { position: relative; margin: -5px 0; }
 .mds-app .mds-ribbon { position: relative; z-index: 2; display: flex; align-items: center; width: 100%; height: 72px; padding: 0 22px; text-align: left; transition: height 0.5s; }
-.mds-app .mds-strip, .mds-app .mds-patch { position: absolute; background: linear-gradient(90deg, #0a1224c4 45%, #0a122466 72%, #0a122499 88%), var(--scene) 50% 58% / cover, var(--paint); }
+.mds-app .mds-strip, .mds-app .mds-patch { position: absolute; background: linear-gradient(90deg, #0a1224c4 45%, #0a122480 68%, #0a1224c0 84%), var(--scene) 50% 58% / cover, var(--paint); }
 .mds-app .mds-strip { inset: 0; -webkit-mask: var(--ribbon) center / 100% 100%; mask: var(--ribbon) center / 100% 100%; transition: opacity 0.3s 0.2s; }
 .mds-app .mds-name { position: relative; flex: 1; min-width: 0; color: #fff; opacity: 0.92; font-size: 16px; font-weight: 500; line-height: 1.1; letter-spacing: -0.045em; transform-origin: 0 50%; transition: scale 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s; }
 .mds-app .mds-ribbon:hover .mds-name { opacity: 1; }
-.mds-app .mds-tick { position: relative; display: none; align-items: center; gap: 6px; color: #fff; font-size: 14px; font-weight: 800; }
+.mds-app .mds-tick { position: relative; display: none; align-items: center; gap: 6px; color: #fff; font-size: 14px; font-weight: 800; text-shadow: 0 1px 3px #0a1224; }
 .mds-app .mds-tick:not(:empty) { display: flex; }
 .mds-app .mds-tick::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--paint); }
 
@@ -123,6 +123,7 @@
 .mds-app .mds-use:disabled { background: #0a1224c7; color: #fff; cursor: default; opacity: 1; }
 .mds-app .mds-round { flex: none; width: 50px; height: 50px; border-radius: 50%; background: #0a1224c7; color: #fff; font-size: 17px; text-align: center; }
 .mds-app .mds-round[hidden] { display: none; }
+@media (max-width: 380px) { .mds-app .mds-act { gap: 7px; } .mds-app .mds-round { width: 46px; } }
 
 /* My looks and Store */
 .mds-app { display: flex; flex-direction: column; }
@@ -148,7 +149,7 @@
 .mds-app .mds-row:focus-visible { outline-offset: -2px; }
 .mds-app .mds-stack { flex-wrap: wrap; }
 .mds-app .mds-stack > span { flex-basis: 100%; }
-.mds-app select:is([data-opt], [data-other]) { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--k3); border-radius: 8px; background: var(--k); color: var(--t); }
+.mds-app select:is([data-opt], [data-other]) { width: 100%; height: 40px; padding: 0 36px 0 10px; border: 1px solid var(--k3); border-radius: 8px; background: var(--k) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23b4b9c9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center / 12px 8px no-repeat; color: var(--t); appearance: none; -webkit-appearance: none; }
 .mds-app input[role="switch"] { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border: 0; border-radius: 13px; background: #6b636e; box-shadow: none; filter: none; transform: none; cursor: pointer; transition: background-color 0.15s; }
 .mds-app input[role="switch"]::before { content: ""; position: absolute; inset: auto; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: none; clip-path: none; transform: none; transition: translate 0.15s; }
 .mds-app input[role="switch"]::after { content: none; }
@@ -158,6 +159,9 @@
 .mds-app .mds-row > i { color: var(--t2); }
 .mds-app .mds-choice::after { content: ""; flex: none; width: 20px; height: 20px; border: 2px solid var(--t2); border-radius: 50%; }
 .mds-app .mds-choice[aria-checked="true"]::after { border: 6px solid var(--red); background: #fff; }
+
+/* Room for the core (see place() in weytheme-core) */
+.mds-app .mds-slot:empty { display: none; }
 
 /* Fonts a look asks for */
 .mds-app .mds-font { cursor: default; }
